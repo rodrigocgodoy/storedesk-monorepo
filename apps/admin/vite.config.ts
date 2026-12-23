@@ -45,7 +45,7 @@ export default defineConfig(({ mode }) => {
       host: '0.0.0.0',
       // Porta própria: o admin roda ao lado do app em desenvolvimento
       // (`pnpm dev` sobe os dois), e em produção vira outro host/subdomínio.
-      port: env.ADMIN_PORT ? Number(env.ADMIN_PORT) : 5174,
+      port: env.ADMIN_PORT ? Number(env.ADMIN_PORT) : 5181,
       strictPort: true,
     },
   }

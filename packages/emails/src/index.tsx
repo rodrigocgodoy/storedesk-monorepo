@@ -8,7 +8,7 @@ import VerificationEmail from './emails/verification.js'
 import { emailT } from './i18n.js'
 
 const apiKey = process.env.RESEND_API_KEY
-const from = process.env.EMAIL_FROM || 'Boilerplate <onboarding@resend.dev>'
+const from = process.env.EMAIL_FROM || 'Storedesk <onboarding@resend.dev>'
 const resend = apiKey ? new Resend(apiKey) : null
 
 /** `true` quando o Resend está configurado (RESEND_API_KEY presente). */

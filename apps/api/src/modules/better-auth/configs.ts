@@ -38,7 +38,7 @@ function slugify(value: string): string {
 
 export function createAuthConfig(): BetterAuthOptions {
   return {
-    appName: 'Boilerplate',
+    appName: 'Storedesk',
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
     basePath: '/auth',

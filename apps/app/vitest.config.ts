@@ -22,7 +22,7 @@ export default mergeConfig(
         // `getApiBaseUrl()` (em `@repo/utils`) lança se a var não existir, e ela
         // roda no import do `auth-client`. Fixa aqui para o teste não depender
         // do .env da raiz.
-        VITE_API_URL: 'http://localhost:3333',
+        VITE_API_URL: 'http://localhost:3341',
       },
     },
   }),

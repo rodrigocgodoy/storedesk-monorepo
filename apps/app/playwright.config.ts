@@ -1,8 +1,8 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig, devices } from '@playwright/test'
 
-const PORT = 5173
-const API_PORT = 3333
+const PORT = 5180
+const API_PORT = 3341
 // O Playwright carrega este arquivo como ESM nativo (o app é `type: module`),
 // onde `__dirname` não existe — diferente do `vite.config.ts`, que passa pelo
 // transpile do Vite.

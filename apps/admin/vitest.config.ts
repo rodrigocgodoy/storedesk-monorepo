@@ -10,7 +10,7 @@ export default mergeConfig(
       alias: { '@': resolve(__dirname, 'src') },
     },
     test: {
-      env: { VITE_API_URL: 'http://localhost:3333' },
+      env: { VITE_API_URL: 'http://localhost:3341' },
     },
   }),
 )

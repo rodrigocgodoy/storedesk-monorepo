@@ -57,8 +57,8 @@ export const serverEnvSchema = z.object({
   // URL do painel administrativo (app separado). Precisa entrar no
   // `trustedOrigins` do Better Auth **e** no CORS: são duas barreiras
   // diferentes, e passar só numa dá 403 "Invalid origin" no login.
-  ADMIN_URL: z.string().default('http://localhost:5174'),
-  PORT: z.coerce.number().default(3333),
+  ADMIN_URL: z.string().default('http://localhost:5181'),
+  PORT: z.coerce.number().default(3341),
   HOST: z.string().default('0.0.0.0'),
   DATABASE_URL: z.string(),
   // Origens autorizadas no CORS, separadas por vírgula. Vazio = só o APP_URL.
@@ -76,7 +76,7 @@ export const serverEnvSchema = z.object({
   // E-mail transacional (Resend) — opcional. Vazio = e-mails são logados no
   // console (dev) em vez de enviados. Ver UPGRADES.md.
   RESEND_API_KEY: z.string().default(''),
-  EMAIL_FROM: z.string().default('Boilerplate <onboarding@resend.dev>'),
+  EMAIL_FROM: z.string().default('Storedesk <onboarding@resend.dev>'),
   // AbacatePay — opcionais (deixe vazio para desabilitar pagamentos).
   // ABACATEPAY_WEBHOOK_SECRET é o valor que você define no painel e que chega
   // como query param `?webhookSecret=...` nas chamadas de webhook.

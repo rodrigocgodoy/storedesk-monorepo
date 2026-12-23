@@ -89,8 +89,8 @@ export const backendPlugin = tp(async app => {
       openapi: {
         openapi: '3.1.0',
         info: {
-          title: 'Boilerplate API',
-          description: 'API do boilerplate',
+          title: 'Storedesk API',
+          description: 'Storedesk point-of-sale API',
           version: '1.0.0',
         },
         components: {

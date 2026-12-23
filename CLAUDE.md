@@ -1,6 +1,8 @@
 # CLAUDE.md
 
-Monorepo boilerplate para SaaS. Use este arquivo como guia ao trabalhar no repo.
+Storedesk: a point-of-sale app for small retailers (checkout, inventory, finance,
+dashboard and AI), bootstrapped from boilerplate-monorepo. Use this file as the
+repository guide.
 
 ## Guia do repositório
 
@@ -9,7 +11,7 @@ Monorepo boilerplate para SaaS. Use este arquivo como guia ao trabalhar no repo.
 - `apps/app` — Vite + React 19 + TanStack Router/Query. Roteamento file-based em
   `src/routes`: `_auth` (rotas públicas, ex. login) e `_app` (rotas protegidas,
   ex. dashboard). Consome hooks tipados de `@repo/api-client`.
-- `apps/admin` — painel administrativo (app separado, porta 5174). Gestão de
+- `apps/admin` — painel administrativo (app separado, porta 5181). Gestão de
   usuários e impersonação. Sem i18n: é ferramenta interna.
 - `apps/api` — Fastify + Zod + Better Auth. Toda rota é tipada com Zod
   (`fastify-type-provider-zod`); o `@fastify/swagger` deriva o OpenAPI. Auth em
@@ -31,7 +33,7 @@ pnpm db:generate      # Prisma Client
 pnpm db:migrate       # migrations (cria/atualiza tabelas)
 pnpm openapi          # gera apps/api/openapi.yaml
 pnpm api-client       # Kubb gera os hooks
-pnpm dev              # api :3333 + app :5173
+pnpm dev              # api :3341 + app :5180 (admin :5181)
 pnpm lint / pnpm lint:fix / pnpm build
 ```
 
@@ -43,9 +45,10 @@ CONVENTIONS é o contrato.
 **Slash commands** (`.claude/commands/`): `/new-module` (cria um módulo da API no
 padrão) e `/kubb-sync` (regenera o contrato depois de mexer em rota).
 
-**Commits em inglês**, no formato Conventional Commits (`feat(escopo): resumo no
-imperativo`). Comentários de código e strings de produto seguem em português —
-ver `CONVENTIONS.md` §9.1.
+**Language rule (Founder):** code, identifiers, comments, commits and docs are
+written in English; UI text is pt-BR through `packages/i18n` (en and es stay
+available). Commits follow Conventional Commits (`feat(scope): imperative
+summary`). See `CONVENTIONS.md` §1.3.
 
 **Regras importantes:**
 

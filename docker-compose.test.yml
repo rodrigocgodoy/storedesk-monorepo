@@ -1,7 +1,7 @@
 # Banco **efêmero** para testes de integração e E2E.
 #
 # Isolado do banco de desenvolvimento em três eixos, de propósito: container
-# próprio, porta própria (55432 — alta o bastante para não brigar com o
+# próprio, porta própria (55440 — alta o bastante para não brigar com o
 # Postgres de outro projeto na sua máquina; sobrescreva com `TEST_DB_PORT`) e
 # **sem volume** — os dados vivem em `tmpfs`
 # (RAM). Um `docker compose -f docker-compose.test.yml down` leva tudo junto, e
@@ -10,23 +10,25 @@
 # Não suba isto à mão: `pnpm test:db` (ou `pnpm test:e2e`) cuida de up,
 # migrations e teardown. Ver TESTING.md.
 
+name: storedesk-test
+
 services:
   postgres-test:
     image: postgres:16-alpine
-    container_name: boilerplate-postgres-test
+    container_name: storedesk-postgres-test
     # `fsync=off` + `synchronous_commit=off`: durabilidade não importa num banco
     # que é destruído ao fim da suíte, e o ganho no TRUNCATE/insert é grande.
     command: postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off
     ports:
-      - '${TEST_DB_PORT:-55432}:5432'
+      - '${TEST_DB_PORT:-55440}:5432'
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: boilerplate_test
+      POSTGRES_DB: storedesk_test
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d boilerplate_test']
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d storedesk_test']
       interval: 1s
       timeout: 5s
       retries: 30
@@ -38,10 +40,10 @@ services:
   # acima: porta alta, sem volume, `--save ''` para não persistir nada em disco.
   redis-test:
     image: redis:7-alpine
-    container_name: boilerplate-redis-test
+    container_name: storedesk-redis-test
     command: redis-server --save '' --appendonly no
     ports:
-      - '${TEST_REDIS_PORT:-56379}:6379'
+      - '${TEST_REDIS_PORT:-56380}:6379'
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 1s

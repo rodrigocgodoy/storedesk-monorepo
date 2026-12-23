@@ -18,9 +18,9 @@ import process from 'node:process'
 
 const COMPOSE_FILE = 'docker-compose.test.yml'
 const SERVICES = ['postgres-test', 'redis-test']
-const PORT = process.env.TEST_DB_PORT ?? '55432'
-const REDIS_PORT = process.env.TEST_REDIS_PORT ?? '56379'
-const DATABASE_URL = `postgresql://postgres:postgres@localhost:${PORT}/boilerplate_test?schema=public`
+const PORT = process.env.TEST_DB_PORT ?? '55440'
+const REDIS_PORT = process.env.TEST_REDIS_PORT ?? '56380'
+const DATABASE_URL = `postgresql://postgres:postgres@localhost:${PORT}/storedesk_test?schema=public`
 const REDIS_URL = `redis://localhost:${REDIS_PORT}`
 
 /** Roda um comando herdando stdio; devolve o exit code. */

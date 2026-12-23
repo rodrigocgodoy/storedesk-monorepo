@@ -15,7 +15,7 @@ import { describeDb, resetDb } from './helpers/db.js'
 
 // Endpoints mutantes do Better Auth exigem `Origin` em `trustedOrigins`
 // (proteção CSRF). O browser manda sozinho; via inject, mandamos à mão.
-const ORIGIN = 'http://localhost:5173'
+const ORIGIN = 'http://localhost:5180'
 
 const credentials = {
   name: 'Ana Tester',

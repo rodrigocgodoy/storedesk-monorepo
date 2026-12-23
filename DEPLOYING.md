@@ -82,13 +82,13 @@ faz uma queda de banco reiniciar a frota em vez de só tirá-la do balanceador.
 
 ```bash
 # API
-docker build -f apps/api/Dockerfile --target api -t boilerplate-api .
+docker build -f apps/api/Dockerfile --target api -t storedesk-api .
 
 # Worker (mesmo build, outro CMD)
-docker build -f apps/api/Dockerfile --target worker -t boilerplate-worker .
+docker build -f apps/api/Dockerfile --target worker -t storedesk-worker .
 
 # App (VITE_* obrigatoriamente aqui)
-docker build -f apps/app/Dockerfile -t boilerplate-app \
+docker build -f apps/app/Dockerfile -t storedesk-app \
   --build-arg VITE_API_URL=https://api.seudominio.com .
 ```
 

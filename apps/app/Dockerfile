@@ -2,7 +2,7 @@
 #
 # Imagem do app (Vite + React) — SPA estática servida por nginx.
 #
-#   docker build -f apps/app/Dockerfile -t boilerplate-app \
+#   docker build -f apps/app/Dockerfile -t storedesk-app \
 #     --build-arg VITE_API_URL=https://api.seudominio.com .
 #
 # Contexto de build = raiz do monorepo.
@@ -43,9 +43,9 @@ COPY --from=pruner /app/out/full/ .
 # no bundle que qualquer visitante baixa. O mesmo vale para o DSN do Sentry.
 # Segredo de verdade nunca deve ter o prefixo `VITE_`, justamente porque tudo
 # que o tem acaba no browser.
-ARG VITE_API_URL=http://localhost:3333
+ARG VITE_API_URL=http://localhost:3341
 # URL do painel: para onde o banner volta ao encerrar uma impersonação.
-ARG VITE_ADMIN_URL=http://localhost:5174
+ARG VITE_ADMIN_URL=http://localhost:5181
 ARG VITE_SENTRY_DSN=
 ARG VITE_SENTRY_ENVIRONMENT=production
 ARG VITE_SENTRY_TRACES_SAMPLE_RATE=0

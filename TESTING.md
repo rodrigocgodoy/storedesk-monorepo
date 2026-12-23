@@ -71,7 +71,7 @@ Cada workspace só declara o que é dele (aliases, env) via `mergeConfig`.
 
 ### Banco de teste efêmero
 
-`docker-compose.test.yml` sobe um Postgres (**55432**) e um Redis (**56379**)
+`docker-compose.test.yml` sobe um Postgres (**55440**) e um Redis (**56380**)
 isolados dos de desenvolvimento em três eixos: container próprio, porta própria
 (sobrescrevíveis com `TEST_DB_PORT` / `TEST_REDIS_PORT`) e **sem persistência** —
 o Postgres usa `tmpfs` e o Redis roda com `--save ''`. Nenhum teste alcança a

@@ -85,7 +85,7 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       host: '0.0.0.0',
-      port: env.APP_PORT ? Number(env.APP_PORT) : 5173,
+      port: env.APP_PORT ? Number(env.APP_PORT) : 5180,
       strictPort: true,
     },
   }

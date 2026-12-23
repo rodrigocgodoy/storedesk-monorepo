@@ -29,9 +29,13 @@ export default mergeConfig(
         ENV: 'test',
         COOKIE_SECRET: 'test-cookie-secret',
         BETTER_AUTH_SECRET: 'test-better-auth-secret',
-        BETTER_AUTH_URL: 'http://localhost:3333',
-        APP_URL: 'http://localhost:5173',
+        BETTER_AUTH_URL: 'http://localhost:3341',
+        APP_URL: 'http://localhost:5180',
         DATABASE_URL: testDbUrl || 'postgresql://test:test@localhost:5432/test',
+        // packages/env loads the root .env without overriding what is already
+        // set; pinning REDIS_URL keeps a local .env with Redis from leaking into
+        // the suite (queue tests use TEST_REDIS_URL instead).
+        REDIS_URL: '',
         // Repassados para os testes decidirem rodar (integração) ou pular.
         TEST_DATABASE_URL: testDbUrl || '',
         TEST_REDIS_URL: testRedisUrl || '',

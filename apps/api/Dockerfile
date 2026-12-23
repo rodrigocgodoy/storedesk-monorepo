@@ -2,8 +2,8 @@
 #
 # Imagem da API (Fastify) e do worker de jobs — o mesmo build, dois alvos.
 #
-#   docker build -f apps/api/Dockerfile --target api    -t boilerplate-api .
-#   docker build -f apps/api/Dockerfile --target worker -t boilerplate-worker .
+#   docker build -f apps/api/Dockerfile --target api    -t storedesk-api .
+#   docker build -f apps/api/Dockerfile --target worker -t storedesk-worker .
 #
 # O contexto de build é a **raiz do monorepo** (o `.dockerignore` da raiz é o
 # que vale — ver a nota em DEPLOYING.md).

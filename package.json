@@ -1,5 +1,5 @@
 {
-  "name": "boilerplate-monorepo",
+  "name": "storedesk-monorepo",
   "private": true,
   "prisma": {
     "schema": "packages/database/prisma/schema.prisma"
