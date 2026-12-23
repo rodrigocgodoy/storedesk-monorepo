@@ -2,7 +2,7 @@
 
 > **Leitura obrigatória antes de implementar qualquer feature.**
 >
-> O [`README.md`](./README.md) explica **o que** o boilerplate é e por que cada
+> O [`README.md`](./README.md) explica **o que** o projeto é e por que cada
 > peça foi escolhida. O [`CLAUDE.md`](./CLAUDE.md) é o mapa rápido do repo. Este
 > arquivo define **como** o código deve ser escrito — é o que impede um clone de
 > virar outra coisa no terceiro mês.
@@ -57,17 +57,24 @@ e nomes que a ferramenta espera (`package.json`, `vite.config.ts`, `Dockerfile`)
 
 O arquivo é kebab, mas o **export continua PascalCase/camelCase**.
 
-### 1.3 Idioma
+### 1.3 Language
 
-- **Inglês** no código: arquivos, funções, variáveis, tipos, chaves internas.
-- **Português** no que o usuário vê — mas via `@repo/i18n`, nunca string solta
-  no componente. O boilerplate nasce com pt-BR, en e es.
-- **Comentários em português** (é o idioma do time). Comentário explica **por
-  quê**, não o quê: se o código precisa de comentário dizendo o que faz, o
-  problema é o código.
-- **Mensagens de commit em inglês** (§9.1). Commit é artefato de código, não de
-  produto: vive no GitHub, é lido por quem clona o repositório e aparece em
-  `git blame` anos depois.
+> **Founder's rule:** code, identifiers, comments, commits and docs are written
+> in English. UI text is pt-BR through `packages/i18n` (`@repo/i18n`); en and es
+> stay available.
+
+- **English** in code: files, functions, variables, types, internal keys, table
+  and column names, branches and PRs.
+- **English** in comments. A comment explains **why**, not what: if the code
+  needs a comment saying what it does, the code is the problem.
+- **English** in docs (`*.md`, `docs/`). Portuguese text inherited from the
+  boilerplate (comments and docs) is translated when the file is touched, not in
+  a separate sweep.
+- **English** in commit messages (§9.1): a commit lives on GitHub, is read by
+  people who clone the repo and shows up in `git blame` years later.
+- **pt-BR** for what the user reads on screen, always through `@repo/i18n`,
+  never as a hardcoded string in a component. pt-BR is the product language;
+  en and es locales inherited from the boilerplate stay in place.
 
 ### 1.4 Renomear com segurança
 
@@ -279,9 +286,9 @@ Ele vive no GitHub, é lido por quem clona o repositório sem falar com o time, 
 aparece num `git blame` daqui a dois anos — quando talvez nem você esteja mais
 por perto para traduzir.
 
-> As strings de produto continuam em pt-BR (via `@repo/i18n`) e os comentários
-> de código também. A fronteira é: **o que o usuário lê é português; o que outro
-> desenvolvedor lê fora do editor é inglês.**
+> Only product strings stay in pt-BR (through `@repo/i18n`). The boundary:
+> **what the user reads on screen is Portuguese; everything another developer
+> reads (code, comments, commits, docs) is English.**
 
 **Formato — Conventional Commits:**
 
@@ -333,5 +340,5 @@ revisada em PR.
 - ❌ Formato de erro próprio por módulo (use Problem Details — §5).
 - ❌ String de UI hardcoded no componente (vai para `@repo/i18n`).
 - ❌ Arquivo novo em `PascalCase`, ou rename só de caixa sem `git mv` de 2 passos.
-- ❌ Mensagem de commit em português, ou resumo no passado (`added` em vez de `add`).
+- ❌ Comment, name, doc or commit message in Portuguese, or a past-tense summary (`added` instead of `add`).
 - ❌ Teste cujo resultado muda conforme o ambiente.
