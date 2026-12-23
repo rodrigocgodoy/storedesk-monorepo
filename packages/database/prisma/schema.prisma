@@ -391,3 +391,827 @@ model Invitation {
   @@index([email])
   @@map("invitation")
 }
+
+// ──────────────────────────────────────────────
+// Balcão domain models (point of sale + back office)
+//
+// Conventions for this section (see docs/architecture/):
+// - Every table carries `organizationId` (the store = Better Auth organization),
+//   including child tables, so every query can filter by store without a join
+//   (ADR 0005). Like the app models above, it has no formal relation to
+//   `Organization`/`Users`, so `pnpm auth:generate` never touches these models.
+// - Money is always an integer number of cents, suffix `Cents` (ADR 0003).
+// - Quantities are integer thousandths, suffix `Milli`: 1 unit = 1000 and
+//   1 kg = 1000 (so 1 milli of a kg item is 1 g). One integer type covers items
+//   sold per unit and per kilogram (ADR 0003).
+// - Stock is an append-only ledger (`StockMovements`); `StockLevels` is a
+//   projection updated in the same transaction (ADR 0001, ADR 0002).
+// - Partial unique indexes that Prisma cannot express are listed in the model
+//   comment and must be added by hand to the first domain migration.
+// ──────────────────────────────────────────────
+
+enum ProductUnit {
+  /// sold per piece; quantityMilli is a multiple of 1000
+  UNIT
+  /// sold by weight; quantityMilli is grams
+  KG
+}
+
+enum StockMovementType {
+  /// first balance when a variant is created or imported
+  OPENING
+  /// goods received from a purchase
+  PURCHASE
+  /// goods sold (negative)
+  SALE
+  /// a cancelled sale puts the goods back (positive)
+  SALE_CANCEL
+  /// a customer return put back in stock (positive)
+  RETURN
+  /// manual correction with a reason (either sign)
+  ADJUSTMENT
+  /// damage, theft, expiry (negative)
+  LOSS
+  /// difference found by an inventory count (either sign)
+  INVENTORY_COUNT
+}
+
+enum PurchaseStatus {
+  /// being edited; not counted anywhere
+  DRAFT
+  /// purchase order sent to the supplier; its items count as "on order"
+  ORDERED
+  /// goods received; stock movements written
+  RECEIVED
+  CANCELLED
+}
+
+enum InventoryCountStatus {
+  OPEN
+  APPLIED
+  CANCELLED
+}
+
+enum SaleStatus {
+  COMPLETED
+  CANCELLED
+}
+
+enum SaleOrigin {
+  /// sent while the POS was online; stock is checked strictly
+  ONLINE
+  /// replayed from the POS offline queue; never rejected for stock (ADR 0004)
+  OFFLINE_SYNC
+}
+
+enum PaymentMethod {
+  CASH
+  PIX
+  DEBIT_CARD
+  CREDIT_CARD
+}
+
+enum RefundMethod {
+  CASH
+  PIX
+  CARD_REVERSAL
+}
+
+enum CashSessionStatus {
+  OPEN
+  CLOSED
+}
+
+enum CashMovementType {
+  /// change float counted at opening
+  OPENING_FLOAT
+  /// cash received for a sale, net of the change given back
+  SALE
+  /// cash paid back on a cancellation or return
+  REFUND
+  /// sangria: cash taken out of the drawer (negative)
+  WITHDRAWAL
+  /// suprimento: cash put into the drawer (positive)
+  SUPPLY
+}
+
+enum FinancialDirection {
+  /// money the store will pay (accounts payable)
+  PAYABLE
+  /// money the store will receive (accounts receivable)
+  RECEIVABLE
+}
+
+enum FinancialEntryStatus {
+  OPEN
+  PAID
+  CANCELLED
+}
+
+enum FinancialCategoryKind {
+  INCOME
+  EXPENSE
+}
+
+enum AiDraftKind {
+  /// products or stock entry read from a photo or supplier invoice
+  CATALOG_EXTRACTION
+  /// restock suggestion that can become a purchase order
+  RESTOCK_PLAN
+}
+
+enum AiDraftStatus {
+  /// waiting for a person to review
+  PENDING
+  /// a person confirmed it and the normal API wrote the records
+  CONFIRMED
+  DISCARDED
+  EXPIRED
+}
+
+/// Per-store settings used by the POS and the receipt. One row per store.
+
+model StoreSettings {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String   @unique @db.Uuid
+  /// legal name and CNPJ printed on the receipt (no fiscal emission in scope)
+  legalName          String?
+  document           String?
+  phone              String?
+  address            String?
+  receiptFooter      String?
+  /// IANA timezone used to cut days for reports and cash sessions
+  timezone           String   @default("America/Sao_Paulo")
+  /// when false, an ONLINE sale that would take stock below zero is rejected
+  /// unless a manager overrides it (ADR 0002)
+  allowNegativeStock Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@map("store_settings")
+}
+
+/// Product category for the catalog (flat list with an optional parent).
+
+model Categories {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String       @db.Uuid
+  name           String
+  parentId       String?      @db.Uuid
+  parent         Categories?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children       Categories[] @relation("CategoryTree")
+  sortOrder      Int          @default(0)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  products       Products[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@map("categories")
+}
+
+/// What the customer recognises ("Basic T-shirt"). Price, cost, stock and
+/// barcode live on the variant: a product without size/color has exactly one
+/// default variant, so the POS and the ledger only ever deal with variants.
+
+model Products {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String            @db.Uuid
+  name           String
+  description    String?
+  categoryId     String?           @db.Uuid
+  category       Categories?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  unit           ProductUnit       @default(UNIT)
+  /// usual supplier, used to group restock suggestions and purchase orders
+  supplierId     String?           @db.Uuid
+  supplier       Suppliers?        @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  /// object storage key of the main photo (storage module)
+  imageKey       String?
+  isActive       Boolean           @default(true)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  archivedAt     DateTime?
+  variants       ProductVariants[]
+
+  @@index([organizationId, isActive])
+  @@index([organizationId, categoryId])
+  @@index([organizationId, supplierId])
+  @@map("products")
+}
+
+/// Sellable unit: one size/color combination of a product.
+
+model ProductVariants {
+  id                  String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId      String                @db.Uuid
+  productId           String                @db.Uuid
+  product             Products              @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// stock keeping unit, unique per store
+  sku                 String
+  /// display suffix, e.g. "M / Blue"; empty for the default variant
+  name                String                @default("")
+  /// free attributes, e.g. { "size": "M", "color": "Blue" }
+  attributes          Json?
+  /// sale price per unit (UNIT) or per kilogram (KG), in cents
+  priceCents          Int
+  /// moving average cost per unit or per kg, in cents; hidden from cashiers
+  costCents           Int                   @default(0)
+  /// alert when the balance falls to or below this quantity
+  minStockMilli       Int                   @default(0)
+  isActive            Boolean               @default(true)
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  archivedAt          DateTime?
+  barcodes            Barcodes[]
+  stockLevel          StockLevels?
+  stockMovements      StockMovements[]
+  purchaseItems       PurchaseItems[]
+  inventoryCountItems InventoryCountItems[]
+  saleItems           SaleItems[]
+
+  @@unique([organizationId, sku])
+  @@index([productId])
+  @@index([organizationId, isActive])
+  @@map("product_variants")
+}
+
+/// A variant can have several barcodes (supplier EAN plus an in-house code).
+
+model Barcodes {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String          @db.Uuid
+  variantId      String          @db.Uuid
+  variant        ProductVariants @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  code           String
+  createdAt      DateTime        @default(now())
+
+  @@unique([organizationId, code])
+  @@index([variantId])
+  @@map("barcodes")
+}
+
+/// Current balance of a variant: a projection of `StockMovements`, written in
+/// the same transaction as each movement. Sales decrement it with a
+/// conditional UPDATE so two cashiers cannot both sell the last unit
+/// (ADR 0002). A nightly check compares it with SUM(stock_movements).
+
+model StockLevels {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String          @db.Uuid
+  variantId      String          @unique @db.Uuid
+  variant        ProductVariants @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  quantityMilli  Int             @default(0)
+  updatedAt      DateTime        @updatedAt
+
+  @@index([organizationId, quantityMilli])
+  @@map("stock_levels")
+}
+
+/// Append-only stock ledger. Rows are never updated or deleted: a mistake is
+/// fixed with a new ADJUSTMENT. `quantityMilli` is signed (in > 0, out < 0).
+/// Exactly one source link is set, matching `type`; the unique pairs make
+/// replaying the same source a no-op (offline sync, retries).
+
+model StockMovements {
+  id                   String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String               @db.Uuid
+  variantId            String               @db.Uuid
+  variant              ProductVariants      @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  type                 StockMovementType
+  quantityMilli        Int
+  /// balance right after this movement, for the history screen
+  balanceAfterMilli    Int
+  /// unit cost at the time (cents), used by loss and P&L reports
+  unitCostCents        Int?
+  /// required for ADJUSTMENT and LOSS
+  reason               String?
+  /// who caused it (Users.id; no formal relation, see the section note)
+  userId               String?              @db.Uuid
+  /// when it happened in the store; for offline sales, the device time
+  occurredAt           DateTime             @default(now())
+  createdAt            DateTime             @default(now())
+  saleItemId           String?              @db.Uuid
+  saleItem             SaleItems?           @relation(fields: [saleItemId], references: [id], onDelete: Restrict)
+  purchaseItemId       String?              @db.Uuid
+  purchaseItem         PurchaseItems?       @relation(fields: [purchaseItemId], references: [id], onDelete: Restrict)
+  returnItemId         String?              @db.Uuid
+  returnItem           ReturnItems?         @relation(fields: [returnItemId], references: [id], onDelete: Restrict)
+  inventoryCountItemId String?              @db.Uuid
+  inventoryCountItem   InventoryCountItems? @relation(fields: [inventoryCountItemId], references: [id], onDelete: Restrict)
+
+  @@unique([saleItemId, type])
+  @@unique([purchaseItemId, type])
+  @@unique([returnItemId, type])
+  @@unique([inventoryCountItemId, type])
+  @@index([organizationId, variantId, occurredAt])
+  @@index([organizationId, type, occurredAt])
+  @@map("stock_movements")
+}
+
+model Suppliers {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String             @db.Uuid
+  name             String
+  /// CNPJ or CPF, digits only
+  document         String?
+  phone            String?
+  email            String?
+  notes            String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  archivedAt       DateTime?
+  products         Products[]
+  purchases        Purchases[]
+  financialEntries FinancialEntries[]
+
+  @@index([organizationId, name])
+  @@map("suppliers")
+}
+
+/// Purchase order and stock entry from a supplier, in one table:
+/// DRAFT → ORDERED (purchase order; items count as "on order" for restock)
+/// → RECEIVED (writes one PURCHASE movement per item, updates the variant
+/// moving average cost and can create a payable). A direct entry without an
+/// order goes DRAFT → RECEIVED. Receiving is all-or-nothing in M2.
+
+model Purchases {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String             @db.Uuid
+  supplierId       String?            @db.Uuid
+  supplier         Suppliers?         @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  /// supplier invoice number, free text
+  invoiceNumber    String?
+  status           PurchaseStatus     @default(DRAFT)
+  orderedAt        DateTime?
+  /// delivery date promised by the supplier
+  expectedAt       DateTime?          @db.Date
+  /// AI draft this purchase came from; unique so confirming twice is a no-op
+  aiDraftId        String?            @unique @db.Uuid
+  aiDraft          AiDrafts?          @relation(fields: [aiDraftId], references: [id], onDelete: SetNull)
+  totalCents       Int                @default(0)
+  notes            String?
+  createdById      String             @db.Uuid
+  receivedAt       DateTime?
+  receivedById     String?            @db.Uuid
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  items            PurchaseItems[]
+  financialEntries FinancialEntries[]
+
+  @@index([organizationId, status, createdAt])
+  @@map("purchases")
+}
+
+model PurchaseItems {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String           @db.Uuid
+  purchaseId     String           @db.Uuid
+  purchase       Purchases        @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  variantId      String           @db.Uuid
+  variant        ProductVariants  @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  quantityMilli  Int
+  /// cost per unit or per kg, in cents
+  unitCostCents  Int
+  totalCents     Int
+  stockMovements StockMovements[]
+
+  @@index([purchaseId])
+  @@index([organizationId, variantId])
+  @@map("purchase_items")
+}
+
+/// Physical stock count. `expectedMilli` is the balance snapshot when the item
+/// was counted; applying writes INVENTORY_COUNT movements with
+/// counted − expected, so sales made during the count are not erased (ADR 0001).
+
+model InventoryCounts {
+  id             String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String                @db.Uuid
+  status         InventoryCountStatus  @default(OPEN)
+  notes          String?
+  createdById    String                @db.Uuid
+  appliedAt      DateTime?
+  appliedById    String?               @db.Uuid
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  items          InventoryCountItems[]
+
+  @@index([organizationId, status])
+  @@map("inventory_counts")
+}
+
+model InventoryCountItems {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String           @db.Uuid
+  inventoryCountId String           @db.Uuid
+  inventoryCount   InventoryCounts  @relation(fields: [inventoryCountId], references: [id], onDelete: Cascade)
+  variantId        String           @db.Uuid
+  variant          ProductVariants  @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  expectedMilli    Int
+  countedMilli     Int
+  countedAt        DateTime         @default(now())
+  countedById      String           @db.Uuid
+  stockMovements   StockMovements[]
+
+  @@unique([inventoryCountId, variantId])
+  @@map("inventory_count_items")
+}
+
+/// Light customer record (name and contact) for receipts by link and
+/// receivables. CPF is optional.
+
+model Customers {
+  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String             @db.Uuid
+  name             String
+  phone            String?
+  email            String?
+  /// CPF or CNPJ, digits only
+  document         String?
+  notes            String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  archivedAt       DateTime?
+  sales            Sales[]
+  financialEntries FinancialEntries[]
+
+  @@index([organizationId, name])
+  @@index([organizationId, phone])
+  @@index([organizationId, document])
+  @@map("customers")
+}
+
+/// A physical checkout (POS device + cash drawer). `code` prefixes the sale
+/// codes generated on that device while offline (ADR 0004).
+/// Partial unique index (hand-written in the migration):
+///   at most one OPEN cash session per register → see CashSessions.
+
+model Registers {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String         @db.Uuid
+  name           String
+  /// short code, e.g. "C1"; unique per store
+  code           String
+  isActive       Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  cashSessions   CashSessions[]
+
+  @@unique([organizationId, code])
+  @@map("registers")
+}
+
+/// One shift of one register (ADR 0006). The cashier types `countedCents`
+/// without seeing `expectedCents` (blind count); the difference is shown only
+/// to managers.
+/// Partial unique index (hand-written in the migration):
+///   CREATE UNIQUE INDEX cash_sessions_one_open_per_register
+///     ON cash_sessions ("registerId") WHERE status = 'OPEN';
+
+model CashSessions {
+  id                 String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String            @db.Uuid
+  registerId         String            @db.Uuid
+  register           Registers         @relation(fields: [registerId], references: [id], onDelete: Restrict)
+  status             CashSessionStatus @default(OPEN)
+  openedById         String            @db.Uuid
+  openedAt           DateTime          @default(now())
+  openingFloatCents  Int
+  closedById         String?           @db.Uuid
+  closedAt           DateTime?
+  /// cash counted by the cashier at closing (blind)
+  countedCents       Int?
+  /// optional count per note/coin, e.g. { "10000": 2, "500": 7 }
+  countBreakdown     Json?
+  /// float + SUM(cash movements), frozen at closing
+  expectedCents      Int?
+  /// countedCents − expectedCents (negative = missing cash)
+  differenceCents    Int?
+  closingNotes       String?
+  /// AI (or fixed template) closing summary, attached only when an owner or
+  /// manager clicks "save"; shape = ClosingSummary in @repo/ai
+  closingSummary     Json?
+  closingSummaryAt   DateTime?
+  closingSummaryById String?           @db.Uuid
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  movements          CashMovements[]
+  sales              Sales[]
+  returns            Returns[]
+
+  @@index([organizationId, status])
+  @@index([organizationId, openedAt])
+  @@index([registerId, openedAt])
+  @@map("cash_sessions")
+}
+
+/// Every cash in/out of the drawer. Expected cash = SUM(amountCents) of the
+/// session (the opening float is the first row). Signed: in > 0, out < 0.
+
+model CashMovements {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String           @db.Uuid
+  cashSessionId   String           @db.Uuid
+  cashSession     CashSessions     @relation(fields: [cashSessionId], references: [id], onDelete: Restrict)
+  type            CashMovementType
+  amountCents     Int
+  /// required for WITHDRAWAL and SUPPLY
+  reason          String?
+  userId          String           @db.Uuid
+  /// WITHDRAWAL above the store limit needs a manager; who approved it
+  approvedById    String?          @db.Uuid
+  saleId          String?          @db.Uuid
+  sale            Sales?           @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  returnId        String?          @db.Uuid
+  saleReturn      Returns?         @relation(fields: [returnId], references: [id], onDelete: Restrict)
+  /// idempotency key from the POS offline queue
+  clientRequestId String?          @db.Uuid
+  occurredAt      DateTime         @default(now())
+  createdAt       DateTime         @default(now())
+
+  @@unique([organizationId, clientRequestId])
+  @@index([cashSessionId, occurredAt])
+  @@map("cash_movements")
+}
+
+/// A completed sale. Created by the POS, online or replayed from the offline
+/// queue; `clientRequestId` (a UUID generated on the device) makes the replay
+/// idempotent (ADR 0004). `code` is human-readable and generated on the device
+/// as "<register code>-<local sequence>", so offline receipts already show it.
+/// Totals: subtotalCents − itemDiscountCents − orderDiscountCents = totalCents.
+
+model Sales {
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId     String          @db.Uuid
+  clientRequestId    String          @db.Uuid
+  code               String
+  origin             SaleOrigin      @default(ONLINE)
+  status             SaleStatus      @default(COMPLETED)
+  cashSessionId      String          @db.Uuid
+  cashSession        CashSessions    @relation(fields: [cashSessionId], references: [id], onDelete: Restrict)
+  cashierId          String          @db.Uuid
+  customerId         String?         @db.Uuid
+  customer           Customers?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  /// sum of quantity × unit price, before any discount
+  subtotalCents      Int
+  /// sum of the per-item discounts
+  itemDiscountCents  Int             @default(0)
+  /// discount on the whole sale, spread over the items (ADR 0003)
+  orderDiscountCents Int             @default(0)
+  totalCents         Int
+  /// cash handed back to the customer
+  changeCents        Int             @default(0)
+  /// set when an offline sale took stock below zero; managers review these
+  hasStockConflict   Boolean         @default(false)
+  /// a manager allowed selling without stock online (ADR 0002)
+  stockOverrideById  String?         @db.Uuid
+  /// random token for the public receipt link (/r/<token>)
+  receiptToken       String          @unique
+  /// device time of the sale (offline sales keep the real time)
+  occurredAt         DateTime
+  /// when the server stored it
+  createdAt          DateTime        @default(now())
+  cancelledAt        DateTime?
+  cancelledById      String?         @db.Uuid
+  cancelReason       String?
+  items              SaleItems[]
+  payments           SalePayments[]
+  returns            Returns[]
+  cashMovements      CashMovements[]
+
+  @@unique([organizationId, clientRequestId])
+  @@unique([organizationId, code])
+  @@index([organizationId, occurredAt])
+  @@index([organizationId, status, occurredAt])
+  @@index([cashSessionId])
+  @@index([customerId])
+  @@map("sales")
+}
+
+/// Line of a sale with price and cost snapshots, so later catalog changes do
+/// not rewrite history. totalCents = round(quantityMilli × unitPriceCents / 1000)
+/// − discountCents − orderDiscountShareCents.
+
+model SaleItems {
+  id                      String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId          String           @db.Uuid
+  saleId                  String           @db.Uuid
+  sale                    Sales            @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  variantId               String           @db.Uuid
+  variant                 ProductVariants  @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  /// product + variant name at the time of sale
+  description             String
+  unit                    ProductUnit
+  quantityMilli           Int
+  unitPriceCents          Int
+  /// cost snapshot for margin reports; never sent to cashiers
+  unitCostCents           Int
+  /// discount typed on this line
+  discountCents           Int              @default(0)
+  /// this line's share of the order discount (largest remainder, ADR 0003)
+  orderDiscountShareCents Int              @default(0)
+  totalCents              Int
+  /// quantity already returned, kept to block returning more than was sold
+  returnedQuantityMilli   Int              @default(0)
+  stockMovements          StockMovements[]
+  returnItems             ReturnItems[]
+
+  @@index([saleId])
+  @@index([organizationId, variantId])
+  @@map("sale_items")
+}
+
+/// One tender of a sale (split payment). For cash, `tenderedCents` is what the
+/// customer handed over; the change is on the sale. Each payment creates a
+/// RECEIVABLE: cash and Pix already PAID, cards OPEN until settlement, with the
+/// fee from CardFeeRules.
+
+model SalePayments {
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId    String             @db.Uuid
+  saleId            String             @db.Uuid
+  sale              Sales              @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  method            PaymentMethod
+  /// amount applied to the sale total
+  amountCents       Int
+  /// cash handed over by the customer (CASH only)
+  tenderedCents     Int?
+  /// 1 for cash, Pix and debit
+  installments      Int                @default(1)
+  /// card fee snapshot, from CardFeeRules at the time of sale
+  feeCents          Int                @default(0)
+  /// card terminal authorization code typed by the cashier (no TEF)
+  authorizationCode String?
+  createdAt         DateTime           @default(now())
+  financialEntries  FinancialEntries[]
+
+  @@index([saleId])
+  @@index([organizationId, method, createdAt])
+  @@map("sale_payments")
+}
+
+/// Partial or full return of a sale. Items marked `restock` go back to the
+/// ledger as RETURN; damaged ones do not (or go out again as LOSS).
+
+model Returns {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId  String          @db.Uuid
+  saleId          String          @db.Uuid
+  sale            Sales           @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  /// session that paid the refund; required when refundMethod is CASH
+  cashSessionId   String?         @db.Uuid
+  cashSession     CashSessions?   @relation(fields: [cashSessionId], references: [id], onDelete: Restrict)
+  refundMethod    RefundMethod
+  totalCents      Int
+  reason          String
+  createdById     String          @db.Uuid
+  clientRequestId String?         @db.Uuid
+  createdAt       DateTime        @default(now())
+  items           ReturnItems[]
+  cashMovements   CashMovements[]
+
+  @@unique([organizationId, clientRequestId])
+  @@index([saleId])
+  @@index([organizationId, createdAt])
+  @@map("returns")
+}
+
+model ReturnItems {
+  id             String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String           @db.Uuid
+  returnId       String           @db.Uuid
+  saleReturn     Returns          @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  saleItemId     String           @db.Uuid
+  saleItem       SaleItems        @relation(fields: [saleItemId], references: [id], onDelete: Restrict)
+  quantityMilli  Int
+  /// refund for this line, pro rata of the line total (ADR 0003)
+  amountCents    Int
+  /// true when the item goes back to sellable stock
+  restock        Boolean          @default(true)
+  stockMovements StockMovements[]
+
+  @@index([returnId])
+  @@index([saleItemId])
+  @@map("return_items")
+}
+
+/// Chart of accounts for the cash flow and the monthly P&L. System categories
+/// (sales revenue, card fees, purchases) are seeded and cannot be deleted.
+
+model FinancialCategories {
+  id               String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String                @db.Uuid
+  name             String
+  kind             FinancialCategoryKind
+  /// stable key for seeded categories, e.g. "sales", "card_fees"; null for user ones
+  systemKey        String?
+  parentId         String?               @db.Uuid
+  parent           FinancialCategories?  @relation("FinancialCategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children         FinancialCategories[] @relation("FinancialCategoryTree")
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  archivedAt       DateTime?
+  financialEntries FinancialEntries[]
+
+  @@unique([organizationId, kind, name])
+  @@unique([organizationId, systemKey])
+  @@map("financial_categories")
+}
+
+/// Accounts payable and receivable in one table (`direction`), so the cash
+/// flow is one query over `paidAt`. Sales create receivables automatically
+/// (see SalePayments); purchases can create payables. Entries are cancelled,
+/// never deleted.
+
+model FinancialEntries {
+  id               String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String               @db.Uuid
+  direction        FinancialDirection
+  status           FinancialEntryStatus @default(OPEN)
+  description      String
+  categoryId       String               @db.Uuid
+  category         FinancialCategories  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  /// gross amount
+  amountCents      Int
+  /// card fee or bank charge deducted when settled
+  feeCents         Int                  @default(0)
+  dueDate          DateTime             @db.Date
+  paidAt           DateTime?
+  /// amount actually paid or received (may differ: interest, partial)
+  paidAmountCents  Int?
+  paymentMethod    PaymentMethod?
+  supplierId       String?              @db.Uuid
+  supplier         Suppliers?           @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  customerId       String?              @db.Uuid
+  customer         Customers?           @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  purchaseId       String?              @db.Uuid
+  purchase         Purchases?           @relation(fields: [purchaseId], references: [id], onDelete: SetNull)
+  salePaymentId    String?              @unique @db.Uuid
+  salePayment      SalePayments?        @relation(fields: [salePaymentId], references: [id], onDelete: Restrict)
+  /// installment n of m, for card sales and split bills
+  installment      Int                  @default(1)
+  installmentCount Int                  @default(1)
+  notes            String?
+  createdById      String?              @db.Uuid
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  cancelledAt      DateTime?
+
+  @@index([organizationId, direction, status, dueDate])
+  @@index([organizationId, paidAt])
+  @@index([organizationId, categoryId])
+  @@map("financial_entries")
+}
+
+/// Card fee per method and installment range, set by the store from its
+/// acquirer contract. Used to compute SalePayments.feeCents and the receivable
+/// due date. Fee in basis points (1 bp = 0.01%) to keep integers.
+
+model CardFeeRules {
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String        @db.Uuid
+  method           PaymentMethod
+  installmentsFrom Int           @default(1)
+  installmentsTo   Int           @default(1)
+  feeBasisPoints   Int
+  /// days until the acquirer pays (D+1 for debit, D+30 for credit, …)
+  settlementDays   Int
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@unique([organizationId, method, installmentsFrom])
+  @@map("card_fee_rules")
+}
+
+/// Something the AI proposed that a person must confirm before anything is
+/// written (catalog extraction, restock plan). The AI never writes domain
+/// tables: on confirm, the normal services run with this id as the
+/// idempotency key. Rows expire after 7 days; the uploaded file is deleted on
+/// confirm or expiry.
+
+model AiDrafts {
+  id               String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String        @db.Uuid
+  createdById      String        @db.Uuid
+  kind             AiDraftKind
+  status           AiDraftStatus @default(PENDING)
+  /// model output after code validation (ExtractionDraft, RestockPlan…)
+  payload          Json
+  /// the person's edited version, saved on confirm
+  confirmedPayload Json?
+  /// object storage key of the uploaded photo/PDF, cleared once deleted
+  sourceFileKey    String?
+  /// model id and token usage, for cost reports
+  model            String?
+  usage            Json?
+  expiresAt        DateTime
+  confirmedAt      DateTime?
+  confirmedById    String?       @db.Uuid
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  purchase         Purchases?
+
+  @@index([organizationId, status, createdAt])
+  @@index([status, expiresAt])
+  @@map("ai_drafts")
+}
