@@ -24,3 +24,8 @@ await fs.writeFile(outputPath, JSON.stringify(spec, null, 2))
 console.log(`Wrote OpenAPI spec to ${outputPath}`)
 
 await app.close()
+
+// Module-level clients (e.g. the rate-limit Redis connection, opened on import
+// when REDIS_URL is set) are not owned by Fastify, so app.close() leaves them
+// open and the process would hang after writing the spec.
+process.exit(0)
