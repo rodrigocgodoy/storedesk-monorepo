@@ -8,7 +8,7 @@ one; remove it in the PR that fixes it.
 Found by the AI spec review (section 4.1). The AI usage caps depend on
 `apps/api/src/modules/entitlements`, which has three problems. Not fixed in M1.
 
-| # | Problem | Where | Why it matters for Balcão | Fix |
+| # | Problem | Where | Why it matters for Storedesk | Fix |
 |---|---|---|---|---|
 | 1 | A metric missing from the plan is **unlimited**: `numericLimit` returns `null` and `evaluateQuota` treats `null` as no limit. | `entitlements/quota.ts` | A plan that forgets `aiChat` gives a store unlimited AI spend. | For `ai*` metrics, `null` must block. Seed the AI metrics into every plan, including the default `starter` plan used without a subscription. |
 | 2 | `consume` is **not atomic**: it reads `used`, checks, then writes `used = used + amount` as an absolute value inside an interactive transaction at READ COMMITTED. Two concurrent calls both read the same value; both pass, and the second write overwrites the first (lost update). | `entitlements/service.ts` (`consume`) | Parallel AI requests can pass the cap and under-count usage. | Reserve with one conditional statement: `updateMany({ where: { …, used: { lte: limit - amount } }, data: { used: { increment: amount } } })` (upsert the row first), before calling the model; refund if the call fails. Test with forced ordering, as in ADR 0002. |

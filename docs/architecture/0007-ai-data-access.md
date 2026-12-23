@@ -1,6 +1,6 @@
 # 0007 — AI data access
 
-Context: the AI spec lives in the Balcão project folder
+Context: the AI spec lives in the Storedesk project folder
 (`SPEC.md`, owner: Vision). This record covers only what the data model and the
 database give to it.
 
@@ -12,7 +12,7 @@ database give to it.
    confirms; the normal services (products, purchases) then run with the draft
    id as the idempotency key (`purchases.aiDraftId` is unique). Confirmed
    actions go to the existing audit log marked as AI origin.
-2. **Read tools use a separate read-only Postgres role** (`balcao_ai_reader`:
+2. **Read tools use a separate read-only Postgres role** (`storedesk_ai_reader`:
    `CONNECT`, `USAGE` on the schema, `SELECT` on domain tables only, no
    `users`, `sessions`, `accounts`, `api_keys`, `customers` contact columns).
    Created by a migration with a placeholder password set from the environment

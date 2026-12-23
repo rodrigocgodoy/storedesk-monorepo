@@ -1,4 +1,4 @@
-# Architecture decisions — Balcão
+# Architecture decisions — Storedesk
 
 Short decision records (one page each). Each one states the decision, the
 alternative we dropped and what it costs us. Code follows these; if the code
@@ -19,6 +19,6 @@ Other documents:
 - [api-map.md](./api-map.md): API modules, operationIds and required roles.
 - [tech-debt.md](./tech-debt.md): known debt and the milestone it must be paid by.
 
-Schema: `packages/database/prisma/schema.prisma`, section "Balcão domain models".
+Schema: `packages/database/prisma/schema.prisma`, section "Storedesk domain models".
 Fiscal documents (NFC-e, SAT, NF-e), TEF, SaaS billing and a native app are out
 of scope for the portfolio version.

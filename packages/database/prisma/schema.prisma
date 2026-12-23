@@ -393,7 +393,7 @@ model Invitation {
 }
 
 // ──────────────────────────────────────────────
-// Balcão domain models (point of sale + back office)
+// Storedesk domain models (point of sale + back office)
 //
 // Conventions for this section (see docs/architecture/):
 // - Every table carries `organizationId` (the store = Better Auth organization),
