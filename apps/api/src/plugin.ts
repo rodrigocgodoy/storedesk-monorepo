@@ -192,7 +192,7 @@ export const backendPlugin = tp(async app => {
   const allowedOrigins =
     env.CORS_ORIGINS.length > 0
       ? env.CORS_ORIGINS
-      : [env.APP_URL, env.ADMIN_URL]
+      : [env.APP_URL, env.ADMIN_URL, env.POS_URL]
 
   app.register(fastifyCors, {
     origin: allowedOrigins,

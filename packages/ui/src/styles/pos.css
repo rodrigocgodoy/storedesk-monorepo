@@ -1,0 +1,166 @@
+/* biome-ignore-all lint/complexity/noImportantStyles: reduced motion must beat utility classes */
+/*
+ * Storedesk POS theme (design direction B, dark only). Token names follow
+ * design/TOKENS.md. Import it AFTER globals.css, and only from apps/pos:
+ * apps/app and apps/admin keep the boilerplate theme untouched.
+ */
+
+:root,
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.164 0.002 286.2); /* #0e0e0f fundo da tela */
+  --foreground: oklch(0.967 0.005 95.1); /* #f5f4f0 */
+  --card: oklch(
+    0.21 0.004 286.1
+  ); /* #18181a carrinho, modal, teclas, tabelas */
+  --card-foreground: oklch(0.967 0.005 95.1);
+  --popover: oklch(0.21 0.004 286.1);
+  --popover-foreground: oklch(0.967 0.005 95.1);
+  --primary: oklch(0.905 0.168 123.9); /* #c9f26b lima */
+  --primary-foreground: oklch(0.183 0.02 126.1); /* #10140a */
+  --secondary: oklch(0.249 0.006 286); /* #212124 chips, tamanhos, hover */
+  --secondary-foreground: oklch(0.967 0.005 95.1);
+  --muted: oklch(0.249 0.006 286);
+  --muted-foreground: oklch(0.649 0.009 286.2); /* #8e8e94 */
+  --accent: oklch(0.249 0.006 286); /* hover/seleção do shadcn: NÃO é a lima */
+  --accent-foreground: oklch(0.967 0.005 95.1);
+  --destructive: oklch(0.732 0.165 28.3); /* #ff7a6b */
+  --destructive-foreground: oklch(0.183 0.02 126.1);
+  --success: oklch(0.829 0.131 154.9); /* #7be0a1 troco, conectado */
+  --success-foreground: oklch(0.183 0.02 126.1);
+  --warning: oklch(
+    0.81 0.129 74.3
+  ); /* #f2b45a offline, estoque baixo, espera */
+  --warning-foreground: oklch(0.183 0.02 126.1);
+  --border: oklch(0.291 0.007 285.9); /* #2b2b2f divisórias */
+  --input: oklch(0.544 0.012 286); /* #6f6f77 borda de campo de formulário */
+  --ring: oklch(0.905 0.168 123.9);
+  --photo: oklch(0.944 0.007 80.7); /* #efece7 fundo de foto de produto */
+  --chart-1: oklch(0.905 0.168 123.9);
+  --chart-2: oklch(0.796 0.111 244.6);
+  --chart-3: oklch(0.81 0.129 74.3);
+  --chart-4: oklch(0.784 0.127 298.4);
+  --chart-5: oklch(0.829 0.131 154.9);
+  --sidebar: oklch(0.164 0.002 286.2);
+  --sidebar-foreground: oklch(0.967 0.005 95.1);
+  --sidebar-primary: oklch(0.905 0.168 123.9);
+  --sidebar-primary-foreground: oklch(0.183 0.02 126.1);
+  --sidebar-accent: oklch(0.249 0.006 286);
+  --sidebar-accent-foreground: oklch(0.967 0.005 95.1);
+  --sidebar-border: oklch(0.291 0.007 285.9);
+  --sidebar-ring: oklch(0.905 0.168 123.9);
+}
+
+@theme inline {
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-photo: var(--photo);
+
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 2rem;
+  --text-3xl: 3.5rem;
+  --text-hero: clamp(5rem, 9.2vw, 9.375rem);
+
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Motion tokens (design/MOTION.md): CSS springs, no animation library. */
+:root {
+  --radius: 14px;
+  --motion-press: 120ms;
+  --motion-pick: 180ms;
+  --motion-land: 200ms;
+  --motion-panel: 280ms;
+  --motion-fade: 160ms;
+  --spring-press: cubic-bezier(0.3, 1.2, 0.6, 1);
+  --spring-land: cubic-bezier(0.25, 1.3, 0.5, 1);
+  --spring-panel: cubic-bezier(0.22, 1.08, 0.36, 1);
+}
+
+@keyframes pos-land {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes pos-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The picker grows out of the tapped card (--from-x / --from-y). */
+@keyframes pos-pick {
+  from {
+    opacity: 0;
+    transform: translate(var(--from-x, 0), var(--from-y, 0)) scale(0.6);
+  }
+}
+
+@keyframes pos-panel {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@utility animate-land {
+  animation: pos-land var(--motion-land) var(--spring-land);
+}
+
+@utility animate-pick {
+  animation: pos-pick var(--motion-pick) var(--spring-panel);
+}
+
+@utility animate-panel {
+  animation: pos-panel var(--motion-panel) var(--spring-panel);
+}
+
+@utility press {
+  transition:
+    transform var(--motion-press) var(--spring-press),
+    background-color var(--motion-fade) linear,
+    filter var(--motion-fade) linear;
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+}
+
+@layer base {
+  body {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.875rem;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+[data-slot="dialog-overlay"] {
+  background-color: oklch(0 0 0 / 0.66);
+}
+
+/* Reduced motion: everything becomes instant or a short crossfade. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-land,
+  .animate-pick,
+  .animate-panel {
+    animation: pos-fade var(--motion-fade) linear;
+  }
+  * {
+    transition-property:
+      opacity, color, background-color, border-color !important;
+  }
+}

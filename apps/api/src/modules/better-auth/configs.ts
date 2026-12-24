@@ -261,6 +261,6 @@ export function createAuthConfig(): BetterAuthOptions {
     // Duas origens: o produto e o painel administrativo (app separado).
     // Endpoints mutantes do Better Auth recusam origem fora desta lista com
     // 403 "Invalid origin" — é proteção CSRF, independente do CORS.
-    trustedOrigins: [env.APP_URL, env.ADMIN_URL],
+    trustedOrigins: [env.APP_URL, env.ADMIN_URL, env.POS_URL],
   } satisfies BetterAuthOptions
 }

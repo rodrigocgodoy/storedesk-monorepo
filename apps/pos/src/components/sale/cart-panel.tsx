@@ -1,0 +1,175 @@
+import { formatCents, formatQuantity } from '@repo/money/money'
+import { cn } from '@repo/ui/lib/utils'
+import { Minus, Pause, Plus, Trash2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { RollingAmount } from '@/components/shared/rolling-amount'
+import {
+  type CartLine,
+  itemCount,
+  lineTotalCents,
+  stepOf,
+  totalCents,
+} from '@/lib/cart'
+import { swatch } from '@/lib/catalog'
+import { ProductPhoto } from './product-photo'
+
+interface CartPanelProps {
+  lines: CartLine[]
+  onStep: (variantId: string, direction: 1 | -1) => void
+  onRemove: (variantId: string) => void
+  onHold: () => void
+  onCharge: () => void
+}
+
+export function CartPanel({
+  lines,
+  onStep,
+  onRemove,
+  onHold,
+  onCharge,
+}: CartPanelProps) {
+  const { t } = useTranslation('pos')
+  const total = formatCents(totalCents(lines))
+  const empty = lines.length === 0
+
+  return (
+    <aside
+      aria-label={t('cart.title')}
+      className="m-3.5 ml-0 flex min-h-0 flex-col rounded-xl border bg-card [grid-area:cart] max-[1180px]:m-2.5 max-[1180px]:ml-0"
+    >
+      <header className="flex items-baseline justify-between px-5.5 pt-5.5 pb-2.5">
+        <h2 className="font-semibold text-lg tracking-tight">
+          {t('cart.title')}
+        </h2>
+        <span className="text-muted-foreground text-xs">
+          {t('cart.items', { count: itemCount(lines) })}
+        </span>
+      </header>
+
+      <ul className="scrollbar-hide min-h-0 flex-1 overflow-auto px-3.5 py-1">
+        {empty && (
+          <li className="grid gap-1.5 px-5 py-14 text-center text-muted-foreground">
+            <strong className="text-foreground">{t('cart.emptyTitle')}</strong>
+            <span>{t('cart.emptyHint')}</span>
+          </li>
+        )}
+        {lines.map(line => {
+          const detail =
+            [line.color, line.size].filter(Boolean).join(' · ') ||
+            line.variantName
+          const label = { name: `${line.name} ${detail}`.trim() }
+          const isLast = line.quantityMilli <= stepOf(line)
+          return (
+            <li
+              key={line.variantId}
+              className="grid animate-land grid-cols-[56px_1fr_auto] gap-x-3 rounded-md p-2 hover:bg-secondary"
+            >
+              <ProductPhoto
+                url={line.imageUrl}
+                className="row-span-2 h-16 w-14 rounded-xs"
+              />
+              <div className="min-w-0">
+                <p className="font-medium text-sm leading-tight">{line.name}</p>
+                <p className="mt-1 flex items-center gap-1.5 text-muted-foreground text-xs">
+                  {line.color && (
+                    <span
+                      aria-hidden
+                      className="size-2.5 shrink-0 rounded-full border border-foreground/20"
+                      style={{ background: swatch(line.color) }}
+                    />
+                  )}
+                  {detail}
+                </p>
+              </div>
+              <p className="text-right font-semibold">
+                {formatCents(lineTotalCents(line))}
+              </p>
+              <div className="col-span-2 flex items-center self-end justify-self-end rounded-full bg-background">
+                {/* On the last step, minus becomes remove: one control, no extra row. */}
+                <button
+                  type="button"
+                  aria-label={t(
+                    isLast ? 'cart.remove' : 'cart.decrease',
+                    label,
+                  )}
+                  onClick={() =>
+                    isLast
+                      ? onRemove(line.variantId)
+                      : onStep(line.variantId, -1)
+                  }
+                  className={cn(
+                    'press grid size-10 place-items-center rounded-full text-muted-foreground',
+                    isLast ? 'hover:text-destructive' : 'hover:text-foreground',
+                  )}
+                >
+                  {isLast ? (
+                    <Trash2 className="size-3.5" />
+                  ) : (
+                    <Minus className="size-3.5" />
+                  )}
+                </button>
+                <span className="min-w-5 text-center font-semibold text-sm">
+                  {formatQuantity(line.quantityMilli)}
+                  {line.unit === 'KG' && ' kg'}
+                </span>
+                <button
+                  type="button"
+                  aria-label={t('cart.increase', label)}
+                  disabled={line.quantityMilli >= line.stockMilli}
+                  onClick={() => onStep(line.variantId, 1)}
+                  className="press grid size-10 place-items-center rounded-full text-muted-foreground hover:text-foreground disabled:opacity-35"
+                >
+                  <Plus className="size-3.5" />
+                </button>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+
+      <div className="flex gap-2 px-5.5 pb-1.5">
+        {(['cart.customer', 'cart.discount'] as const).map((key, index) => (
+          <button
+            key={key}
+            type="button"
+            disabled
+            title={t('cart.nextStep')}
+            className={`h-10 truncate rounded-full bg-secondary px-3 font-medium text-muted-foreground text-xs disabled:opacity-60 ${index === 0 ? 'flex-[2]' : 'flex-1'}`}
+          >
+            {t(key)}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-3 px-5.5 pt-4 pb-5.5">
+        <p className="flex justify-between text-muted-foreground text-sm">
+          <span>{t('cart.subtotal')}</span>
+          <span>{total}</span>
+        </p>
+        <p className="flex items-baseline justify-between border-t border-dashed pt-3 font-medium">
+          <span>{t('cart.total')}</span>
+          <strong className="font-semibold text-2xl tracking-tighter">
+            <RollingAmount value={total} />
+          </strong>
+        </p>
+        <button
+          type="button"
+          disabled={empty}
+          onClick={onCharge}
+          className="press h-14.5 rounded-full bg-primary font-bold text-md text-primary-foreground hover:brightness-105 disabled:opacity-35"
+        >
+          {t('cart.charge', { amount: total })}
+        </button>
+        <button
+          type="button"
+          disabled={empty}
+          onClick={onHold}
+          className="press flex h-10.5 items-center justify-center gap-2 rounded-full border font-medium text-muted-foreground text-sm hover:text-foreground disabled:opacity-35"
+        >
+          <Pause aria-hidden className="size-3.5" />
+          {t('cart.hold')}
+        </button>
+      </div>
+    </aside>
+  )
+}
