@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useConnected } from '@/hooks/use-online-status'
 import { clearOperator } from '@/lib/offline-session'
-import { readSession } from '@/lib/session'
+import { readSession, refreshAuthState } from '@/lib/session'
 
 /**
  * After an offline start: when the API is back, the real session takes over in
@@ -28,14 +28,7 @@ export function OfflineReconnect() {
         const session = await readSession(() => authClient.getSession())
         if (session.data) {
           queryClient.setQueryData(['session'], session)
-          for (const signal of [
-            '$sessionSignal',
-            '$listOrg',
-            '$activeOrgSignal',
-            '$activeMemberSignal',
-          ]) {
-            authClient.$store.notify(signal)
-          }
+          refreshAuthState()
           void queryClient.invalidateQueries({ queryKey: ['pos'] })
           return
         }

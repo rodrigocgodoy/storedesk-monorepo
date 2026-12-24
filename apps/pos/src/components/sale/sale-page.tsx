@@ -5,13 +5,17 @@ import { OpenSession } from '@/components/cash/open-session'
 import { ConnectionChip } from '@/components/shared/connection-chip'
 import { useCashSession } from '@/hooks/use-cash-session'
 import { useOfflineOperator, useSaveOperator } from '@/hooks/use-operator'
+import { refreshAuthState } from '@/lib/session'
 import { SaleScreen } from './sale-screen'
 
 /** Makes sure a store is active before showing the sale screen. */
 export function SalePage() {
   const { t } = useTranslation('pos')
-  const { data: stores, isPending: storesPending } =
-    authClient.useListOrganizations()
+  const {
+    data: stores,
+    isPending: storesPending,
+    error: storesError,
+  } = authClient.useListOrganizations()
   const { data: active, isPending: activePending } =
     authClient.useActiveOrganization()
 
@@ -24,9 +28,19 @@ export function SalePage() {
 
   // Keyed by store: switching stores starts from an empty cart.
   const storeId = active?.id ?? offline?.storeId
+  // Only a real empty list means "no store"; no answer yet means try again.
+  const settled = !storesPending && !activePending
+  const none = settled && !storesError && stores?.length === 0
+
+  const stuck = !storeId && settled && !none
+  useEffect(() => {
+    if (!stuck) return
+    const timer = setInterval(refreshAuthState, 5_000)
+    return () => clearInterval(timer)
+  }, [stuck])
+
   if (storeId) return <CashGate key={storeId} storeId={storeId} />
 
-  const none = !storesPending && !activePending && !stores?.length
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-4 text-muted-foreground">
       <p>{none ? t('store.none') : t('store.loading')}</p>
@@ -38,17 +52,24 @@ export function SalePage() {
 /** No sale without an open cash session. */
 function CashGate({ storeId }: { storeId: string }) {
   const { t } = useTranslation('pos')
-  const { data: session, isPending, isError, refetch } = useCashSession(storeId)
+  const {
+    data: session,
+    isPending,
+    isError,
+    errorUpdateCount,
+    refetch,
+  } = useCashSession(storeId)
   useSaveOperator(storeId, Boolean(session))
 
-  if (isPending) {
+  // A retry after a failure keeps the error screen instead of flashing back.
+  if (isPending && errorUpdateCount === 0) {
     return (
       <main className="grid min-h-dvh place-items-center text-muted-foreground">
         {t('cash.loading')}
       </main>
     )
   }
-  if (isError) {
+  if (isError || isPending) {
     return (
       <main className="grid min-h-dvh place-content-center justify-items-center gap-3">
         <p role="alert">{t('cash.loadFailed')}</p>

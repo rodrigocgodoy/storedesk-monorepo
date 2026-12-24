@@ -59,6 +59,8 @@ export function useCashSession(storeId: string) {
     queryFn: () => fetchCurrent(storeId),
     staleTime: 30_000,
     retry: false,
+    // A failed or hung read heals by itself.
+    refetchInterval: query => (query.state.status === 'error' ? 8_000 : false),
   })
 }
 

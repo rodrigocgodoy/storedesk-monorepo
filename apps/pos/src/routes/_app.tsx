@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 import { OfflineReconnect } from '@/components/shared/offline-reconnect'
 import { OfflineOperatorContext } from '@/hooks/use-operator'
+import { useRecovery } from '@/hooks/use-recovery'
 import { loadOfflineOperator, type Operator } from '@/lib/offline-session'
 import { markUnreachable } from '@/lib/reachability'
 import { ensureSession, SessionUnavailableError } from '@/lib/session'
@@ -28,6 +29,7 @@ export const Route = createFileRoute('/_app')({
 
 function AppLayout() {
   const { offlineOperator } = Route.useRouteContext()
+  useRecovery()
   return (
     <OfflineOperatorContext.Provider value={offlineOperator}>
       <Outlet />

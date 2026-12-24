@@ -17,6 +17,8 @@ import { ac, roles } from './permissions.js'
 export const authClient = createAuthClient({
   baseURL: getApiBaseUrl(),
   basePath: '/auth',
+  // No auth request may hang a screen on "loading" forever.
+  fetchOptions: { timeout: 15_000 },
   plugins: [
     organizationClient({ teams: { enabled: true }, ac, roles }),
     emailOTPClient(),
