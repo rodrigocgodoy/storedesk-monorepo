@@ -442,6 +442,8 @@ export const ptBR = {
     productNotFound: 'Produto não encontrado.',
     variantNotFound: 'Variação não encontrada.',
     imageKeyInvalid: 'A chave da imagem não pertence a este produto.',
+    imageContentInvalid: 'O arquivo não é uma imagem PNG, JPEG ou WebP válida.',
+    imageMissing: 'A imagem não foi enviada.',
     productArchived:
       'Não é possível adicionar variação a um produto arquivado.',
     barcodeNotFound: 'Código de barras não encontrado.',
@@ -464,6 +466,7 @@ export const ptBR = {
     rateLimited:
       'Muitas consultas de código de barras. Aguarde um instante e tente de novo.',
     variantHasBarcode: 'Esta variação já tem um código de barras.',
+    variantArchived: 'Esta variação está arquivada. Restaure-a primeiro.',
   },
   approval: {
     required: 'Um gerente precisa aprovar. Peça a senha do gerente.',
@@ -504,6 +507,10 @@ export const ptBR = {
     noSessionForRefund: 'Abra um caixa para devolver o dinheiro.',
   },
   purchase: {
+    variantArchived:
+      'Um item desta compra está arquivado. Restaure-o primeiro.',
+    dateTooOld:
+      'A data do recebimento está muito no passado (mais de cinco anos).',
     notFound: 'Compra não encontrada.',
     futureDate: 'A data de recebimento não pode ser futura.',
     supplierArchived:

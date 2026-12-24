@@ -257,4 +257,156 @@ describeDb('QA M2 fixes', () => {
       expect(row?.targetLabel).toBeTruthy()
     })
   })
+
+  describe('server-side lows', () => {
+    async function archivedVariant(): Promise<string> {
+      const variantId = await newVariant(1000)
+      const res = await as(app, store.owner).post(
+        `/variants/${variantId}/archive`,
+      )
+      expect(res.statusCode).toBeLessThan(300)
+      return variantId
+    }
+
+    it('L6: generating a barcode for an archived variant is refused', async () => {
+      const variantId = await archivedVariant()
+      const res = await as(app, store.owner).post(
+        `/variants/${variantId}/barcodes/generate`,
+      )
+      expect(res.statusCode).toBe(409)
+      expect(await prisma.barcodes.count({ where: { variantId } })).toBe(0)
+    })
+
+    it('L8: a receipt dated 1990 and a receipt of an archived variant are refused', async () => {
+      const live = await newVariant(1000)
+      const line = (variantId: string) => ({
+        variantId,
+        quantityMilli: 1000,
+        unitCostCents: 500,
+      })
+      const old = await as(app, store.owner).post('/purchases', {
+        receivedAt: '1990-01-01T12:00:00.000Z',
+        items: [line(live)],
+      })
+      expect(old.statusCode).toBe(400)
+      const gone = await archivedVariant()
+      const archived = await as(app, store.owner).post('/purchases', {
+        items: [line(gone)],
+      })
+      expect(archived.statusCode).toBe(409)
+      const fine = await as(app, store.owner).post('/purchases', {
+        items: [line(live)],
+      })
+      expect(fine.statusCode).toBe(201)
+    })
+
+    it('L11: the API key list is owner only', async () => {
+      expect((await as(app, store.cashier).get('/api-keys')).statusCode).toBe(
+        403,
+      )
+      expect((await as(app, store.manager).get('/api-keys')).statusCode).toBe(
+        403,
+      )
+      expect((await as(app, store.owner).get('/api-keys')).statusCode).toBe(200)
+    })
+  })
+
+  describe('team routes of the organization plugin', () => {
+    beforeEach(() => {
+      ;(app.services.auth.auth.api as Json).getSession = realGetSession
+    })
+
+    /** A real signed-in member (cookie) of a real store, with the given role. */
+    async function team() {
+      const post = (cookie: string, path: string, payload: Json) =>
+        app.inject({
+          method: 'POST',
+          url: `/auth${path}`,
+          headers: { origin: ORIGIN, cookie },
+          payload,
+        })
+      const get = (cookie: string, path: string) =>
+        app.inject({
+          method: 'GET',
+          url: `/auth${path}`,
+          headers: { origin: ORIGIN, cookie },
+        })
+      const up = async (name: string, email: string) => {
+        const res = await post('', '/sign-up/email', {
+          name,
+          email,
+          password: 'senha-super-secreta',
+        })
+        return {
+          cookie: cookieOf(res.headers),
+          id: (res.json() as Json).user.id,
+        }
+      }
+      const owner = await up('Olga Owner', 'olga@test.dev')
+      const org = (
+        await post(owner.cookie, '/organization/create', {
+          name: 'Olga Shop',
+          slug: 'olga-shop',
+        })
+      ).json() as Json
+      const joined = async (role: 'manager' | 'cashier', email: string) => {
+        const user = await up(role, email)
+        await prisma.member.create({
+          data: { userId: user.id, organizationId: org.id, role },
+        })
+        const active = await post(user.cookie, '/organization/set-active', {
+          organizationId: org.id,
+        })
+        expect(active.statusCode).toBe(200)
+        // the new session cookie carries the active store
+        const merged = new Map<string, string>()
+        for (const part of `${user.cookie}; ${cookieOf(active.headers)}`.split(
+          '; ',
+        )) {
+          const [name = '', ...value] = part.split('=')
+          if (name) merged.set(name, value.join('='))
+        }
+        return {
+          ...user,
+          cookie: [...merged].map(([k, v]) => `${k}=${v}`).join('; '),
+        }
+      }
+      const manager = await joined('manager', 'mara@test.dev')
+      const cashier = await joined('cashier', 'caio@test.dev')
+      return { post, get, org, manager, cashier }
+    }
+
+    it('L11: cashier and manager cannot list members or invitations', async () => {
+      const t = await team()
+      for (const who of [t.cashier, t.manager]) {
+        for (const path of [
+          '/organization/list-members',
+          '/organization/list-invitations',
+        ]) {
+          const res = await t.get(
+            who.cookie,
+            `${path}?organizationId=${t.org.id}`,
+          )
+          expect(res.statusCode).toBe(403)
+        }
+      }
+    })
+
+    it('L12: a refused member removal answers 403, not 401', async () => {
+      const t = await team()
+      const target = await prisma.member.findFirstOrThrow({
+        where: { userId: t.cashier.id, organizationId: t.org.id },
+      })
+      const res = await t.post(
+        t.manager.cookie,
+        '/organization/remove-member',
+        {
+          memberIdOrEmail: target.id,
+          organizationId: t.org.id,
+        },
+      )
+      expect(res.statusCode).toBe(403)
+      expect(await prisma.member.count({ where: { id: target.id } })).toBe(1)
+    })
+  })
 })

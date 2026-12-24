@@ -440,6 +440,8 @@ export const en = {
     productNotFound: 'Product not found.',
     variantNotFound: 'Variant not found.',
     imageKeyInvalid: 'Image key does not belong to this product.',
+    imageContentInvalid: 'Image file is not a valid PNG, JPEG or WebP.',
+    imageMissing: 'The image was not uploaded.',
     productArchived: 'Cannot add a variant to an archived product.',
     barcodeNotFound: 'Barcode not found.',
     skuTaken: 'This SKU is already used in your store.',
@@ -457,6 +459,7 @@ export const en = {
       'The public product base is unavailable right now. Try again later.',
     rateLimited: 'Too many barcode lookups. Wait a moment and try again.',
     variantHasBarcode: 'This variant already has a barcode.',
+    variantArchived: 'This variant is archived. Restore it first.',
   },
   approval: {
     required: 'A manager must approve this. Ask for the manager PIN.',
@@ -496,6 +499,9 @@ export const en = {
     noSessionForRefund: 'Open a cash session to pay the cash refund.',
   },
   purchase: {
+    variantArchived: 'An item of this purchase is archived. Restore it first.',
+    dateTooOld:
+      'The receipt date is too far in the past (more than five years).',
     notFound: 'Purchase not found.',
     futureDate: 'The received date cannot be in the future.',
     supplierArchived: 'This supplier is archived. Restore it or pick another.',
