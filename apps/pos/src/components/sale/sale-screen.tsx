@@ -137,6 +137,11 @@ export function SaleScreen({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [paying, lines.length])
 
+  /** Back to the search box for the next scan; touch screens keep their keyboard hidden. */
+  function focusSearch() {
+    if (window.matchMedia?.('(pointer: fine)').matches) search.current?.focus()
+  }
+
   function select(product: PosProduct, card: HTMLElement | null) {
     const [only, ...others] = product.variants
     // Nothing to choose: add straight away.
@@ -155,6 +160,7 @@ export function SaleScreen({
         : { x: 0, y: 0 },
       onAdd: (variant, quantityMilli) =>
         add(toCartLine(product, variant, quantityMilli)),
+      onClosed: focusSearch,
     })
   }
 

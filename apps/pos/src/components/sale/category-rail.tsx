@@ -1,4 +1,5 @@
 import { cn } from '@repo/ui/lib/utils'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { inCategory, type PosCategory, type PosProduct } from '@/lib/catalog'
 
@@ -15,11 +16,36 @@ export function CategoryList({
 }) {
   const { t } = useTranslation('pos')
   const entries = [{ id: null, name: t('categories.all') }, ...categories]
+  const bar = useRef<HTMLElement>(null)
+  // In the top bar (narrow screens) the list scrolls sideways: fade the edge
+  // that still has categories behind it.
+  const [more, setMore] = useState(false)
+
+  useEffect(() => {
+    const element = bar.current
+    if (!element) return
+    const measure = () =>
+      setMore(
+        element.scrollWidth > element.clientWidth &&
+          element.scrollLeft + element.clientWidth < element.scrollWidth - 1,
+      )
+    measure()
+    element.addEventListener('scroll', measure, { passive: true })
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    observer?.observe(element)
+    return () => {
+      element.removeEventListener('scroll', measure)
+      observer?.disconnect()
+    }
+  }, [])
 
   return (
     <nav
+      ref={bar}
+      data-more={more}
       aria-label={t('categories.label')}
-      className="scrollbar-hide flex min-h-0 flex-col gap-0.5 overflow-y-auto max-[1180px]:min-w-0 max-[1180px]:flex-1 max-[1180px]:flex-row max-[1180px]:overflow-x-auto"
+      className="scrollbar-hide flex min-h-0 flex-col gap-0.5 overflow-y-auto max-[1180px]:min-w-0 max-[1180px]:flex-1 max-[1180px]:flex-row max-[1180px]:overflow-x-auto max-[1180px]:data-[more=true]:[mask-image:linear-gradient(to_right,black_calc(100%-40px),transparent)]"
     >
       {entries.map(entry => {
         const active = entry.id === selected

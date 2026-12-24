@@ -17,10 +17,12 @@ export interface VariantPickerModalProps {
   /** Offset from the screen center to the tapped card, in pixels. */
   from: { x: number; y: number }
   onAdd: (variant: PosVariant, quantityMilli: number) => void
+  /** Where focus goes when the picker closes (Esc, close button or add). */
+  onClosed?: () => void
 }
 
 export const VariantPickerModal = NiceModal.create(
-  ({ product, from, onAdd }: VariantPickerModalProps) => {
+  ({ product, from, onAdd, onClosed }: VariantPickerModalProps) => {
     const { t } = useTranslation('pos')
     const modal = useModal()
 
@@ -33,6 +35,11 @@ export const VariantPickerModal = NiceModal.create(
       <Dialog open={modal.visible} onOpenChange={open => !open && close()}>
         <DialogContent
           showCloseButton={false}
+          onCloseAutoFocus={event => {
+            if (!onClosed) return
+            event.preventDefault()
+            onClosed()
+          }}
           className="block max-w-[92vw] animate-pick rounded-xl bg-card p-2 data-[state=open]:animate-pick sm:max-w-170"
           style={
             {

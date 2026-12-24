@@ -43,10 +43,12 @@ export function VariantPicker({
   const showOptions = options.length > 1 || Boolean(selected.size)
   const weighed = product.unit === 'KG'
   const quantityMilli = weighed ? Number(grams) : 1000
-  const canAdd =
-    selected.stockMilli > 0 &&
+  const fits = (variant: PosVariant) =>
+    variant.stockMilli > 0 &&
     quantityMilli > 0 &&
-    quantityMilli <= selected.stockMilli
+    quantityMilli <= variant.stockMilli
+  const canAdd = fits(selected)
+  const overStock = weighed && quantityMilli > selected.stockMilli
 
   return (
     <div className="grid grid-cols-[270px_1fr] gap-5.5 max-[1180px]:grid-cols-[220px_1fr]">
@@ -119,6 +121,12 @@ export function VariantPicker({
                     disabled={soldOut}
                     aria-pressed={option.id === selected.id}
                     onClick={() => setVariantId(option.id)}
+                    onKeyDown={event => {
+                      // Enter on a size picks it and adds, no Tab to "Add".
+                      if (event.key !== 'Enter' || !fits(option)) return
+                      event.preventDefault()
+                      onAdd(option, quantityMilli)
+                    }}
                     className={cn(
                       'press min-w-16 rounded-md border border-transparent bg-secondary px-2.5 py-2 text-center disabled:opacity-40',
                       option.id === selected.id &&
@@ -171,15 +179,19 @@ export function VariantPicker({
               onChange={event =>
                 setGrams(event.target.value.replace(/\D/g, '').slice(0, 7))
               }
+              aria-invalid={overStock}
+              aria-describedby="weight-hint"
               className="h-12 text-lg"
             />
             <p
+              id="weight-hint"
               className={cn(
                 'mt-1.5 text-muted-foreground text-xs',
                 isLowStock(selected.stockMilli) && 'text-warning',
+                overStock && 'font-medium text-destructive',
               )}
             >
-              {t('picker.available', {
+              {t(overStock ? 'picker.overStock' : 'picker.available', {
                 quantity: formatQuantity(selected.stockMilli),
               })}
             </p>
