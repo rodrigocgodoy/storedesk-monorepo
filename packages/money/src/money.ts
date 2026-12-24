@@ -65,3 +65,32 @@ export function allocateLargestRemainder(
   }
   return parts.map(p => (p === 0 ? 0 : sign * p))
 }
+
+/** Formats integer cents as Brazilian reais, e.g. 123456 → "R$ 1.234,56". */
+export function formatCents(cents: number): string {
+  if (!Number.isInteger(cents)) {
+    throw new RangeError('formatCents expects an integer')
+  }
+  const abs = Math.abs(cents)
+  const fraction = abs % 100
+  const reais = groupThousands((abs - fraction) / 100)
+  const sign = cents < 0 ? '-' : ''
+  return `${sign}R$\u00a0${reais},${String(fraction).padStart(2, '0')}`
+}
+
+/** Formats thousandths with a decimal comma and no trailing zeros: 12500 → "12,5". */
+export function formatQuantity(quantityMilli: number): string {
+  if (!Number.isInteger(quantityMilli)) {
+    throw new RangeError('formatQuantity expects an integer')
+  }
+  const abs = Math.abs(quantityMilli)
+  const rest = abs % 1000
+  const whole = groupThousands((abs - rest) / 1000)
+  const decimals = String(rest).padStart(3, '0').replace(/0+$/, '')
+  const sign = quantityMilli < 0 ? '-' : ''
+  return `${sign}${whole}${decimals ? `,${decimals}` : ''}`
+}
+
+function groupThousands(value: number): string {
+  return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+}

@@ -58,6 +58,8 @@ export const serverEnvSchema = z.object({
   // `trustedOrigins` do Better Auth **e** no CORS: são duas barreiras
   // diferentes, e passar só numa dá 403 "Invalid origin" no login.
   ADMIN_URL: z.string().default('http://localhost:5181'),
+  // Point of sale app (apps/pos). Same two barriers as ADMIN_URL.
+  POS_URL: z.string().default('http://localhost:5182'),
   PORT: z.coerce.number().default(3341),
   HOST: z.string().default('0.0.0.0'),
   DATABASE_URL: z.string(),
