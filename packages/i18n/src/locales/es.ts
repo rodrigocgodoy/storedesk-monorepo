@@ -653,6 +653,218 @@ export const es = {
       },
     },
   },
+  assistant: {
+    title: 'Asistente',
+    subtitle:
+      'Pregunta a tu tienda, registra productos con una foto y planifica la reposición. Nada se guarda sin tu clic.',
+    tabs: {
+      chat: 'Pregunta a tu tienda',
+      photo: 'Registro por foto',
+      restock: 'Reposición',
+    },
+    off: {
+      title: 'IA desactivada en esta instalación',
+      body: 'El resto del sistema funciona con normalidad. Puedes hacer lo mismo sin IA:',
+      bodyShort: 'El cierre sigue normal, con los valores de la pantalla.',
+      products: 'Registrar productos a mano',
+      stock: 'Ver el stock bajo',
+      registers: 'Revisar las cajas',
+    },
+    usage: {
+      title: 'Uso de la IA en este período ({{period}})',
+      count: '{{used}} de {{limit}}',
+      unlimitedCount: '{{used}} (sin límite)',
+      spend: 'Gasto en IA',
+      spendValue: '{{used}} de {{limit}}',
+      metrics: {
+        aiChat: 'Preguntas',
+        aiExtraction: 'Lecturas de foto',
+        aiSummary: 'Resúmenes de caja',
+        aiRestock: 'Sugerencias de reposición',
+      },
+    },
+    chart: {
+      caption: '{{y}} por {{x}}',
+    },
+    chat: {
+      thread: 'Conversación',
+      empty:
+        'Pregunta sobre ventas, stock, caja y cuentas. Empieza con una sugerencia:',
+      thinking: 'Consultando los datos de la tienda…',
+      question: 'Tu pregunta',
+      placeholder: 'Ej.: ¿cuánto vendí ayer?',
+      send: 'Preguntar',
+      footnote:
+        'Los números vienen de los datos de tu tienda. El texto lo escribe un modelo de IA y puede equivocarse: revisa lo importante.',
+      suggested: {
+        today: '¿Cuánto vendí hoy?',
+        week: '¿Cómo fueron las ventas de los últimos 7 días?',
+        topProducts: '¿Cuáles son los 5 productos más vendidos del mes?',
+        lowStock: '¿Qué se está acabando en el stock?',
+        payments: '¿Cómo pagaron los clientes esta semana?',
+        profit: '¿Cuál fue la ganancia bruta del mes?',
+      },
+      status: {
+        no_data: 'Sin datos',
+        out_of_scope: 'Fuera de lo que puedo responder',
+        needs_clarification: 'Necesito más detalle',
+      },
+    },
+    photo: {
+      title: 'Registrar productos con foto o factura',
+      help: 'Envía la foto de un producto, una etiqueta o la factura del proveedor (JPEG, PNG o WebP, hasta 10 MB). La IA solo lee: tú revisas cada línea y nada se guarda antes de confirmar.',
+      file: 'Foto o factura del proveedor',
+      choose: 'Elegir foto o factura',
+      reading: 'Leyendo la imagen…',
+      privacy:
+        'La imagen se envía a un servicio de IA y puede contener datos como un identificador fiscal o una dirección. Evita enviar datos personales de clientes.',
+      sendAnother: 'Enviar otra imagen',
+      alreadyConfirmedDraft: 'Este borrador ya fue confirmado.',
+      closedDraft:
+        'Este borrador fue descartado o venció. Envía la imagen de nuevo.',
+      discard: 'Descartar borrador',
+      saved: 'Guardado en el stock',
+      alreadyConfirmed:
+        'Este borrador ya había sido confirmado: no se guardó nada de nuevo.',
+      result:
+        '{{created}} producto(s) nuevo(s) creado(s) y {{received}} entrada(s) en productos existentes.',
+      seePurchases: 'Ver compras',
+      documentType: {
+        product_photo: 'Foto de producto',
+        label: 'Etiqueta',
+        supplier_invoice: 'Factura del proveedor',
+        unrecognized: 'No reconocido',
+      },
+      supplierKnown: 'Proveedor registrado: {{name}}',
+      supplierNew:
+        'Proveedor leído en la factura: {{name}} (no registrado, la compra queda sin proveedor)',
+      supplierNone: 'Proveedor no identificado',
+      invoiceNumber: 'Número de factura',
+      invoiceTotal: 'Total de la factura',
+      itemsTotal: 'Suma de los ítems',
+      totalMismatch:
+        'La suma de los ítems no coincide con el total de la factura. Revisa cantidades y valores antes de confirmar.',
+      nothingSaved:
+        'Aún no se guardó nada. Revisa las líneas y toca Confirmar.',
+      lines: 'Líneas leídas',
+      include: 'Incluir',
+      name: 'Nombre',
+      existing: 'Entrada en producto existente',
+      new: 'Producto nuevo',
+      review: 'Revisar: {{fields}}',
+      fields: {
+        name: 'nombre',
+        barcode: 'código de barras',
+        quantity: 'cantidad',
+        unitCost: 'costo',
+      },
+      quantity: 'Cantidad',
+      unitCost: 'Costo unitario',
+      price: 'Precio de venta',
+      pricePlaceholder: 'Obligatorio',
+      confirm: 'Confirmar y guardar',
+      confirming: 'Guardando…',
+      included: '{{count}} de {{total}} líneas incluidas',
+    },
+    restock: {
+      units: {
+        UNIT: 'un.',
+        KG: 'kg',
+      },
+      target: 'Cobertura deseada',
+      targetOption_one: '{{count}} día',
+      targetOption_other: '{{count}} días',
+      generate: 'Sugerir reposición',
+      generating: 'Calculando…',
+      source: {
+        ai: 'Orden y explicaciones escritas por la IA',
+        fallback: 'Texto estándar (sin IA)',
+      },
+      window:
+        'Ventas de los últimos {{window}} días, para cubrir {{target}} días.',
+      empty: 'Ningún artículo necesita reposición ahora.',
+      columns: {
+        product: 'Producto',
+        stock: 'Stock',
+        sold: 'Vendido',
+        coverage: 'Cobertura',
+        suggested: 'Sugerido',
+        urgency: 'Urgencia',
+        reason: 'Motivo',
+      },
+      daysValue: '{{value}} días',
+      urgency: {
+        now: 'Ahora',
+        soon: 'Pronto',
+        watch: 'Vigilar',
+      },
+      copy: 'Copiar lista',
+      copied: 'Lista copiada',
+      discard: 'Descartar',
+      nothingSent: 'No se envía nada a los proveedores.',
+    },
+    closing: {
+      title: 'Resumen del cierre',
+      generate: 'Generar resumen',
+      again: 'Generar de nuevo',
+      generating: 'Generando…',
+      help: 'Un texto corto con lo más importante de este cierre. Los valores vienen de la caja; guardar es opcional.',
+      source: {
+        ai: 'Escrito por la IA',
+        fallback: 'Texto estándar (sin IA)',
+      },
+      sections: {
+        highlights: 'Destacados',
+        anomalies: 'Fuera de lo normal',
+        runningOut: 'Por agotarse',
+      },
+      save: 'Guardar en el cierre',
+      saved: 'Guardado el {{when}}.',
+      footnote:
+        'Los números los calcula la tienda. El cierre no depende de la IA.',
+    },
+    demo: {
+      title: 'Pregunta a la tienda de demostración',
+      help: 'Las preguntas de abajo son gratis. También puedes escribir la tuya, con límite.',
+      own: 'Escribe tu pregunta',
+      left_one: '{{count}} pregunta libre restante hoy',
+      left_other: '{{count}} preguntas libres restantes hoy',
+      left_zero: 'Sin preguntas libres hoy. Las sugeridas siguen gratis.',
+      source: {
+        cache: 'Respuesta de ejemplo',
+        ai: 'Respuesta de la IA',
+      },
+    },
+    errors: {
+      quotaExceeded: 'Usaste toda la cuota de IA del plan en este período.',
+      budgetExceeded:
+        'Se alcanzó el límite de gasto en IA de la tienda en este período.',
+      demoVisitorLimit:
+        'Usaste las preguntas libres de hoy. Prueba las sugeridas.',
+      demoBudgetReached:
+        'Se alcanzó el límite diario de la demostración. Prueba las preguntas sugeridas.',
+      refused:
+        'La IA no pudo atender esta solicitud. Reescríbela o usa otra imagen.',
+      notRecognized:
+        'No reconocí un producto, etiqueta o factura en esta imagen.',
+      notAnImage: 'Envía una imagen JPEG, PNG o WebP.',
+      tooLarge: 'El archivo es demasiado grande (máximo 10 MB).',
+      draftNotPending: 'Este borrador ya fue confirmado, descartado o venció.',
+      sessionOpen: 'El resumen solo existe para una caja ya cerrada.',
+      invalidAnswer:
+        'La IA devolvió una respuesta inválida. Inténtalo de nuevo.',
+      off: 'La IA está desactivada en esta instalación.',
+      demoDisabled:
+        'La IA de la demostración no está disponible ahora. Inténtalo en unos minutos.',
+      demoNotCached:
+        'Esta respuesta de ejemplo aún no fue preparada. Prueba otra pregunta sugerida.',
+      demoActionDisabled: 'Desactivado en la demostración.',
+      priceRequired: 'Indica el precio de venta de los productos nuevos.',
+      forbidden: 'Tu acceso no incluye la IA.',
+      notFound: 'No encontrado. Puede haberse eliminado o vencido.',
+      generic: 'No se pudo completar ahora. Inténtalo de nuevo.',
+    },
+  },
   purchase: {
     variantArchived:
       'Un artículo de esta compra está archivado. Restáuralo primero.',
@@ -1554,6 +1766,7 @@ export const es = {
       customers: 'Clientes',
       team: 'Equipo',
       coming: 'próximamente',
+      assistant: 'Asistente',
     },
     roles: {
       owner: 'Dueño',

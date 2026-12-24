@@ -4,6 +4,7 @@ import { Money } from '@repo/ui/components/money'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ChevronLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { ClosingSummary } from '@/components/ai/closing-summary'
 import {
   EmptyState,
   ErrorState,
@@ -136,6 +137,8 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
           value={money(session.grossProfitCents)}
         />
       </div>
+
+      {session.status !== 'OPEN' && <ClosingSummary sessionId={session.id} />}
 
       <div className="grid items-start gap-4 min-[1180px]:grid-cols-2">
         <Panel className="p-4">

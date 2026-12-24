@@ -633,6 +633,215 @@ export const en = {
       },
     },
   },
+  assistant: {
+    title: 'Assistant',
+    subtitle:
+      'Ask your store, add products from a photo and plan restocking. Nothing is saved without your click.',
+    tabs: {
+      chat: 'Ask your store',
+      photo: 'Add from photo',
+      restock: 'Restocking',
+    },
+    off: {
+      title: 'AI is off on this installation',
+      body: 'The rest of the system works as usual. You can do the same without AI:',
+      bodyShort: 'Closing carries on as usual, with the figures on screen.',
+      products: 'Add products by hand',
+      stock: 'See low stock',
+      registers: 'Check the registers',
+    },
+    usage: {
+      title: 'AI use this period ({{period}})',
+      count: '{{used}} of {{limit}}',
+      unlimitedCount: '{{used}} (no limit)',
+      spend: 'AI spend',
+      spendValue: '{{used}} of {{limit}}',
+      metrics: {
+        aiChat: 'Questions',
+        aiExtraction: 'Photo readings',
+        aiSummary: 'Closing summaries',
+        aiRestock: 'Restock suggestions',
+      },
+    },
+    chart: {
+      caption: '{{y}} by {{x}}',
+    },
+    chat: {
+      thread: 'Conversation',
+      empty: 'Ask about sales, stock, cash and bills. Start with a suggestion:',
+      thinking: 'Checking your store data…',
+      question: 'Your question',
+      placeholder: 'E.g. how much did I sell yesterday?',
+      send: 'Ask',
+      footnote:
+        'The numbers come from your store data. The text is written by an AI model and can be wrong: check anything important.',
+      suggested: {
+        today: 'How much did I sell today?',
+        week: 'How were sales over the last 7 days?',
+        topProducts: 'What are the 5 best-selling products this month?',
+        lowStock: 'What is running out of stock?',
+        payments: 'How did customers pay this week?',
+        profit: 'What was the gross profit this month?',
+      },
+      status: {
+        no_data: 'No data',
+        out_of_scope: 'Outside what I can answer',
+        needs_clarification: 'I need more detail',
+      },
+    },
+    photo: {
+      title: 'Add products from a photo or invoice',
+      help: 'Send a photo of a product, a label or a supplier invoice (JPEG, PNG or WebP, up to 10 MB). The AI only reads: you review each line and nothing is saved until you confirm.',
+      file: 'Photo or supplier invoice',
+      choose: 'Choose photo or invoice',
+      reading: 'Reading the image…',
+      privacy:
+        "The image is sent to an AI service and may contain data such as a tax ID or address. Avoid sending customers' personal data.",
+      sendAnother: 'Send another image',
+      alreadyConfirmedDraft: 'This draft was already confirmed.',
+      closedDraft: 'This draft was discarded or expired. Send the image again.',
+      discard: 'Discard draft',
+      saved: 'Saved to stock',
+      alreadyConfirmed:
+        'This draft had already been confirmed: nothing was saved again.',
+      result:
+        '{{created}} new product(s) created and {{received}} stock entry(ies) on existing products.',
+      seePurchases: 'See purchases',
+      documentType: {
+        product_photo: 'Product photo',
+        label: 'Label',
+        supplier_invoice: 'Supplier invoice',
+        unrecognized: 'Not recognised',
+      },
+      supplierKnown: 'Registered supplier: {{name}}',
+      supplierNew:
+        'Supplier read from the invoice: {{name}} (not registered, the purchase has no supplier)',
+      supplierNone: 'Supplier not identified',
+      invoiceNumber: 'Invoice number',
+      invoiceTotal: 'Invoice total',
+      itemsTotal: 'Sum of items',
+      totalMismatch:
+        'The sum of the items does not match the invoice total. Check quantities and amounts before confirming.',
+      nothingSaved: 'Nothing is saved yet. Review the lines and tap Confirm.',
+      lines: 'Lines read',
+      include: 'Include',
+      name: 'Name',
+      existing: 'Stock entry on existing product',
+      new: 'New product',
+      review: 'Check: {{fields}}',
+      fields: {
+        name: 'name',
+        barcode: 'barcode',
+        quantity: 'quantity',
+        unitCost: 'cost',
+      },
+      quantity: 'Quantity',
+      unitCost: 'Unit cost',
+      price: 'Sale price',
+      pricePlaceholder: 'Required',
+      confirm: 'Confirm and save',
+      confirming: 'Saving…',
+      included: '{{count}} of {{total}} lines included',
+    },
+    restock: {
+      units: {
+        UNIT: 'pcs',
+        KG: 'kg',
+      },
+      target: 'Desired coverage',
+      targetOption_one: '{{count}} day',
+      targetOption_other: '{{count}} days',
+      generate: 'Suggest restocking',
+      generating: 'Calculating…',
+      source: {
+        ai: 'Order and explanations written by AI',
+        fallback: 'Standard text (no AI)',
+      },
+      window: 'Sales of the last {{window}} days, to cover {{target}} days.',
+      empty: 'No item needs restocking right now.',
+      columns: {
+        product: 'Product',
+        stock: 'Stock',
+        sold: 'Sold',
+        coverage: 'Coverage',
+        suggested: 'Suggested',
+        urgency: 'Urgency',
+        reason: 'Reason',
+      },
+      daysValue: '{{value}} days',
+      urgency: {
+        now: 'Now',
+        soon: 'Soon',
+        watch: 'Watch',
+      },
+      copy: 'Copy list',
+      copied: 'List copied',
+      discard: 'Discard',
+      nothingSent: 'Nothing is sent to suppliers.',
+    },
+    closing: {
+      title: 'Closing summary',
+      generate: 'Generate summary',
+      again: 'Generate again',
+      generating: 'Generating…',
+      help: 'A short text with what matters most in this closing. Figures come from the register; saving is optional.',
+      source: {
+        ai: 'Written by AI',
+        fallback: 'Standard text (no AI)',
+      },
+      sections: {
+        highlights: 'Highlights',
+        anomalies: 'Out of the ordinary',
+        runningOut: 'Running out',
+      },
+      save: 'Save to closing',
+      saved: 'Saved on {{when}}.',
+      footnote:
+        'The numbers are computed by the store. Closing does not depend on AI.',
+    },
+    demo: {
+      title: 'Ask the demo store',
+      help: 'The questions below are free. You can also write your own, within a limit.',
+      own: 'Write your question',
+      left_one: '{{count}} free question left today',
+      left_other: '{{count}} free questions left today',
+      left_zero: 'No free questions left today. The suggested ones stay free.',
+      source: {
+        cache: 'Sample answer',
+        ai: 'AI answer',
+      },
+    },
+    errors: {
+      quotaExceeded:
+        'You have used all the AI quota of your plan for this period.',
+      budgetExceeded:
+        "The store's AI spending limit was reached for this period.",
+      demoVisitorLimit:
+        "You used today's free questions. Try the suggested ones.",
+      demoBudgetReached:
+        "The demo's daily limit was reached. Try the suggested questions.",
+      refused:
+        'The AI could not handle this request. Rephrase it or use another image.',
+      notRecognized:
+        'I did not recognise a product, label or invoice in this image.',
+      notAnImage: 'Send a JPEG, PNG or WebP image.',
+      tooLarge: 'The file is too large (10 MB at most).',
+      draftNotPending:
+        'This draft was already confirmed, discarded or expired.',
+      sessionOpen: 'The summary only exists for a closed register.',
+      invalidAnswer: 'The AI returned an invalid answer. Try again.',
+      off: 'AI is off on this installation.',
+      demoDisabled:
+        'The demo AI is unavailable right now. Try again in a few minutes.',
+      demoNotCached:
+        'This sample answer has not been prepared yet. Try another suggested question.',
+      demoActionDisabled: 'Turned off in the demo.',
+      priceRequired: 'Enter the sale price of the new products.',
+      forbidden: 'Your access does not include AI.',
+      notFound: 'Not found. It may have been removed or expired.',
+      generic: 'Could not finish right now. Try again.',
+    },
+  },
   purchase: {
     variantArchived: 'An item of this purchase is archived. Restore it first.',
     dateTooOld:
@@ -1518,6 +1727,7 @@ export const en = {
       customers: 'Customers',
       team: 'Team',
       coming: 'coming soon',
+      assistant: 'Assistant',
     },
     roles: {
       owner: 'Owner',

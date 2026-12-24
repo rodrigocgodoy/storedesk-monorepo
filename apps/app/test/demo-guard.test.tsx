@@ -36,6 +36,13 @@ vi.mock('@/lib/use-store-role', () => ({
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@repo/api-client/hooks', () => ({
+  // The sign-in page also carries the demo AI widget; here it is off.
+  useGetAiDemoQuestions: () => ({
+    isPending: false,
+    isError: false,
+    data: { data: { enabled: false } },
+  }),
+  useAskAiDemo: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useGetDemoConfig: () => {
     if (mocks.demo.state === 'error') return { data: undefined, isError: true }
     if (mocks.demo.state === 'off')
