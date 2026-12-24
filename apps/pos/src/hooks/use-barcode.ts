@@ -35,6 +35,7 @@ export function useBarcode(
           priceCents: data.priceCents,
           stockMilli: data.quantityMilli,
           quantityMilli: 1000,
+          discountCents: 0,
           imageUrl: null,
         })
       } catch (error) {

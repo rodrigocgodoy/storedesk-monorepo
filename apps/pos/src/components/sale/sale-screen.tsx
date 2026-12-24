@@ -2,11 +2,13 @@ import { Search } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { CashDialog } from '@/components/cash/cash-dialog'
 import { PaymentScreen } from '@/components/payment/payment-screen'
 import { ConnectionChip } from '@/components/shared/connection-chip'
 import { Logo } from '@/components/shared/logo'
 import { useBarcode } from '@/hooks/use-barcode'
 import { useCart } from '@/hooks/use-cart'
+import type { PosCashSession } from '@/hooks/use-cash-session'
 import { useCatalog } from '@/hooks/use-catalog'
 import { type CartLine, toCartLine } from '@/lib/cart'
 import { inCategory, matchesSearch, type PosProduct } from '@/lib/catalog'
@@ -20,7 +22,13 @@ import { StoreMenu } from './store-menu'
 /** Digits only and long enough to be a barcode rather than a name. */
 const BARCODE = /^\d{6,}$/
 
-export function SaleScreen({ storeId }: { storeId: string }) {
+export function SaleScreen({
+  storeId,
+  session,
+}: {
+  storeId: string
+  session: PosCashSession
+}) {
   const { t } = useTranslation('pos')
   const { products, categories, isPending, isError, refetch } =
     useCatalog(storeId)
@@ -28,6 +36,7 @@ export function SaleScreen({ storeId }: { storeId: string }) {
   const [category, setCategory] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [paying, setPaying] = useState(false)
+  const [cashOpen, setCashOpen] = useState(false)
   const search = useRef<HTMLInputElement>(null)
 
   const add = useCallback(
@@ -110,8 +119,21 @@ export function SaleScreen({ storeId }: { storeId: string }) {
             held={held}
             onResume={number => dispatch({ type: 'resume', number })}
           />
+          <button
+            type="button"
+            onClick={() => setCashOpen(true)}
+            className="press h-10 rounded-full bg-secondary px-4 font-medium text-sm"
+          >
+            {t('cash.button')} {session.registerCode}
+          </button>
           <ConnectionChip />
         </div>
+        <CashDialog
+          storeId={storeId}
+          session={session}
+          open={cashOpen}
+          onOpenChange={setCashOpen}
+        />
       </header>
 
       <main className="flex min-h-0 min-w-0 flex-col px-6 pt-5.5 [grid-area:main] max-[1180px]:px-4 max-[1180px]:pt-4">

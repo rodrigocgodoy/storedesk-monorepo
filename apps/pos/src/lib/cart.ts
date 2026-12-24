@@ -1,4 +1,4 @@
-import { lineAmount } from '@repo/money/money'
+import { lineAmount, roundHalfUp } from '@repo/money/money'
 import type { PosProduct, PosVariant } from './catalog'
 
 export interface CartLine {
@@ -11,16 +11,21 @@ export interface CartLine {
   priceCents: number
   stockMilli: number
   quantityMilli: number
+  /** Absolute discount on this line, in cents (never above the line amount). */
+  discountCents: number
   imageUrl: string | null
 }
 
 export interface HeldSale {
   number: number
   lines: CartLine[]
+  orderDiscountCents: number
 }
 
 export interface CartState {
   lines: CartLine[]
+  /** Discount on the whole sale, spread by the server (ADR 0003). */
+  orderDiscountCents: number
   held: HeldSale[]
   nextNumber: number
 }
@@ -29,10 +34,21 @@ export type CartAction =
   | { type: 'add'; line: CartLine }
   | { type: 'step'; variantId: string; direction: 1 | -1 }
   | { type: 'remove'; variantId: string }
+  | { type: 'setQuantity'; variantId: string; quantityMilli: number }
+  | { type: 'lineDiscount'; variantId: string; cents: number }
+  | { type: 'orderDiscount'; cents: number }
+  /** New catalog prices after `sale_price_changed`. */
+  | { type: 'reprice'; prices: Record<string, number> }
+  | { type: 'clear' }
   | { type: 'hold' }
   | { type: 'resume'; number: number }
 
-export const emptyCart: CartState = { lines: [], held: [], nextNumber: 1 }
+export const emptyCart: CartState = {
+  lines: [],
+  orderDiscountCents: 0,
+  held: [],
+  nextNumber: 1,
+}
 
 /** One unit, or 100 g for products sold by weight. */
 export const stepOf = (line: CartLine) => (line.unit === 'KG' ? 100 : 1000)
@@ -52,8 +68,20 @@ export function toCartLine(
     priceCents: variant.priceCents,
     stockMilli: variant.stockMilli,
     quantityMilli,
+    discountCents: 0,
     imageUrl: variant.imageUrl ?? product.imageUrl,
   }
+}
+
+const grossCents = (line: CartLine) =>
+  lineAmount(line.quantityMilli, line.priceCents)
+
+/** A discount can never exceed what the line costs. */
+function clampDiscount(line: CartLine): CartLine {
+  const discountCents = Math.min(line.discountCents, grossCents(line))
+  return discountCents === line.discountCents
+    ? line
+    : { ...line, discountCents }
 }
 
 function setQuantity(
@@ -67,7 +95,9 @@ function setQuantity(
     const quantityMilli = Math.min(next(line), line.stockMilli)
     if (quantityMilli === line.quantityMilli) return [line]
     changed = true
-    return quantityMilli > 0 ? [{ ...line, quantityMilli }] : []
+    if (quantityMilli <= 0) return []
+    const resized = { ...line, quantityMilli }
+    return [clampDiscount(resized)]
   })
   return changed ? { ...state, lines } : state
 }
@@ -96,11 +126,55 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
       )
     case 'remove':
       return setQuantity(state, action.variantId, () => 0)
+    case 'setQuantity':
+      return setQuantity(state, action.variantId, () => action.quantityMilli)
+    case 'lineDiscount': {
+      let changed = false
+      const lines = state.lines.map(line => {
+        if (line.variantId !== action.variantId) return line
+        const next = clampDiscount({
+          ...line,
+          discountCents: Math.max(0, action.cents),
+        })
+        if (next.discountCents === line.discountCents) return line
+        changed = true
+        return next
+      })
+      return changed ? { ...state, lines } : state
+    }
+    case 'orderDiscount': {
+      const cents = Math.min(Math.max(0, action.cents), totalCents(state.lines))
+      return cents === state.orderDiscountCents
+        ? state
+        : { ...state, orderDiscountCents: cents }
+    }
+    case 'reprice': {
+      let changed = false
+      const lines = state.lines.map(line => {
+        const price = action.prices[line.variantId]
+        if (price === undefined || price === line.priceCents) return line
+        changed = true
+        return clampDiscount({ ...line, priceCents: price })
+      })
+      return changed ? { ...state, lines } : state
+    }
+    case 'clear':
+      return state.lines.length === 0 && state.orderDiscountCents === 0
+        ? state
+        : { ...state, lines: [], orderDiscountCents: 0 }
     case 'hold': {
       if (state.lines.length === 0) return state
       return {
         lines: [],
-        held: [...state.held, { number: state.nextNumber, lines: state.lines }],
+        orderDiscountCents: 0,
+        held: [
+          ...state.held,
+          {
+            number: state.nextNumber,
+            lines: state.lines,
+            orderDiscountCents: state.orderDiscountCents,
+          },
+        ],
         nextNumber: state.nextNumber + 1,
       }
     }
@@ -111,18 +185,50 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
       return {
         ...parked,
         lines: sale.lines,
+        orderDiscountCents: sale.orderDiscountCents,
         held: parked.held.filter(item => item.number !== action.number),
       }
     }
   }
 }
 
+/** Line amount after its own discount. */
 export function lineTotalCents(line: CartLine): number {
-  return lineAmount(line.quantityMilli, line.priceCents)
+  return Math.max(0, grossCents(line) - line.discountCents)
 }
 
+/** Sum of the lines after line discounts, before the sale discount. */
 export function totalCents(lines: CartLine[]): number {
   return lines.reduce((total, line) => total + lineTotalCents(line), 0)
+}
+
+export interface SaleTotals {
+  /** Quantity times price, before any discount. */
+  grossCents: number
+  itemDiscountCents: number
+  orderDiscountCents: number
+  /** What the customer pays. */
+  totalCents: number
+}
+
+export function saleTotals(
+  lines: CartLine[],
+  orderDiscountCents: number,
+): SaleTotals {
+  const gross = lines.reduce((sum, line) => sum + grossCents(line), 0)
+  const afterLines = totalCents(lines)
+  const order = Math.min(orderDiscountCents, afterLines)
+  return {
+    grossCents: gross,
+    itemDiscountCents: gross - afterLines,
+    orderDiscountCents: order,
+    totalCents: afterLines - order,
+  }
+}
+
+/** A percentage of an amount, rounded half up to the cent. */
+export function percentOf(cents: number, percent: number): number {
+  return roundHalfUp(cents * Math.round(percent * 100), 10_000)
 }
 
 /** Units count one by one; a weighed line counts as one item. */

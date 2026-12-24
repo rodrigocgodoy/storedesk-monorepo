@@ -34,6 +34,7 @@ describe('CartPanel', () => {
             priceCents: 61728,
             stockMilli: 2000,
             quantityMilli: 2000,
+            discountCents: 0,
             imageUrl: null,
           },
         ]}
@@ -67,6 +68,7 @@ describe('CartPanel', () => {
             priceCents: 5990,
             stockMilli: 8000,
             quantityMilli: 1000,
+            discountCents: 0,
             imageUrl: null,
           },
         ]}
