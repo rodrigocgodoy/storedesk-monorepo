@@ -9,7 +9,7 @@
 - **Quantities**: integer thousandths; `UNIT` products accept whole quantities only. Money: integer cents (`@repo/money`).
 - **AI reader role**: migration creates `storedesk_ai_reader` without password (read-only, no `customers` PII columns). Deploy sets the password with `ALTER ROLE` from `DATABASE_AI_READER_URL`.
 - **Deferred**: manager PIN; purchases receiving.
-- **Seed**: `pnpm db:seed:demo` (optional `SEED_OWNER_EMAIL` to make an existing user owner). Idempotent by slug, name, sku and barcode.
+- **Seed**: `pnpm db:seed:demo` (optional `SEED_OWNER_EMAIL` to make an existing user owner). Idempotent by slug, name, sku and barcode. Also uploads product photos from `packages/database/prisma/seed-assets/products/` when `S3_*` is set (skipped with one log line otherwise).
 
 ## QA review fixes (decisions)
 

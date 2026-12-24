@@ -168,9 +168,13 @@ S3 configurado, a rota responde **503**.
 
 **Ativar:**
 
-1. **docker-compose.yml** — descomente os serviços `minio`/`minio-init` e o
-   volume `minio:` (dev local). Console em `http://localhost:9001`.
-2. **.env** — preencha `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` e, p/ MinIO/
+1. **docker-compose.yml** — os serviços `minio`/`minio-init` já estão ativos
+   (opcionais): `docker compose up -d minio minio-init`. Portas **39000** (API)
+   e **39001** (console), porque 9000/9001 costumam estar ocupadas por outro
+   projeto; troque com `MINIO_API_PORT`/`MINIO_CONSOLE_PORT`. O `minio-init`
+   cria o bucket e libera leitura anônima só do prefixo `stores/` (fotos de
+   produto, cuja URL pública é `S3_PUBLIC_URL/<key>`); avatares ficam privados.
+2. **.env** — descomente o bloco "Upload de arquivos" do `.env.example` ou preencha `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` e, p/ MinIO/
    R2, `S3_ENDPOINT` + `S3_PUBLIC_URL` (base pública dos objetos). `S3_REGION`
    default `auto`. `AVATAR_MAX_BYTES` limita o avatar (default 2 MB).
 3. Pronto — `POST /uploads/avatar` passa a assinar uploads.
@@ -184,6 +188,12 @@ S3 configurado, a rota responde **503**.
 - **Fluxo no front (`/account`):** pede o presign → `POST` multipart direto pro
   bucket → salva a URL pública em `user.image` (`authClient.updateUser`).
 - **Tipos aceitos (avatar):** PNG, JPEG, WEBP, GIF (edite em `storage/service.ts`).
+
+**Fotos de produto:** `POST /products/:id/image-upload` → `POST` multipart no
+bucket → `PUT /products/:id/image` (ou `/variants/:id/image`). `pnpm db:seed:demo`
+faz o mesmo para a loja demo a partir de `packages/database/prisma/seed-assets/products/`
+(convenção de nomes e licenças no `SOURCES.md` da pasta); sem S3 configurado, o
+seed pula as fotos.
 
 **Estender para outros uploads:** replique `presignAvatar` com outro prefixo de
 chave e suas próprias `Conditions`; exponha uma rota nova e consuma igual.

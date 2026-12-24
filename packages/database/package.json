@@ -7,6 +7,11 @@
       "types": "./dist/client.d.ts",
       "import": "./dist/client.js",
       "default": "./dist/client.js"
+    },
+    "./seed-images": {
+      "types": "./dist/seed-images.d.ts",
+      "import": "./dist/seed-images.js",
+      "default": "./dist/seed-images.js"
     }
   },
   "scripts": {
@@ -22,6 +27,7 @@
     "seed:demo": "tsx prisma/seed-demo.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1061.0",
     "@prisma/adapter-pg": "^7.5.0",
     "@prisma/client": "latest",
     "@prisma/client-runtime-utils": "7.5.0",
