@@ -1,7 +1,7 @@
 import type { StockMovementType } from '@repo/database'
 import { Prisma, prisma } from '@repo/database'
 import { DomainError, notFound } from '@/utils/domain-error.js'
-import { pageMeta } from '@/utils/pagination.js'
+import { escapeLike, pageMeta } from '@/utils/pagination.js'
 import {
   applyMovement,
   type DecrementLine,
@@ -73,7 +73,7 @@ export class StockService {
       filters.push(Prisma.sql`p."categoryId" = ${input.categoryId}::uuid`)
     }
     if (input.q) {
-      const like = `%${input.q.replace(/[\\%_]/g, '\\$&')}%`
+      const like = `%${escapeLike(input.q)}%`
       filters.push(
         Prisma.sql`(p."name" ILIKE ${like} OR v."sku" ILIKE ${like} OR v."name" ILIKE ${like})`,
       )
@@ -97,7 +97,7 @@ export class StockService {
           JOIN "products" p ON p."id" = v."productId"
           LEFT JOIN "stock_levels" l ON l."variantId" = v."id"
          WHERE ${where}
-         ORDER BY p."name", v."sku"
+         ORDER BY p."name", v."sku", v."id"
          LIMIT ${take} OFFSET ${skip}`,
       prisma.$queryRaw<{ count: bigint }[]>`
         SELECT count(*) AS "count"
@@ -120,7 +120,11 @@ export class StockService {
     const [items, total] = await Promise.all([
       prisma.stockMovements.findMany({
         where,
-        orderBy: [{ occurredAt: 'desc' }, { createdAt: 'desc' }],
+        orderBy: [
+          { occurredAt: 'desc' },
+          { createdAt: 'desc' },
+          { id: 'desc' },
+        ],
         ...pageMeta(input.page, input.pageSize),
       }),
       prisma.stockMovements.count({ where }),

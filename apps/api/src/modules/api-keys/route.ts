@@ -4,6 +4,7 @@ import { requestMeta } from '@/modules/audit/request.js'
 import { getAuthSession } from '@/utils/auth.js'
 import { tp } from '@/utils/fastify.js'
 import { problem } from '@/utils/send-problem.js'
+import { parseStoreRole } from '@/utils/store.js'
 import { requireApiKey } from './guard.js'
 import {
   apiKeyErrorSchema,
@@ -14,13 +15,13 @@ import {
   revokeApiKeyResponseSchema,
 } from './schemas.js'
 
-/** Papel do usuário na org permite gerenciar chaves? (owner/manager). */
+/** Papel do usuário na org permite gerenciar chaves? (owner only, ADR 0005). */
 async function canManage(userId: string, orgId: string): Promise<boolean> {
   const member = await prisma.member.findFirst({
     where: { userId, organizationId: orgId },
     select: { role: true },
   })
-  return member?.role === 'owner' || member?.role === 'manager'
+  return parseStoreRole(member?.role) === 'owner'
 }
 
 function scopesOf(value: unknown): string[] | null {
@@ -71,14 +72,15 @@ export const apiKeysRoute = tp(async scope => {
     },
   )
 
-  // POST /api-keys — cria uma chave (owner/manager). Retorna o token UMA vez.
+  // POST /api-keys — cria uma chave (owner only, ADR 0005). Retorna o token UMA vez.
   scope.post(
     '/api-keys',
     {
       schema: {
         tags: ['ApiKeys'],
         operationId: 'createApiKey',
-        summary: 'Cria uma API key (owner/manager) — token exibido uma vez',
+        summary:
+          'Cria uma API key (owner only, ADR 0005) — token exibido uma vez',
         body: createApiKeyBodySchema,
         response: {
           200: createApiKeyResponseSchema,
@@ -125,14 +127,14 @@ export const apiKeysRoute = tp(async scope => {
     },
   )
 
-  // DELETE /api-keys/:id — revoga uma chave (owner/manager).
+  // DELETE /api-keys/:id — revoga uma chave (owner only, ADR 0005).
   scope.delete(
     '/api-keys/:id',
     {
       schema: {
         tags: ['ApiKeys'],
         operationId: 'revokeApiKey',
-        summary: 'Revoga uma API key (owner/manager)',
+        summary: 'Revoga uma API key (owner only, ADR 0005)',
         params: z.object({ id: z.string() }),
         response: {
           200: revokeApiKeyResponseSchema,

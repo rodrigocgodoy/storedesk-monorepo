@@ -7,10 +7,9 @@ import {
   as,
   createStore,
   installTestSession,
+  type Json,
   type TestStore,
 } from './helpers/store.js'
-
-type Json = Record<string, any>
 
 describeDb('stock API (integração)', () => {
   let app: FastifyInstance

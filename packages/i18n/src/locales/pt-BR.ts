@@ -441,6 +441,9 @@ export const ptBR = {
     categoryParentInvalid: 'Categoria pai inválida.',
     productNotFound: 'Produto não encontrado.',
     variantNotFound: 'Variação não encontrada.',
+    imageKeyInvalid: 'A chave da imagem não pertence a este produto.',
+    productArchived:
+      'Não é possível adicionar variação a um produto arquivado.',
     barcodeNotFound: 'Código de barras não encontrado.',
     skuTaken: 'Este SKU já é usado na sua loja.',
     barcodeTaken: 'Este código de barras já é usado na sua loja.',
@@ -454,6 +457,7 @@ export const ptBR = {
     quantityNotWhole:
       'Produtos vendidos por unidade precisam de quantidade inteira.',
     lossMustBeNegative: 'Uma perda deve retirar estoque (quantidade negativa).',
+    balanceOutOfRange: 'O saldo resultante está fora do limite.',
   },
   email: {
     verification: {

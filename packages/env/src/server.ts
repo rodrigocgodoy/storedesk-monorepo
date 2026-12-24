@@ -121,6 +121,12 @@ export const serverEnvSchema = z.object({
   S3_PUBLIC_URL: z.string().default(''),
   // Tamanho máximo de upload de avatar (bytes). Default 2 MB.
   AVATAR_MAX_BYTES: z.coerce.number().int().positive().default(2_097_152),
+  // Foto de produto/variação (owner/manager). Limite aplicado na policy do POST pré-assinado.
+  PRODUCT_IMAGE_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(5_242_880),
 })
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>

@@ -59,7 +59,7 @@ export function as(app: FastifyInstance, who: TestMember) {
     'x-test-org': who.organizationId,
   }
   const call = (
-    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     url: string,
     payload?: unknown,
   ) =>
@@ -73,6 +73,11 @@ export function as(app: FastifyInstance, who: TestMember) {
     get: (url: string) => call('GET', url),
     post: (url: string, payload?: unknown) => call('POST', url, payload ?? {}),
     patch: (url: string, payload: unknown) => call('PATCH', url, payload),
+    put: (url: string, payload: unknown) => call('PUT', url, payload),
     delete: (url: string) => call('DELETE', url),
   }
 }
+
+/** Loose shape of a JSON response body in tests. */
+// biome-ignore lint/suspicious/noExplicitAny: response bodies are checked field by field
+export type Json = Record<string, any>

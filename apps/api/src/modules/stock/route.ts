@@ -1,13 +1,13 @@
 import { tp } from '@/utils/fastify.js'
-import { requireStore, roleCan } from '@/utils/store.js'
+import { requireStore, roleCan, storeGuard } from '@/utils/store.js'
 import {
   createStockAdjustmentBodySchema,
   listStockLevelsQuerySchema,
   listStockLevelsResponseSchema,
   listStockMovementsQuerySchema,
   listStockMovementsResponseSchema,
+  stockConflictSchema,
   stockErrorSchema,
-  stockInsufficientSchema,
   stockMovementSchema,
 } from './schemas.js'
 
@@ -18,6 +18,7 @@ export const stockRoute = tp(async scope => {
   scope.get(
     '/stock',
     {
+      preValidation: storeGuard(scope, { stock: ['read'] }),
       schema: {
         tags: ['Stock'],
         operationId: 'listStockLevels',
@@ -54,6 +55,7 @@ export const stockRoute = tp(async scope => {
   scope.get(
     '/stock/movements',
     {
+      preValidation: storeGuard(scope, { stock: ['history'] }),
       schema: {
         tags: ['Stock'],
         operationId: 'listStockMovements',
@@ -97,6 +99,7 @@ export const stockRoute = tp(async scope => {
   scope.post(
     '/stock/adjustments',
     {
+      preValidation: storeGuard(scope, { stock: ['adjust'] }),
       schema: {
         tags: ['Stock'],
         operationId: 'createStockAdjustment',
@@ -108,7 +111,7 @@ export const stockRoute = tp(async scope => {
           401: stockErrorSchema,
           403: stockErrorSchema,
           404: stockErrorSchema,
-          409: stockInsufficientSchema,
+          409: stockConflictSchema,
         },
       },
     },

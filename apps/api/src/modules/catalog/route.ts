@@ -1,5 +1,7 @@
+import { isStorageEnabled } from '@/modules/storage/client.js'
+import { DomainError } from '@/utils/domain-error.js'
 import { tp } from '@/utils/fastify.js'
-import { requireStore, roleCan } from '@/utils/store.js'
+import { requireStore, roleCan, storeGuard } from '@/utils/store.js'
 import { toProduct } from './mappers.js'
 import {
   addBarcodeBodySchema,
@@ -15,8 +17,11 @@ import {
   listCategoriesResponseSchema,
   listProductsQuerySchema,
   listProductsResponseSchema,
+  productImageUploadBodySchema,
+  productImageUploadResponseSchema,
   productParamsSchema,
   productResponseSchema,
+  setImageBodySchema,
   updateCategoryBodySchema,
   updateProductBodySchema,
   updateVariantBodySchema,
@@ -35,7 +40,7 @@ const readErrors = {
  * Owner and manager manage; cashiers read WITHOUT cost or supplier.
  */
 export const catalogRoute = tp(async scope => {
-  const { catalog } = scope.services
+  const { catalog, storage } = scope.services
   const seesCost = (role: Parameters<typeof roleCan>[0]) =>
     roleCan(role, { stockCost: ['read'] })
 
@@ -44,6 +49,7 @@ export const catalogRoute = tp(async scope => {
   scope.get(
     '/categories',
     {
+      preValidation: storeGuard(scope, { catalog: ['read'] }),
       schema: {
         tags: ['Catalog'],
         operationId: 'listCategories',
@@ -75,6 +81,7 @@ export const catalogRoute = tp(async scope => {
   scope.post(
     '/categories',
     {
+      preValidation: storeGuard(scope, { catalog: ['create'] }),
       schema: {
         tags: ['Catalog'],
         operationId: 'createCategory',
@@ -105,6 +112,7 @@ export const catalogRoute = tp(async scope => {
   scope.patch(
     '/categories/:categoryId',
     {
+      preValidation: storeGuard(scope, { catalog: ['update'] }),
       schema: {
         tags: ['Catalog'],
         operationId: 'updateCategory',
@@ -141,6 +149,7 @@ export const catalogRoute = tp(async scope => {
   scope.delete(
     '/categories/:categoryId',
     {
+      preValidation: storeGuard(scope, { catalog: ['delete'] }),
       schema: {
         tags: ['Catalog'],
         operationId: 'deleteCategory',
@@ -167,6 +176,7 @@ export const catalogRoute = tp(async scope => {
   scope.get(
     '/products',
     {
+      preValidation: storeGuard(scope, { catalog: ['read'] }),
       schema: {
         tags: ['Catalog'],
         operationId: 'listProducts',
@@ -204,6 +214,7 @@ export const catalogRoute = tp(async scope => {
   scope.get(
     '/products/:productId',
     {
+      preValidation: storeGuard(scope, { catalog: ['read'] }),
       schema: {
         tags: ['Catalog'],
         operationId: 'getProduct',
@@ -230,6 +241,7 @@ export const catalogRoute = tp(async scope => {
   scope.post(
     '/products',
     {
+      preValidation: storeGuard(scope, { catalog: ['create'] }),
       schema: {
         tags: ['Catalog'],
         operationId: 'createProduct',
@@ -261,6 +273,7 @@ export const catalogRoute = tp(async scope => {
   scope.patch(
     '/products/:productId',
     {
+      preValidation: storeGuard(scope, { catalog: ['update'] }),
       schema: {
         tags: ['Catalog'],
         operationId: 'updateProduct',
@@ -287,6 +300,7 @@ export const catalogRoute = tp(async scope => {
   scope.post(
     '/products/:productId/archive',
     {
+      preValidation: storeGuard(scope, { catalog: ['delete'] }),
       schema: {
         tags: ['Catalog'],
         operationId: 'archiveProduct',
@@ -313,6 +327,7 @@ export const catalogRoute = tp(async scope => {
   scope.post(
     '/products/:productId/variants',
     {
+      preValidation: storeGuard(scope, { catalog: ['create'] }),
       schema: {
         tags: ['Catalog'],
         operationId: 'createVariant',
@@ -345,6 +360,7 @@ export const catalogRoute = tp(async scope => {
   scope.patch(
     '/variants/:variantId',
     {
+      preValidation: storeGuard(scope, { catalog: ['update'] }),
       schema: {
         tags: ['Catalog'],
         operationId: 'updateVariant',
@@ -376,6 +392,7 @@ export const catalogRoute = tp(async scope => {
   scope.post(
     '/variants/:variantId/archive',
     {
+      preValidation: storeGuard(scope, { catalog: ['delete'] }),
       schema: {
         tags: ['Catalog'],
         operationId: 'archiveVariant',
@@ -397,11 +414,131 @@ export const catalogRoute = tp(async scope => {
     },
   )
 
+  // ── Images ────────────────────────────────────────────────────────────────
+  // Two steps: ask for a presigned POST, upload straight to storage, then
+  // confirm the key. Owner and manager only. 503 when storage is not configured.
+
+  const imageErrors = {
+    ...readErrors,
+    400: catalogErrorSchema,
+    503: catalogErrorSchema,
+  }
+
+  scope.post(
+    '/products/:productId/image-upload',
+    {
+      preValidation: storeGuard(scope, { catalog: ['update'] }),
+      schema: {
+        tags: ['Catalog'],
+        operationId: 'createProductImageUpload',
+        summary: 'Get a presigned upload for a product or variant photo',
+        params: productParamsSchema,
+        body: productImageUploadBodySchema,
+        response: { 200: productImageUploadResponseSchema, ...imageErrors },
+      },
+    },
+    async (request, reply) => {
+      const ctx = await requireStore(scope, request, reply, {
+        catalog: ['update'],
+      })
+      if (!ctx) return reply
+      if (!isStorageEnabled) {
+        throw new DomainError(503, 'storage:notConfigured')
+      }
+      await catalog.assertProduct(ctx.organizationId, request.params.productId)
+      return reply
+        .status(200)
+        .send(
+          await storage.presignProductImage(
+            ctx.organizationId,
+            request.params.productId,
+            request.body.contentType,
+          ),
+        )
+    },
+  )
+
+  scope.put(
+    '/products/:productId/image',
+    {
+      preValidation: storeGuard(scope, { catalog: ['update'] }),
+      schema: {
+        tags: ['Catalog'],
+        operationId: 'setProductImage',
+        summary: 'Set or remove the photo of a product',
+        params: productParamsSchema,
+        body: setImageBodySchema,
+        response: { 200: productResponseSchema, ...imageErrors },
+      },
+    },
+    async (request, reply) => {
+      const ctx = await requireStore(scope, request, reply, {
+        catalog: ['update'],
+      })
+      if (!ctx) return reply
+      const { key } = request.body
+      if (
+        key &&
+        !storage.isProductImageKey(
+          ctx.organizationId,
+          request.params.productId,
+          key,
+        )
+      ) {
+        throw new DomainError(400, 'catalog:imageKeyInvalid')
+      }
+      const product = await catalog.setProductImage(
+        ctx.organizationId,
+        request.params.productId,
+        key,
+      )
+      return reply.status(200).send(toProduct(product, true))
+    },
+  )
+
+  scope.put(
+    '/variants/:variantId/image',
+    {
+      preValidation: storeGuard(scope, { catalog: ['update'] }),
+      schema: {
+        tags: ['Catalog'],
+        operationId: 'setVariantImage',
+        summary: 'Set or remove the photo of a variant',
+        params: variantParamsSchema,
+        body: setImageBodySchema,
+        response: { 200: productResponseSchema, ...imageErrors },
+      },
+    },
+    async (request, reply) => {
+      const ctx = await requireStore(scope, request, reply, {
+        catalog: ['update'],
+      })
+      if (!ctx) return reply
+      const { key } = request.body
+      if (key) {
+        const productId = await catalog.variantProductId(
+          ctx.organizationId,
+          request.params.variantId,
+        )
+        if (!storage.isProductImageKey(ctx.organizationId, productId, key)) {
+          throw new DomainError(400, 'catalog:imageKeyInvalid')
+        }
+      }
+      const product = await catalog.setVariantImage(
+        ctx.organizationId,
+        request.params.variantId,
+        key,
+      )
+      return reply.status(200).send(toProduct(product, true))
+    },
+  )
+
   // ── Barcodes ──────────────────────────────────────────────────────────────
 
   scope.post(
     '/variants/:variantId/barcodes',
     {
+      preValidation: storeGuard(scope, { catalog: ['update'] }),
       schema: {
         tags: ['Catalog'],
         operationId: 'addBarcode',
@@ -432,6 +569,7 @@ export const catalogRoute = tp(async scope => {
   scope.delete(
     '/barcodes/:barcodeId',
     {
+      preValidation: storeGuard(scope, { catalog: ['update'] }),
       schema: {
         tags: ['Catalog'],
         operationId: 'removeBarcode',
@@ -456,6 +594,7 @@ export const catalogRoute = tp(async scope => {
   scope.get(
     '/barcodes/:code',
     {
+      preValidation: storeGuard(scope, { catalog: ['read'] }),
       schema: {
         tags: ['Catalog'],
         operationId: 'findVariantByBarcode',

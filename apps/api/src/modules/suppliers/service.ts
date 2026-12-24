@@ -1,6 +1,6 @@
 import { type Prisma, prisma, type Suppliers } from '@repo/database'
 import { notFound } from '@/utils/domain-error.js'
-import { pageMeta } from '@/utils/pagination.js'
+import { escapeLike, pageMeta } from '@/utils/pagination.js'
 
 export type SupplierInput = {
   name?: string
@@ -24,12 +24,14 @@ export class SupplierService {
     const where: Prisma.SuppliersWhereInput = {
       organizationId,
       archivedAt: input.includeArchived ? undefined : null,
-      name: input.q ? { contains: input.q, mode: 'insensitive' } : undefined,
+      name: input.q
+        ? { contains: escapeLike(input.q), mode: 'insensitive' }
+        : undefined,
     }
     const [items, total] = await Promise.all([
       prisma.suppliers.findMany({
         where,
-        orderBy: { name: 'asc' },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
         ...pageMeta(input.page, input.pageSize),
       }),
       prisma.suppliers.count({ where }),

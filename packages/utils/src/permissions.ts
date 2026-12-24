@@ -1,9 +1,5 @@
 import { createAccessControl } from 'better-auth/plugins/access'
-import {
-  adminAc,
-  memberAc,
-  ownerAc,
-} from 'better-auth/plugins/organization/access'
+import { memberAc, ownerAc } from 'better-auth/plugins/organization/access'
 
 /**
  * Access Control (RBAC) of the Better Auth organization plugin (ADR 0005).
@@ -35,9 +31,12 @@ export const cashier = ac.newRole({
   stock: ['read'],
 })
 
-/** Manager: runs the store day to day (catalog, suppliers, stock, members/invites). */
+/**
+ * Manager: runs the store day to day (catalog, suppliers, stock).
+ * No team, invitations, store settings or API keys: those are owner only (ADR 0005).
+ */
 export const manager = ac.newRole({
-  ...adminAc.statements,
+  ...memberAc.statements,
   catalog: ['create', 'read', 'update', 'delete'],
   supplier: ['create', 'read', 'update', 'delete'],
   stock: ['read', 'history', 'adjust'],

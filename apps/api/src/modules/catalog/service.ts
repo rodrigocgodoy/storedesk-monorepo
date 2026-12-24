@@ -1,6 +1,6 @@
 import { type Categories, Prisma, prisma } from '@repo/database'
 import { DomainError, notFound } from '@/utils/domain-error.js'
-import { pageMeta } from '@/utils/pagination.js'
+import { escapeLike, pageMeta } from '@/utils/pagination.js'
 import { applyMovement, ensureStockLevel, type Tx } from '../stock/ledger.js'
 import { assertQuantityFitsUnit } from '../stock/service.js'
 import { type ProductRow, productInclude } from './mappers.js'
@@ -68,8 +68,9 @@ export class CatalogService {
     organizationId: string,
     categoryId: string,
     key = 'catalog:categoryNotFound',
+    db: Pick<Tx, 'categories'> = prisma,
   ): Promise<void> {
-    const found = await prisma.categories.findFirst({
+    const found = await db.categories.findFirst({
       where: { id: categoryId, organizationId },
       select: { id: true },
     })
@@ -106,23 +107,35 @@ export class CatalogService {
     categoryId: string,
     input: { name?: string; parentId?: string | null; sortOrder?: number },
   ): Promise<Categories> {
-    await this.assertCategory(organizationId, categoryId)
-    if (input.parentId) {
+    // The cycle check reads other rows, so two concurrent moves (A under B and
+    // B under A) could each pass it. One advisory lock per store serializes
+    // category moves; it is released when the transaction ends.
+    await prisma.$transaction(async tx => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`categories:${organizationId}`}))`
       await this.assertCategory(
         organizationId,
-        input.parentId,
-        'catalog:categoryParentInvalid',
+        categoryId,
+        'catalog:categoryNotFound',
+        tx,
       )
-      await this.assertNoCycle(organizationId, categoryId, input.parentId)
-    }
-    await mapUnique(
-      () =>
-        prisma.categories.updateMany({
-          where: { id: categoryId, organizationId },
-          data: input,
-        }),
-      { name: 'catalog:categoryNameTaken' },
-    )
+      if (input.parentId) {
+        await this.assertCategory(
+          organizationId,
+          input.parentId,
+          'catalog:categoryParentInvalid',
+          tx,
+        )
+        await this.assertNoCycle(organizationId, categoryId, input.parentId, tx)
+      }
+      await mapUnique(
+        () =>
+          tx.categories.updateMany({
+            where: { id: categoryId, organizationId },
+            data: input,
+          }),
+        { name: 'catalog:categoryNameTaken' },
+      )
+    })
     const row = await prisma.categories.findFirst({
       where: { id: categoryId, organizationId },
     })
@@ -135,6 +148,7 @@ export class CatalogService {
     organizationId: string,
     categoryId: string,
     newParentId: string,
+    db: Pick<Tx, 'categories'> = prisma,
   ): Promise<void> {
     let cursor: string | null = newParentId
     for (let depth = 0; cursor && depth < 50; depth++) {
@@ -142,7 +156,7 @@ export class CatalogService {
         throw new DomainError(400, 'catalog:categoryParentInvalid')
       }
       const parent: { parentId: string | null } | null =
-        await prisma.categories.findFirst({
+        await db.categories.findFirst({
           where: { id: cursor, organizationId },
           select: { parentId: true },
         })
@@ -181,12 +195,17 @@ export class CatalogService {
       supplierId: input.supplierId,
       OR: input.q
         ? [
-            { name: { contains: input.q, mode: 'insensitive' } },
+            { name: { contains: escapeLike(input.q), mode: 'insensitive' } },
             {
               variants: {
                 some: {
                   OR: [
-                    { sku: { contains: input.q, mode: 'insensitive' } },
+                    {
+                      sku: {
+                        contains: escapeLike(input.q),
+                        mode: 'insensitive',
+                      },
+                    },
                     { barcodes: { some: { code: input.q } } },
                   ],
                 },
@@ -199,7 +218,7 @@ export class CatalogService {
       prisma.products.findMany({
         where,
         include: productInclude(input.includeArchived ?? false),
-        orderBy: { name: 'asc' },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
         ...pageMeta(input.page, input.pageSize),
       }),
       prisma.products.count({ where }),
@@ -324,9 +343,11 @@ export class CatalogService {
   ): Promise<ProductRow> {
     const product = await prisma.products.findFirst({
       where: { id: productId, organizationId },
-      select: { unit: true },
+      select: { unit: true, isActive: true },
     })
     if (!product) throw notFound('catalog:productNotFound')
+    // A variant of an archived product would be sellable and listed in stock.
+    if (!product.isActive) throw new DomainError(409, 'catalog:productArchived')
     this.assertNoDuplicates([input])
     this.assertVariantQuantities(product.unit, input)
     await mapUnique(
@@ -388,6 +409,57 @@ export class CatalogService {
       data: { isActive: false, archivedAt: new Date() },
     })
     return this.getProduct(organizationId, variant.productId)
+  }
+
+  // ── Images ────────────────────────────────────────────────────────────────
+
+  /** Checks the product exists in this store and returns it. */
+  async assertProduct(organizationId: string, productId: string) {
+    const product = await prisma.products.findFirst({
+      where: { id: productId, organizationId },
+      select: { id: true, isActive: true },
+    })
+    if (!product) throw notFound('catalog:productNotFound')
+    return product
+  }
+
+  async setProductImage(
+    organizationId: string,
+    productId: string,
+    key: string | null,
+  ): Promise<ProductRow> {
+    await this.assertProduct(organizationId, productId)
+    await prisma.products.updateMany({
+      where: { id: productId, organizationId },
+      data: { imageKey: key },
+    })
+    return this.getProduct(organizationId, productId)
+  }
+
+  /** The variant's product id, for building the key prefix. */
+  async variantProductId(
+    organizationId: string,
+    variantId: string,
+  ): Promise<string> {
+    const variant = await prisma.productVariants.findFirst({
+      where: { id: variantId, organizationId },
+      select: { productId: true },
+    })
+    if (!variant) throw notFound('catalog:variantNotFound')
+    return variant.productId
+  }
+
+  async setVariantImage(
+    organizationId: string,
+    variantId: string,
+    key: string | null,
+  ): Promise<ProductRow> {
+    const productId = await this.variantProductId(organizationId, variantId)
+    await prisma.productVariants.updateMany({
+      where: { id: variantId, organizationId },
+      data: { imageKey: key },
+    })
+    return this.getProduct(organizationId, productId)
   }
 
   // ── Barcodes ──────────────────────────────────────────────────────────────

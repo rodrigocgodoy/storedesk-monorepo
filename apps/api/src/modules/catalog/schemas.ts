@@ -51,6 +51,8 @@ export const variantPublicSchema = z.object({
   priceCents: z.number().int(),
   minStockMilli: z.number().int(),
   quantityMilli: z.number().int(),
+  imageKey: z.string().nullable(),
+  imageUrl: z.string().nullable(),
   isActive: z.boolean(),
   archivedAt: z.string().nullable(),
   barcodes: z.array(barcodeSchema),
@@ -68,6 +70,7 @@ const productPublicBase = z.object({
   categoryId: uuid.nullable(),
   unit: productUnitSchema,
   imageKey: z.string().nullable(),
+  imageUrl: z.string().nullable(),
   isActive: z.boolean(),
   archivedAt: z.string().nullable(),
   createdAt: z.string(),
@@ -89,6 +92,9 @@ export const productResponseSchema = z.union([
   productPublicSchema,
 ])
 
+/** Quantities and balances are int4 in the database. */
+const milli = z.number().int().min(0).max(2_147_483_647)
+
 const priceCents = z.number().int().min(0).max(100_000_000)
 
 const variantFields = {
@@ -97,7 +103,7 @@ const variantFields = {
   attributes: attributesSchema.nullable().optional(),
   priceCents,
   costCents: priceCents.optional(),
-  minStockMilli: z.number().int().min(0).optional(),
+  minStockMilli: milli.optional(),
 }
 
 const barcodeCode = z
@@ -111,7 +117,7 @@ export const createVariantBodySchema = z.object({
   ...variantFields,
   barcodes: z.array(barcodeCode).max(10).optional(),
   /** Opening balance, recorded as an OPENING movement. */
-  openingStockMilli: z.number().int().min(0).optional(),
+  openingStockMilli: milli.optional(),
 })
 
 export const updateVariantBodySchema = z.object({
@@ -195,3 +201,23 @@ export const variantLookupResponseSchema = z.union([
   variantLookupSchema,
   variantLookupPublicSchema,
 ])
+
+// ── Images ──────────────────────────────────────────────────────────────────
+
+export const productImageUploadBodySchema = z.object({
+  /** PNG, JPEG or WebP. The size limit is enforced by the storage policy. */
+  contentType: z.enum(['image/png', 'image/jpeg', 'image/webp']),
+})
+
+export const productImageUploadResponseSchema = z.object({
+  url: z.string(),
+  fields: z.record(z.string(), z.string()),
+  key: z.string(),
+  publicUrl: z.string(),
+  maxBytes: z.number().int(),
+})
+
+/** `key` from the presign response, or `null` to remove the photo. */
+export const setImageBodySchema = z.object({
+  key: z.string().min(1).max(300).nullable(),
+})

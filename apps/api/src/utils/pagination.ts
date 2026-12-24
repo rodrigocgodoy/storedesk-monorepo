@@ -13,3 +13,6 @@ export function pageMeta(page: number, pageSize: number) {
 export const queryBoolean = z
   .enum(['true', 'false'])
   .transform(value => value === 'true')
+
+/** Escapes `%`, `_` and `\` so user text in a LIKE/ILIKE pattern is literal. */
+export const escapeLike = (text: string) => text.replace(/[\\%_]/g, '\\$&')

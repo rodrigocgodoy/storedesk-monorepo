@@ -143,7 +143,7 @@ describeDb('QA M2: catalog and stock (integração)', () => {
       expect(state.minBalance).toBeGreaterThanOrEqual(0)
     })
 
-    it.fails('DEFECT D3: a positive adjustment on a negative balance is accepted (strict store)', async () => {
+    it('D3: a positive adjustment on a negative balance is accepted (strict store)', async () => {
       const product = await createProduct(a)
       const variantId = product.variants[0].id as string
       // The store allowed negative stock for a while (or an offline sale went through).
@@ -237,7 +237,7 @@ describeDb('QA M2: catalog and stock (integração)', () => {
       expect(await prisma.products.count({ where: { name: 'Odd' } })).toBe(0)
     })
 
-    it.fails('DEFECT D1: quantities above int4 are refused with 4xx, not 500', async () => {
+    it('D1: quantities above int4 are refused with 4xx, not 500', async () => {
       const product = await createProduct(a)
       const variantId = product.variants[0].id as string
       const statuses = [
@@ -283,7 +283,7 @@ describeDb('QA M2: catalog and stock (integração)', () => {
       expect(statuses.filter(status => status >= 500)).toEqual([])
     })
 
-    it.fails('DEFECT D2: a NUL character in text is refused with 4xx, not 500', async () => {
+    it('D2: a NUL character in text is refused with 4xx, not 500', async () => {
       const product = await createProduct(a, {
         variants: [{ sku: 'NUL-1', priceCents: 1, barcodes: ['NULBC'] }],
       })
@@ -315,7 +315,7 @@ describeDb('QA M2: catalog and stock (integração)', () => {
   })
 
   describe('search and lists', () => {
-    it.fails('DEFECT D5: "%" and "_" in q are literal characters in /products and /suppliers', async () => {
+    it('D5: "%" and "_" in q are literal characters in /products and /suppliers', async () => {
       await createProduct(a, { name: 'Camiseta 100% Algodao' })
       await createProduct(a, { name: 'Calca Jeans_Slim' })
       await createProduct(a, { name: 'Vestido Longo' })
@@ -334,7 +334,7 @@ describeDb('QA M2: catalog and stock (integração)', () => {
       expect(await total('/suppliers?q=_')).toBe(1)
     })
 
-    it.fails('DEFECT D7: a variant added to an archived product is not listed as stock', async () => {
+    it('D7: a variant added to an archived product is not listed as stock', async () => {
       const product = await createProduct(a)
       await as(app, a.owner).post(`/products/${product.id}/archive`)
       const added = await as(app, a.owner).post(
@@ -350,7 +350,7 @@ describeDb('QA M2: catalog and stock (integração)', () => {
   })
 
   describe('ledger and store scope (service level, used by M3 sales)', () => {
-    it.fails('DEFECT D8: decrement refuses a variant of another store and leaves that store untouched', async () => {
+    it('D8: decrement refuses a variant of another store and leaves that store untouched', async () => {
       // Store B has a variant that never had a stock_levels row (legacy/imported data).
       const product = await prisma.products.create({
         data: { organizationId: b.organizationId, name: 'B product' },

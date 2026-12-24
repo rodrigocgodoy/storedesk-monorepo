@@ -439,6 +439,8 @@ export const en = {
     categoryParentInvalid: 'Invalid parent category.',
     productNotFound: 'Product not found.',
     variantNotFound: 'Variant not found.',
+    imageKeyInvalid: 'Image key does not belong to this product.',
+    productArchived: 'Cannot add a variant to an archived product.',
     barcodeNotFound: 'Barcode not found.',
     skuTaken: 'This SKU is already used in your store.',
     barcodeTaken: 'This barcode is already used in your store.',
@@ -450,6 +452,7 @@ export const en = {
     insufficient: 'Not enough stock for one or more items.',
     quantityNotWhole: 'Products sold by unit must use whole quantities.',
     lossMustBeNegative: 'A loss must remove stock (negative quantity).',
+    balanceOutOfRange: 'The resulting balance is out of range.',
   },
   email: {
     verification: {

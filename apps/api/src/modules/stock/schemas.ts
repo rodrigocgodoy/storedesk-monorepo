@@ -83,6 +83,8 @@ export const createStockAdjustmentBodySchema = z.object({
   quantityMilli: z
     .number()
     .int()
+    .min(-2_147_483_647)
+    .max(2_147_483_647)
     .refine(value => value !== 0, 'must not be zero'),
   reason: z.string().trim().min(1).max(500),
 })
@@ -95,3 +97,14 @@ export const stockInsufficientSchema = problemSchema.extend({
     z.object({ variantId: z.string().uuid(), quantityMilli: z.number().int() }),
   ),
 })
+
+/** The resulting balance does not fit the database column (int4). */
+export const stockBalanceOutOfRangeSchema = problemSchema.extend({
+  code: z.literal('stock_balance_out_of_range'),
+})
+
+/** 409 of a stock write: a shortage or an out-of-range balance. */
+export const stockConflictSchema = z.union([
+  stockInsufficientSchema,
+  stockBalanceOutOfRangeSchema,
+])

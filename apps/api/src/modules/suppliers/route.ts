@@ -1,6 +1,6 @@
 import type { Suppliers } from '@repo/database'
 import { tp } from '@/utils/fastify.js'
-import { requireStore } from '@/utils/store.js'
+import { requireStore, storeGuard } from '@/utils/store.js'
 import {
   createSupplierBodySchema,
   listSuppliersQuerySchema,
@@ -32,6 +32,7 @@ export const suppliersRoute = tp(async scope => {
   scope.get(
     '/suppliers',
     {
+      preValidation: storeGuard(scope, { supplier: ['read'] }),
       schema: {
         tags: ['Suppliers'],
         operationId: 'listSuppliers',
@@ -65,6 +66,7 @@ export const suppliersRoute = tp(async scope => {
   scope.post(
     '/suppliers',
     {
+      preValidation: storeGuard(scope, { supplier: ['create'] }),
       schema: {
         tags: ['Suppliers'],
         operationId: 'createSupplier',
@@ -90,6 +92,7 @@ export const suppliersRoute = tp(async scope => {
   scope.patch(
     '/suppliers/:supplierId',
     {
+      preValidation: storeGuard(scope, { supplier: ['update'] }),
       schema: {
         tags: ['Suppliers'],
         operationId: 'updateSupplier',
@@ -121,6 +124,7 @@ export const suppliersRoute = tp(async scope => {
   scope.post(
     '/suppliers/:supplierId/archive',
     {
+      preValidation: storeGuard(scope, { supplier: ['delete'] }),
       schema: {
         tags: ['Suppliers'],
         operationId: 'archiveSupplier',

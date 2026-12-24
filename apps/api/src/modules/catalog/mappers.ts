@@ -1,4 +1,8 @@
 import type { Prisma } from '@repo/database'
+import { isStorageEnabled, publicUrlFor } from '@/modules/storage/client.js'
+
+const imageUrl = (key: string | null) =>
+  key && isStorageEnabled ? publicUrlFor(key) : null
 
 /** Prisma `include` that loads everything the product DTOs need. */
 export const productInclude = (includeArchived: boolean) =>
@@ -43,6 +47,8 @@ export function toVariant(row: VariantRow, withCost: boolean) {
     priceCents: row.priceCents,
     minStockMilli: row.minStockMilli,
     quantityMilli: row.stockLevel?.quantityMilli ?? 0,
+    imageKey: row.imageKey,
+    imageUrl: imageUrl(row.imageKey),
     isActive: row.isActive,
     archivedAt: row.archivedAt?.toISOString() ?? null,
     barcodes: row.barcodes.map(b => ({ id: b.id, code: b.code })),
@@ -59,6 +65,7 @@ export function toProduct(row: ProductRow, full: boolean) {
     categoryId: row.categoryId,
     unit: row.unit,
     imageKey: row.imageKey,
+    imageUrl: imageUrl(row.imageKey),
     isActive: row.isActive,
     archivedAt: row.archivedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),

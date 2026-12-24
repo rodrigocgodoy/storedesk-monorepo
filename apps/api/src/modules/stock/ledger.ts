@@ -1,5 +1,6 @@
-import type { Prisma, StockMovements, StockMovementType } from '@repo/database'
-import { DomainError } from '@/utils/domain-error.js'
+import type { StockMovements, StockMovementType } from '@repo/database'
+import { Prisma } from '@repo/database'
+import { DomainError, notFound } from '@/utils/domain-error.js'
 
 /**
  * Stock ledger primitives (ADR 0001, ADR 0002).
@@ -8,6 +9,9 @@ import { DomainError } from '@/utils/domain-error.js'
  * enforces it). Every function takes the caller's transaction, so the movement
  * and the `stock_levels` projection always commit or roll back together.
  */
+
+const INT4_MAX = 2_147_483_647
+const INT4_MIN = -2_147_483_648
 
 export type Tx = Prisma.TransactionClient
 
@@ -86,32 +90,47 @@ export async function applyMovement(
   if (!Number.isInteger(deltaMilli) || deltaMilli === 0) {
     throw new RangeError('deltaMilli must be a non-zero integer')
   }
+  // Balances are int4 (ADR 0003). All arithmetic is done in bigint so a value
+  // out of range is refused by the WHERE below instead of raising an overflow.
+  // A strict store refuses only movements that would take the balance below
+  // zero: a positive movement always passes, even on a negative balance.
+  const strictShortage = !options.allowNegative && deltaMilli < 0
   const update = () =>
-    options.allowNegative
-      ? tx.$queryRaw<{ quantityMilli: number }[]>`
-        UPDATE "stock_levels"
-           SET "quantityMilli" = "quantityMilli" + ${deltaMilli}, "updatedAt" = now()
-         WHERE "variantId" = ${variantId}::uuid AND "organizationId" = ${organizationId}::uuid
-        RETURNING "quantityMilli"`
-      : tx.$queryRaw<{ quantityMilli: number }[]>`
-        UPDATE "stock_levels"
-           SET "quantityMilli" = "quantityMilli" + ${deltaMilli}, "updatedAt" = now()
-         WHERE "variantId" = ${variantId}::uuid AND "organizationId" = ${organizationId}::uuid
-           AND "quantityMilli" + ${deltaMilli} >= 0
-        RETURNING "quantityMilli"`
+    tx.$queryRaw<{ quantityMilli: number }[]>(Prisma.sql`
+      UPDATE "stock_levels"
+         SET "quantityMilli" = "quantityMilli" + ${deltaMilli}, "updatedAt" = now()
+       WHERE "variantId" = ${variantId}::uuid AND "organizationId" = ${organizationId}::uuid
+         ${strictShortage ? Prisma.sql`AND "quantityMilli"::bigint + ${deltaMilli}::bigint >= 0` : Prisma.empty}
+         AND "quantityMilli"::bigint + ${deltaMilli}::bigint BETWEEN ${INT4_MIN} AND ${INT4_MAX}
+      RETURNING "quantityMilli"`)
 
   // The UPDATE comes first: it is the statement that takes the row lock and
-  // that a concurrent sale waits on. Only when it touches nothing do we check
-  // whether the row exists at all (a variant that never had stock).
+  // that a concurrent sale waits on. Only when it touches nothing do we look
+  // at why: no row yet (a variant that never had stock), a balance out of
+  // range, or a real shortage.
   let rows = await update()
   if (rows.length === 0) {
-    const exists = await tx.stockLevels.findFirst({
+    const level = await tx.stockLevels.findFirst({
       where: { variantId, organizationId },
-      select: { id: true },
+      select: { quantityMilli: true },
     })
-    if (!exists) {
+    if (!level) {
+      // Every stock write goes through here: the variant must belong to this
+      // store before a row is created under its name (ADR 0005).
+      const variant = await tx.productVariants.findFirst({
+        where: { id: variantId, organizationId },
+        select: { id: true },
+      })
+      if (!variant) throw notFound('catalog:variantNotFound')
       await ensureStockLevel(tx, organizationId, variantId)
       rows = await update()
+    } else if (
+      level.quantityMilli + deltaMilli > INT4_MAX ||
+      level.quantityMilli + deltaMilli < INT4_MIN
+    ) {
+      throw new DomainError(409, 'stock:balanceOutOfRange', {
+        code: 'stock_balance_out_of_range',
+      })
     }
   }
 

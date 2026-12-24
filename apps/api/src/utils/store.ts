@@ -51,6 +51,9 @@ export async function requireStore(
   reply: FastifyReply,
   permissions: Permissions,
 ): Promise<StoreContext | null> {
+  // The route's `preValidation` guard already resolved it.
+  const cached = resolved.get(request)
+  if (cached) return cached
   const session = await getAuthSession(scope, request)
   if (!session) {
     reply
@@ -82,9 +85,53 @@ export async function requireStore(
     reply.status(403).send(problem(request, 403, request.t('store:forbidden')))
     return null
   }
-  return {
+  const ctx = {
     userId: session.userId,
     organizationId: session.activeOrganizationId,
     role,
+  }
+  resolved.set(request, ctx)
+  return ctx
+}
+
+const resolved = new WeakMap<FastifyRequest, StoreContext>()
+
+const LONE_SURROGATE =
+  /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/
+
+/** True when a string cannot be stored in Postgres text/jsonb (NUL or lone surrogate). */
+function hasUnstorableText(value: unknown, depth = 0): boolean {
+  if (typeof value === 'string') {
+    return value.includes('\u0000') || LONE_SURROGATE.test(value)
+  }
+  if (depth > 20 || value === null || typeof value !== 'object') return false
+  if (Array.isArray(value))
+    return value.some(v => hasUnstorableText(v, depth + 1))
+  return Object.entries(value).some(
+    ([key, v]) =>
+      hasUnstorableText(key, depth + 1) || hasUnstorableText(v, depth + 1),
+  )
+}
+
+/**
+ * `preValidation` hook for every store route. Order matters: session and role
+ * first (anonymous gets 401, a cashier on a manager route gets 403, never 400),
+ * then a shared check that refuses text Postgres cannot store (400), so a NUL
+ * character or lone surrogate in any body, query or param never reaches the
+ * database as a 500.
+ */
+export function storeGuard(scope: StoreScope, permissions: Permissions) {
+  return async (request: FastifyRequest, reply: FastifyReply) => {
+    const ctx = await requireStore(scope, request, reply, permissions)
+    if (!ctx) return reply
+    if (
+      hasUnstorableText(request.body) ||
+      hasUnstorableText(request.query) ||
+      hasUnstorableText(request.params)
+    ) {
+      return reply
+        .status(400)
+        .send(problem(request, 400, request.t('validation:invalidRequest')))
+    }
   }
 }
