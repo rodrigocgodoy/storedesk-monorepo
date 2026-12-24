@@ -322,6 +322,32 @@ export const catalogRoute = tp(async scope => {
     },
   )
 
+  scope.post(
+    '/products/:productId/restore',
+    {
+      preValidation: storeGuard(scope, { catalog: ['update'] }),
+      schema: {
+        tags: ['Catalog'],
+        operationId: 'restoreProduct',
+        summary:
+          'Restore an archived product and the variants archived with it',
+        params: productParamsSchema,
+        response: { 200: productResponseSchema, ...readErrors },
+      },
+    },
+    async (request, reply) => {
+      const ctx = await requireStore(scope, request, reply, {
+        catalog: ['update'],
+      })
+      if (!ctx) return reply
+      const product = await catalog.restoreProduct(
+        ctx.organizationId,
+        request.params.productId,
+      )
+      return reply.status(200).send(toProduct(product, true))
+    },
+  )
+
   // ── Variants ──────────────────────────────────────────────────────────────
 
   scope.post(

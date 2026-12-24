@@ -14,7 +14,9 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-password'
+import { Route as AppSuppliersRouteImport } from './routes/_app/suppliers'
 import { Route as AppSubscriptionRouteImport } from './routes/_app/subscription'
+import { Route as AppStockRouteImport } from './routes/_app/stock'
 import { Route as AppOrganizationRouteImport } from './routes/_app/organization'
 import { Route as AppNotificationsRouteImport } from './routes/_app/notifications'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
@@ -23,6 +25,9 @@ import { Route as AppAuditRouteImport } from './routes/_app/audit'
 import { Route as AppApiKeysRouteImport } from './routes/_app/api-keys'
 import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppPaidRouteImport } from './routes/_app/_paid'
+import { Route as AppProductsIndexRouteImport } from './routes/_app/products/index'
+import { Route as AppProductsNewRouteImport } from './routes/_app/products/new'
+import { Route as AppProductsProductIdRouteImport } from './routes/_app/products/$productId'
 import { Route as AppAcceptInvitationInvitationIdRouteImport } from './routes/_app/accept-invitation.$invitationId'
 import { Route as AppPaidPremiumRouteImport } from './routes/_app/_paid/premium'
 
@@ -49,9 +54,19 @@ const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
   path: '/forgot-password',
   getParentRoute: () => AuthRoute,
 } as any)
+const AppSuppliersRoute = AppSuppliersRouteImport.update({
+  id: '/suppliers',
+  path: '/suppliers',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSubscriptionRoute = AppSubscriptionRouteImport.update({
   id: '/subscription',
   path: '/subscription',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppStockRoute = AppStockRouteImport.update({
+  id: '/stock',
+  path: '/stock',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOrganizationRoute = AppOrganizationRouteImport.update({
@@ -93,6 +108,21 @@ const AppPaidRoute = AppPaidRouteImport.update({
   id: '/_paid',
   getParentRoute: () => AppRoute,
 } as any)
+const AppProductsIndexRoute = AppProductsIndexRouteImport.update({
+  id: '/products/',
+  path: '/products/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProductsNewRoute = AppProductsNewRouteImport.update({
+  id: '/products/new',
+  path: '/products/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProductsProductIdRoute = AppProductsProductIdRouteImport.update({
+  id: '/products/$productId',
+  path: '/products/$productId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAcceptInvitationInvitationIdRoute =
   AppAcceptInvitationInvitationIdRouteImport.update({
     id: '/accept-invitation/$invitationId',
@@ -114,11 +144,16 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/notifications': typeof AppNotificationsRoute
   '/organization': typeof AppOrganizationRoute
+  '/stock': typeof AppStockRoute
   '/subscription': typeof AppSubscriptionRoute
+  '/suppliers': typeof AppSuppliersRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/login': typeof AuthLoginRoute
   '/premium': typeof AppPaidPremiumRoute
   '/accept-invitation/$invitationId': typeof AppAcceptInvitationInvitationIdRoute
+  '/products/$productId': typeof AppProductsProductIdRoute
+  '/products/new': typeof AppProductsNewRoute
+  '/products/': typeof AppProductsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
@@ -129,11 +164,16 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AppDashboardRoute
   '/notifications': typeof AppNotificationsRoute
   '/organization': typeof AppOrganizationRoute
+  '/stock': typeof AppStockRoute
   '/subscription': typeof AppSubscriptionRoute
+  '/suppliers': typeof AppSuppliersRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/login': typeof AuthLoginRoute
   '/premium': typeof AppPaidPremiumRoute
   '/accept-invitation/$invitationId': typeof AppAcceptInvitationInvitationIdRoute
+  '/products/$productId': typeof AppProductsProductIdRoute
+  '/products/new': typeof AppProductsNewRoute
+  '/products': typeof AppProductsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -147,12 +187,17 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/notifications': typeof AppNotificationsRoute
   '/_app/organization': typeof AppOrganizationRoute
+  '/_app/stock': typeof AppStockRoute
   '/_app/subscription': typeof AppSubscriptionRoute
+  '/_app/suppliers': typeof AppSuppliersRoute
   '/_auth/forgot-password': typeof AuthForgotPasswordRoute
   '/_auth/login': typeof AuthLoginRoute
   '/_app/': typeof AppIndexRoute
   '/_app/_paid/premium': typeof AppPaidPremiumRoute
   '/_app/accept-invitation/$invitationId': typeof AppAcceptInvitationInvitationIdRoute
+  '/_app/products/$productId': typeof AppProductsProductIdRoute
+  '/_app/products/new': typeof AppProductsNewRoute
+  '/_app/products/': typeof AppProductsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -165,11 +210,16 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/notifications'
     | '/organization'
+    | '/stock'
     | '/subscription'
+    | '/suppliers'
     | '/forgot-password'
     | '/login'
     | '/premium'
     | '/accept-invitation/$invitationId'
+    | '/products/$productId'
+    | '/products/new'
+    | '/products/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -180,11 +230,16 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/notifications'
     | '/organization'
+    | '/stock'
     | '/subscription'
+    | '/suppliers'
     | '/forgot-password'
     | '/login'
     | '/premium'
     | '/accept-invitation/$invitationId'
+    | '/products/$productId'
+    | '/products/new'
+    | '/products'
   id:
     | '__root__'
     | '/_app'
@@ -197,12 +252,17 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_app/notifications'
     | '/_app/organization'
+    | '/_app/stock'
     | '/_app/subscription'
+    | '/_app/suppliers'
     | '/_auth/forgot-password'
     | '/_auth/login'
     | '/_app/'
     | '/_app/_paid/premium'
     | '/_app/accept-invitation/$invitationId'
+    | '/_app/products/$productId'
+    | '/_app/products/new'
+    | '/_app/products/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -247,11 +307,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthForgotPasswordRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_app/suppliers': {
+      id: '/_app/suppliers'
+      path: '/suppliers'
+      fullPath: '/suppliers'
+      preLoaderRoute: typeof AppSuppliersRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/subscription': {
       id: '/_app/subscription'
       path: '/subscription'
       fullPath: '/subscription'
       preLoaderRoute: typeof AppSubscriptionRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/stock': {
+      id: '/_app/stock'
+      path: '/stock'
+      fullPath: '/stock'
+      preLoaderRoute: typeof AppStockRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/organization': {
@@ -310,6 +384,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPaidRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/products/': {
+      id: '/_app/products/'
+      path: '/products'
+      fullPath: '/products/'
+      preLoaderRoute: typeof AppProductsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/products/new': {
+      id: '/_app/products/new'
+      path: '/products/new'
+      fullPath: '/products/new'
+      preLoaderRoute: typeof AppProductsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/products/$productId': {
+      id: '/_app/products/$productId'
+      path: '/products/$productId'
+      fullPath: '/products/$productId'
+      preLoaderRoute: typeof AppProductsProductIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/accept-invitation/$invitationId': {
       id: '/_app/accept-invitation/$invitationId'
       path: '/accept-invitation/$invitationId'
@@ -347,9 +442,14 @@ interface AppRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppNotificationsRoute: typeof AppNotificationsRoute
   AppOrganizationRoute: typeof AppOrganizationRoute
+  AppStockRoute: typeof AppStockRoute
   AppSubscriptionRoute: typeof AppSubscriptionRoute
+  AppSuppliersRoute: typeof AppSuppliersRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAcceptInvitationInvitationIdRoute: typeof AppAcceptInvitationInvitationIdRoute
+  AppProductsProductIdRoute: typeof AppProductsProductIdRoute
+  AppProductsNewRoute: typeof AppProductsNewRoute
+  AppProductsIndexRoute: typeof AppProductsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -361,9 +461,14 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppNotificationsRoute: AppNotificationsRoute,
   AppOrganizationRoute: AppOrganizationRoute,
+  AppStockRoute: AppStockRoute,
   AppSubscriptionRoute: AppSubscriptionRoute,
+  AppSuppliersRoute: AppSuppliersRoute,
   AppIndexRoute: AppIndexRoute,
   AppAcceptInvitationInvitationIdRoute: AppAcceptInvitationInvitationIdRoute,
+  AppProductsProductIdRoute: AppProductsProductIdRoute,
+  AppProductsNewRoute: AppProductsNewRoute,
+  AppProductsIndexRoute: AppProductsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

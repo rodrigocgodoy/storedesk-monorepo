@@ -18,43 +18,43 @@ seed skips them with one log line.
 - Re-running the seed is idempotent: keys are derived from the file content, so
   nothing is uploaded again unless a file changes.
 
-## Files in place (27 of 41)
+## Files in place (41 of 41)
 
 | Product | Expected file | Exists |
 |---|---|---|
 | Camiseta Básica | `camiseta-basica.jpg` | yes |
-| Camiseta Oversized | `camiseta-oversized.jpg` | no |
-| Camiseta Regata | `camiseta-regata.jpg` | no |
+| Camiseta Oversized | `camiseta-oversized.jpg` | yes |
+| Camiseta Regata | `camiseta-regata.jpg` | yes |
 | Camiseta Polo | `camiseta-polo.jpg` | yes |
-| Camiseta Estampada | `camiseta-estampada.jpg` | no |
+| Camiseta Estampada | `camiseta-estampada.jpg` | yes |
 | Baby Look | `baby-look.jpg` | yes |
-| Blusa Cropped | `blusa-cropped.jpg` | no |
+| Blusa Cropped | `blusa-cropped.jpg` | yes |
 | Blusa Manga Longa | `blusa-manga-longa.jpg` | yes |
-| Blusa Canelada | `blusa-canelada.jpg` | no |
+| Blusa Canelada | `blusa-canelada.jpg` | yes |
 | Camisa Social Feminina | `camisa-social-feminina.jpg` | yes |
 | Camisa de Linho | `camisa-de-linho.jpg` | yes |
 | Calça Jeans Skinny | `calca-jeans-skinny.jpg` | yes |
 | Calça Jeans Reta | `calca-jeans-reta.jpg` | yes |
-| Calça de Alfaiataria | `calca-de-alfaiataria.jpg` | no |
-| Calça Legging | `calca-legging.jpg` | no |
+| Calça de Alfaiataria | `calca-de-alfaiataria.jpg` | yes |
+| Calça Legging | `calca-legging.jpg` | yes |
 | Short Jeans | `short-jeans.jpg` | yes |
 | Bermuda de Sarja | `bermuda-de-sarja.jpg` | yes |
 | Vestido Midi | `vestido-midi.jpg` | yes |
 | Saia Midi | `saia-midi.jpg` | yes |
-| Vestido Curto Floral | `vestido-curto-floral.jpg` | no |
-| Vestido Longo | `vestido-longo.jpg` | no |
-| Vestido Tubinho | `vestido-tubinho.jpg` | no |
-| Macacão Longo | `macacao-longo.jpg` | no |
+| Vestido Curto Floral | `vestido-curto-floral.jpg` | yes |
+| Vestido Longo | `vestido-longo.jpg` | yes |
+| Vestido Tubinho | `vestido-tubinho.jpg` | yes |
+| Macacão Longo | `macacao-longo.jpg` | yes |
 | Moletom Canguru | `moletom-canguru.jpg` | yes |
-| Moletom com Zíper | `moletom-com-ziper.jpg` | no |
+| Moletom com Zíper | `moletom-com-ziper.jpg` | yes |
 | Jaqueta Jeans | `jaqueta-jeans.jpg` | yes |
 | Casaco de Tricô | `casaco-de-trico.jpg` | yes |
-| Colete Matelassê | `colete-matelasse.jpg` | no |
+| Colete Matelassê | `colete-matelasse.jpg` | yes |
 | Cinto de Couro | `cinto-de-couro.jpg` | yes |
 | Boné | `bone.jpg` | yes |
 | Bolsa Tiracolo | `bolsa-tiracolo.jpg` | yes |
 | Carteira | `carteira.jpg` | yes |
-| Lenço de Seda | `lenco-de-seda.jpg` | no |
+| Lenço de Seda | `lenco-de-seda.jpg` | yes |
 | Meia Cano Médio | `meia-cano-medio.jpg` | yes |
 | Brinco Argola | `brinco-argola.jpg` | yes |
 | Colar Dourado | `colar-dourado.jpg` | yes |
@@ -66,41 +66,54 @@ seed skips them with one log line.
 
 ## Sources and licences
 
-Real photos (23 files): Unsplash, under the Unsplash License (https://unsplash.com/license),
-consulted 2026-12-24. Each was cropped or padded to 1000x1000 px on a `#efece7`
-background and saved as JPEG under 200 KB. Attribution is a courtesy, not required.
+All 40 product photos are real photos, consulted 2026-12-24, none AI-generated.
+Each was cropped or padded to 1000x1000 px and saved as JPEG under 200 KB.
+Attribution is a courtesy, not required by the licence. Several garments are
+shown on a model cropped so that no face is visible.
 
 | File | Source | Author | Licence |
 |---|---|---|---|
-| `camiseta-basica.jpg` | https://unsplash.com/photos/4rUYuwJ2vGw | @mockupbee | Unsplash License |
-| `camiseta-polo.jpg` | https://unsplash.com/photos/WagwAh8U6LU | @blueeyeaa | Unsplash License |
 | `baby-look.jpg` | https://unsplash.com/photos/fRYiPM3mNXQ | @marylooo | Unsplash License |
+| `bermuda-de-sarja.jpg` | https://unsplash.com/photos/ABHLcp7juXU | @bynikolavu | Unsplash License |
+| `blusa-canelada.jpg` | https://unsplash.com/photos/KvsMHsr0Z38 | @tottoko323 | Unsplash License |
+| `blusa-cropped.jpg` | https://unsplash.com/photos/yNjt6nDSQlg | @mstyazhkin | Unsplash License |
 | `blusa-manga-longa.jpg` | https://unsplash.com/photos/jo_Hv1_JJSs | @bwl667 | Unsplash License |
-| `camisa-social-feminina.jpg` | https://unsplash.com/photos/RqYTuWkTdEs | @shivsantos | Unsplash License |
-| `camisa-de-linho.jpg` | https://unsplash.com/photos/S4f4apZd-hA | @tonnnyj | Unsplash License |
-| `calca-jeans-skinny.jpg` | https://unsplash.com/photos/aO5KpUZ8bSc | @blueeyeaa | Unsplash License |
-| `calca-jeans-reta.jpg` | https://unsplash.com/photos/nC4-PXzKZcI | @pesce | Unsplash License |
-| `short-jeans.jpg` | https://unsplash.com/photos/Hd4nlxLgIbA | @enginakyurt | Unsplash License |
-| `jaqueta-jeans.jpg` | https://unsplash.com/photos/LdekusMFSsA | @enginakyurt | Unsplash License |
-| `casaco-de-trico.jpg` | https://unsplash.com/photos/Dy_WYJHrhO8 | @rapitaihor | Unsplash License |
-| `cinto-de-couro.jpg` | https://unsplash.com/photos/4dnwmUzfqRY | @fashionneedles | Unsplash License |
-| `bone.jpg` | https://unsplash.com/photos/t8HiP3e5abg | @mediamodifier | Unsplash License |
 | `bolsa-tiracolo.jpg` | https://unsplash.com/photos/hWs4qKwJkD4 | @maryamnemati | Unsplash License |
-| `carteira.jpg` | https://unsplash.com/photos/vCLzqu_xpzw | @fzfte | Unsplash License |
-| `meia-cano-medio.jpg` | https://unsplash.com/photos/YHmZBuNCLvQ | @mockupgraphics | Unsplash License |
+| `bone.jpg` | https://unsplash.com/photos/t8HiP3e5abg | @mediamodifier | Unsplash License |
 | `brinco-argola.jpg` | https://unsplash.com/photos/leFR7Fj3J6I | @hierba | Unsplash License |
-| `colar-dourado.jpg` | https://unsplash.com/photos/aldDZePniqg | @sfhashemi | Unsplash License |
-| `oculos-de-sol.jpg` | https://unsplash.com/photos/iGlXrsB6YVw | @jespernice | Unsplash License |
+| `calca-de-alfaiataria.jpg` | https://unsplash.com/photos/rTG-AwMj08o | @enginakyurt | Unsplash License |
+| `calca-jeans-reta.jpg` | https://unsplash.com/photos/nC4-PXzKZcI | @pesce | Unsplash License |
+| `calca-jeans-skinny.jpg` | https://unsplash.com/photos/aO5KpUZ8bSc | @blueeyeaa | Unsplash License |
+| `calca-legging.jpg` | https://unsplash.com/photos/izuoZijZ7yQ | @enginakyurt | Unsplash License |
+| `camisa-de-linho.jpg` | https://unsplash.com/photos/S4f4apZd-hA | @tonnnyj | Unsplash License |
+| `camisa-social-feminina.jpg` | https://unsplash.com/photos/RqYTuWkTdEs | @shivsantos | Unsplash License |
+| `camiseta-basica.jpg` | https://unsplash.com/photos/4rUYuwJ2vGw | @mockupbee | Unsplash License |
+| `camiseta-estampada.jpg` | https://unsplash.com/photos/pFhkBHJCuIw | @aesullivan2010 | Unsplash License |
+| `camiseta-oversized.jpg` | https://unsplash.com/photos/0-xh31d5nHA | @enginakyurt | Unsplash License |
+| `camiseta-polo.jpg` | https://unsplash.com/photos/WagwAh8U6LU | @blueeyeaa | Unsplash License |
+| `camiseta-regata.jpg` | https://unsplash.com/photos/CNZsYXeyF2E | @anthonycamerlo | Unsplash License |
+| `carteira.jpg` | https://unsplash.com/photos/vCLzqu_xpzw | @fzfte | Unsplash License |
+| `casaco-de-trico.jpg` | https://unsplash.com/photos/Dy_WYJHrhO8 | @rapitaihor | Unsplash License |
 | `chapeu-de-palha.jpg` | https://unsplash.com/photos/Sh1pYWLZQlM | @enginakyurt | Unsplash License |
-| `sandalia-rasteira.jpg` | https://unsplash.com/photos/o6-egTrK1_s | @w_jibola | Unsplash License |
-| `tenis-casual.jpg` | https://unsplash.com/photos/jVerIoX3y7c | @pixelapse | Unsplash License |
+| `cinto-de-couro.jpg` | https://unsplash.com/photos/4dnwmUzfqRY | @fashionneedles | Unsplash License |
+| `colar-dourado.jpg` | https://unsplash.com/photos/aldDZePniqg | @sfhashemi | Unsplash License |
+| `colete-matelasse.jpg` | https://unsplash.com/photos/AV2Hal4UGT8 | @miinrad | Unsplash License |
+| `jaqueta-jeans.jpg` | https://unsplash.com/photos/LdekusMFSsA | @enginakyurt | Unsplash License |
+| `lenco-de-seda.jpg` | https://unsplash.com/photos/uI8UxlC3pPM | @petermode | Unsplash License |
+| `macacao-longo.jpg` | https://unsplash.com/photos/1W8epaKGscU | @enginakyurt | Unsplash License |
+| `meia-cano-medio.jpg` | https://unsplash.com/photos/YHmZBuNCLvQ | @mockupgraphics | Unsplash License |
+| `moletom-canguru.jpg` | https://unsplash.com/photos/ikLELWYbyxk | @camsaadat | Unsplash License |
+| `moletom-com-ziper.jpg` | https://unsplash.com/photos/gCFwcwxhBlM | @moaztobok | Unsplash License |
+| `oculos-de-sol.jpg` | https://unsplash.com/photos/iGlXrsB6YVw | @jespernice | Unsplash License |
 | `retalho-de-tecido-kg.jpg` | https://unsplash.com/photos/4byBtNuIyIg | @melpoole | Unsplash License |
+| `sandalia-rasteira.jpg` | https://unsplash.com/photos/o6-egTrK1_s | @w_jibola | Unsplash License |
+| `short-jeans.jpg` | https://unsplash.com/photos/Hd4nlxLgIbA | @enginakyurt | Unsplash License |
+| `tenis-casual.jpg` | https://unsplash.com/photos/jVerIoX3y7c | @pixelapse | Unsplash License |
+| `vestido-curto-floral.jpg` | https://unsplash.com/photos/WwQ-qtCRMH4 | @lisaanna195 | Unsplash License |
+| `vestido-longo.jpg` | https://unsplash.com/photos/DnOgzmRYFeg | @lashleyrich | Unsplash License |
+| `vestido-midi.jpg` | https://unsplash.com/photos/UbrPTBBxaE8 | @enginakyurt | Unsplash License |
+| `vestido-tubinho.jpg` | https://unsplash.com/photos/XsvTM2-aQ2Y | @thisismcfollis | Unsplash License |
 
-AI-generated (4 files still in use, 640 px, pending a decision on AI photos in the demo):
-
-| File | Source | Licence |
-|---|---|---|
-| `vestido-midi.jpg`, `moletom-canguru.jpg`, `bermuda-de-sarja.jpg`, `saia-midi.jpg` (burgundy pleated skirt) | AI-generated (gpt-image-2.6, via OpenBot, Dec 2026): catalog-style product photos on an off-white background, no brand or text | Free to use for this demo |
-
-14 products still have no photo: no acceptable real photo was found (only shots
-with a visible face, a cropped garment or a busy background).
+`saia-midi.jpg` (burgundy pleated skirt) is the only AI-generated photo still in
+use (gpt-image-2.6, via OpenBot, Dec 2026, 640 px). A licensed replacement is
+pending. `_unassigned/saia.jpg` is the same AI image and is not read by the seed.

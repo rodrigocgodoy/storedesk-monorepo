@@ -162,6 +162,11 @@ export const listProductsQuerySchema = paginationQuerySchema.extend({
   categoryId: uuid.optional(),
   supplierId: uuid.optional(),
   includeArchived: queryBoolean.optional(),
+  /**
+   * By active variants: `out` has a sold out one, `low` has one at or below
+   * the minimum (and still in stock), `ok` has neither.
+   */
+  stockState: z.enum(['ok', 'low', 'out']).optional(),
 })
 
 const page = <T extends z.ZodTypeAny>(item: T) =>

@@ -27,6 +27,7 @@ export const namespaces = [
   'stock',
   'email',
   'pos',
+  'backoffice',
 ] as const
 
 export type Namespace = (typeof namespaces)[number]
