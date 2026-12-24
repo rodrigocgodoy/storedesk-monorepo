@@ -17,6 +17,10 @@ import {
  * Rode com `pnpm test:db` (sobe Postgres + Redis efêmeros e derruba no fim).
  */
 
+// Fila real em máquina carregada pode passar de 5 s; o evento da DLQ já tem a
+// própria rede de segurança (30 s).
+vi.setConfig({ testTimeout: 35_000 })
+
 // Cada teste cria o seu runner; todos são fechados no final para não deixar
 // conexão nem worker pendurados entre arquivos.
 const runners: JobRunner<never>[] = []
@@ -31,6 +35,30 @@ function track<H extends Record<string, (data: never) => unknown>>(
 afterEach(async () => {
   await Promise.all(runners.splice(0).map(r => r.stop()))
 })
+
+/**
+ * Promessa que resolve quando um job entra na DLQ (evento `onDeadLetter`), sem
+ * polling: não depende de quanto a máquina está carregada. O limite é só uma
+ * rede de segurança contra o teste pendurar.
+ */
+function deadLetterSignal(count = 1) {
+  const entries: unknown[] = []
+  let notify: () => void = () => {}
+  const reached = new Promise<void>((resolve, reject) => {
+    notify = resolve
+    setTimeout(
+      () => reject(new Error('Timeout esperando o evento da DLQ')),
+      30_000,
+    ).unref()
+  })
+  return {
+    onDeadLetter: (entry: unknown) => {
+      entries.push(entry)
+      if (entries.length >= count) notify()
+    },
+    reached,
+  }
+}
 
 describeQueue('fila real (BullMQ + Redis)', () => {
   it('enfileira e processa o job no worker', async () => {
@@ -110,6 +138,7 @@ describeQueue('fila real (BullMQ + Redis)', () => {
   })
 
   it('manda para a DLQ quando esgota as tentativas', async () => {
+    const dead$ = deadLetterSignal()
     const runner = track(
       createJobRunner({
         redisUrl: testRedisUrl,
@@ -120,6 +149,7 @@ describeQueue('fila real (BullMQ + Redis)', () => {
           },
         },
         schemas: { doomed: z.object({ id: z.string() }) },
+        onDeadLetter: dead$.onDeadLetter,
         defaultJobOptions: {
           attempts: 2,
           backoff: { type: 'exponential', delay: 25 },
@@ -129,9 +159,7 @@ describeQueue('fila real (BullMQ + Redis)', () => {
     await runner.start()
     await runner.enqueue('doomed', { id: 'x' })
 
-    await waitFor(async () => (await runner.listDeadLetters()).length === 1, {
-      label: 'o job cair na DLQ',
-    })
+    await dead$.reached
 
     const [dead] = await runner.listDeadLetters()
     expect(dead).toMatchObject({
@@ -147,6 +175,7 @@ describeQueue('fila real (BullMQ + Redis)', () => {
   it('replay devolve o job da DLQ para a fila principal', async () => {
     let shouldFail = true
     const processed: string[] = []
+    const dead$ = deadLetterSignal()
     const runner = track(
       createJobRunner({
         redisUrl: testRedisUrl,
@@ -158,6 +187,7 @@ describeQueue('fila real (BullMQ + Redis)', () => {
           },
         },
         schemas: { recoverable: z.object({ id: z.string() }) },
+        onDeadLetter: dead$.onDeadLetter,
         defaultJobOptions: {
           attempts: 1,
           backoff: { type: 'exponential', delay: 25 },
@@ -167,9 +197,7 @@ describeQueue('fila real (BullMQ + Redis)', () => {
     await runner.start()
     await runner.enqueue('recoverable', { id: 'pedido-1' })
 
-    await waitFor(async () => (await runner.listDeadLetters()).length === 1, {
-      label: 'o job cair na DLQ',
-    })
+    await dead$.reached
 
     // Cenário real: a causa foi corrigida, agora reprocessa.
     shouldFail = false
@@ -183,6 +211,7 @@ describeQueue('fila real (BullMQ + Redis)', () => {
   it('payload obsoleto no worker vai direto para a DLQ, sem queimar retries', async () => {
     const handler = vi.fn(async (_data: { to: string }) => {})
     const queueName = uniqueQueueName('stale')
+    const dead$ = deadLetterSignal()
 
     // Produtor com schema frouxo: simula uma versão anterior do código, que
     // enfileirou algo que o schema atual não aceita mais.
@@ -207,13 +236,12 @@ describeQueue('fila real (BullMQ + Redis)', () => {
         queueName,
         handlers: { email: handler },
         schemas: { email: z.object({ to: z.email() }) },
+        onDeadLetter: dead$.onDeadLetter,
       }),
     )
     await consumer.start()
 
-    await waitFor(async () => (await consumer.listDeadLetters()).length === 1, {
-      label: 'o payload obsoleto cair na DLQ',
-    })
+    await dead$.reached
 
     const [dead] = await consumer.listDeadLetters()
     expect(dead?.error).toMatch(/Payload inválido/)

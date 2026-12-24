@@ -138,6 +138,12 @@ export interface JobRunnerConfig<H extends JobHandlers> {
   queueName?: string
   /** Opções padrão dos jobs (retries/backoff/limpeza). */
   defaultJobOptions?: JobsOptions
+  /**
+   * Chamado depois que um job entra na DLQ. Serve para testes e métricas
+   * esperarem o evento em vez de ficar consultando a DLQ. Erros aqui são
+   * ignorados: não podem derrubar o worker.
+   */
+  onDeadLetter?: (entry: DeadLetter) => void
 }
 
 const DEFAULT_JOB_OPTIONS: JobsOptions = {
@@ -337,6 +343,12 @@ export function createJobRunner<H extends JobHandlers>(
         } catch (dlqError) {
           // A DLQ é o último recurso; se ela falhar, o log é tudo que sobra.
           logger.error('[jobs] falha ao gravar na DLQ', dlqError)
+          return
+        }
+        try {
+          config.onDeadLetter?.(entry)
+        } catch (hookError) {
+          logger.error('[jobs] onDeadLetter falhou', hookError)
         }
       })
 
