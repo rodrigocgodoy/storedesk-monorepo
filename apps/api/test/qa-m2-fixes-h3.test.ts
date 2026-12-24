@@ -41,7 +41,9 @@ describe('H3 rate limit scheme', () => {
   it('H3: anonymous traffic is still limited, with Retry-After', async () => {
     const app = await build()
     const codes: number[] = []
-    let last: { headers: Record<string, unknown> } | undefined
+    let last:
+      | { statusCode: number; headers: Record<string, unknown> }
+      | undefined
     for (let i = 0; i < 5; i++) {
       last = await app.inject({ method: 'GET', url: '/stores' })
       codes.push(last.statusCode)
