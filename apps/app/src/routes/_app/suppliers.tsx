@@ -29,7 +29,7 @@ import {
 } from '@/components/page'
 import { useDebounced } from '@/lib/use-debounced'
 import { useStoreRole } from '@/lib/use-store-role'
-import { openSupplier } from '@/stores/modals/open-modals'
+import { openStockEntry, openSupplier } from '@/stores/modals/open-modals'
 
 const PAGE_SIZE = 20
 
@@ -48,8 +48,23 @@ function formatDocument(document: string | null) {
     : document.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')
 }
 
+/**
+ * 5511999990101 → +55 (11) 99999-0101; 11999990101 → (11) 99999-0101.
+ * Anything else is shown as stored.
+ */
+function formatPhone(digits: string | null) {
+  if (!digits) return '—'
+  return digits
+    .replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '+55 ($1) $2-$3')
+    .replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3')
+}
+
 function SuppliersPage() {
-  const { t } = useTranslation('backoffice')
+  const { t, i18n } = useTranslation('backoffice')
+  const day = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
+    dateStyle: 'short',
+  })
+  const [selectedId, setSelectedId] = useState<string>()
   const { canManage, isPending } = useStoreRole()
   const [term, setTerm] = useState('')
   const [page, setPage] = useState(1)
@@ -59,6 +74,8 @@ function SuppliersPage() {
     { query: { enabled: canManage } },
   )
   const data = suppliers.data?.data
+  const selected =
+    data?.items.find(item => item.id === selectedId) ?? data?.items[0]
 
   if (!isPending && !canManage) return <Navigate to="/products" />
 
@@ -96,97 +113,175 @@ function SuppliersPage() {
         />
       </div>
 
-      <Panel>
-        {suppliers.isError ? (
-          <ErrorState onRetry={() => suppliers.refetch()} />
-        ) : !data ? (
-          <TableSkeleton />
-        ) : data.items.length === 0 ? (
-          q ? (
-            <EmptyState message={t('products.noResults')}>
+      <div className="flex flex-col items-start gap-4 xl:flex-row">
+        <Panel className="w-full min-w-0 xl:flex-1">
+          {suppliers.isError ? (
+            <ErrorState onRetry={() => suppliers.refetch()} />
+          ) : !data ? (
+            <TableSkeleton />
+          ) : data.items.length === 0 ? (
+            q ? (
+              <EmptyState message={t('products.noResults')}>
+                <Button
+                  variant="secondary"
+                  className={PILL}
+                  onClick={() => setTerm('')}
+                >
+                  {t('state.clearFilters')}
+                </Button>
+              </EmptyState>
+            ) : (
+              <EmptyState message={t('suppliers.empty')}>
+                {newSupplier}
+              </EmptyState>
+            )
+          ) : (
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow className="border-border">
+                    <TableHead className={TH}>
+                      {t('suppliers.fields.name')}
+                    </TableHead>
+                    <TableHead className={TH}>
+                      {t('suppliers.columns.contact')}
+                    </TableHead>
+                    <TableHead className={TH}>
+                      {t('suppliers.fields.whatsapp')}
+                    </TableHead>
+                    <TableHead className={cn(TH, 'text-right')}>
+                      {t('suppliers.columns.products')}
+                    </TableHead>
+                    <TableHead className={cn(TH, 'text-right')}>
+                      {t('suppliers.columns.leadTime')}
+                    </TableHead>
+                    <TableHead className={TH}>
+                      {t('suppliers.columns.lastPurchase')}
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.items.map(supplier => (
+                    <TableRow
+                      key={supplier.id}
+                      className={cn(
+                        TR,
+                        'cursor-pointer',
+                        supplier.id === selected?.id && 'bg-secondary',
+                      )}
+                      onClick={() => setSelectedId(supplier.id)}
+                    >
+                      <TableCell className={TD}>
+                        <button
+                          type="button"
+                          aria-pressed={supplier.id === selected?.id}
+                          className="block max-w-[220px] truncate text-left font-medium"
+                        >
+                          {supplier.name}
+                        </button>
+                      </TableCell>
+                      <TableCell className={cn(TD, 'whitespace-nowrap')}>
+                        {supplier.contactName ?? '—'}
+                      </TableCell>
+                      <TableCell className={cn(TD, 'whitespace-nowrap')}>
+                        {formatPhone(supplier.whatsapp)}
+                      </TableCell>
+                      <TableCell className={cn(TD, 'text-right')}>
+                        {supplier.productsCount}
+                      </TableCell>
+                      <TableCell
+                        className={cn(TD, 'whitespace-nowrap text-right')}
+                      >
+                        {supplier.leadTimeDays === null
+                          ? '—'
+                          : t('suppliers.leadDays', {
+                              count: supplier.leadTimeDays,
+                            })}
+                      </TableCell>
+                      <TableCell
+                        className={cn(
+                          TD,
+                          'whitespace-nowrap text-muted-foreground',
+                        )}
+                      >
+                        {supplier.lastPurchaseAt
+                          ? day.format(new Date(supplier.lastPurchaseAt))
+                          : t('suppliers.never')}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <Pagination
+                page={page}
+                pageSize={PAGE_SIZE}
+                total={data.total}
+                onPage={setPage}
+              />
+            </>
+          )}
+        </Panel>
+        {selected && (
+          <Panel className="flex w-full flex-col gap-4 p-5 xl:w-[340px] xl:shrink-0">
+            <header className="flex items-center justify-between gap-3">
+              <h2 className="truncate font-[640]">{selected.name}</h2>
               <Button
                 variant="secondary"
-                className={PILL}
-                onClick={() => setTerm('')}
+                className="press h-8 rounded-full px-3 text-xs"
+                onClick={() => openSupplier(selected)}
               >
-                {t('state.clearFilters')}
+                {t('suppliers.editShort')}
               </Button>
-            </EmptyState>
-          ) : (
-            <EmptyState message={t('suppliers.empty')}>
-              {newSupplier}
-            </EmptyState>
-          )
-        ) : (
-          <>
-            <Table>
-              <TableHeader>
-                <TableRow className="border-border">
-                  {(['name', 'document', 'phone', 'email'] as const).map(
-                    field => (
-                      <TableHead key={field} className={TH}>
-                        {t(`suppliers.fields.${field}`)}
-                      </TableHead>
-                    ),
-                  )}
-                  <TableHead className={TH}>
-                    <span className="sr-only">{t('suppliers.edit')}</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.items.map(supplier => (
-                  <TableRow key={supplier.id} className={TR}>
-                    <TableCell className={TD}>
-                      <span className="block max-w-[260px] truncate font-medium">
-                        {supplier.name}
-                      </span>
-                      {supplier.notes && (
-                        <span className="block max-w-[260px] truncate text-muted-foreground text-xs">
-                          {supplier.notes}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className={cn(TD, 'whitespace-nowrap')}>
-                      {formatDocument(supplier.document)}
-                    </TableCell>
-                    <TableCell className={cn(TD, 'whitespace-nowrap')}>
-                      {supplier.phone ?? '—'}
-                    </TableCell>
-                    <TableCell className={TD}>
-                      {supplier.email ?? '—'}
-                    </TableCell>
-                    <TableCell
-                      className={cn(TD, 'whitespace-nowrap text-right text-xs')}
-                    >
-                      <Link
-                        to="/products"
-                        search={{ supplier: supplier.id }}
-                        className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                      >
-                        {t('suppliers.viewProducts')}
-                      </Link>
-                      <button
-                        type="button"
-                        className="press ml-3 font-medium underline-offset-4 hover:underline"
-                        onClick={() => openSupplier(supplier)}
-                      >
-                        {t('suppliers.editShort')}
-                      </button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            <Pagination
-              page={page}
-              pageSize={PAGE_SIZE}
-              total={data.total}
-              onPage={setPage}
-            />
-          </>
+            </header>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+              {(
+                [
+                  ['document', formatDocument(selected.document)],
+                  ['contactName', selected.contactName ?? '—'],
+                  ['whatsapp', formatPhone(selected.whatsapp)],
+                  ['phone', selected.phone ?? '—'],
+                  ['email', selected.email ?? '—'],
+                  [
+                    'leadTimeDays',
+                    selected.leadTimeDays === null
+                      ? '—'
+                      : t('suppliers.leadDays', {
+                          count: selected.leadTimeDays,
+                        }),
+                  ],
+                ] as const
+              ).map(([field, value]) => (
+                <div key={field} className="contents">
+                  <dt className="text-muted-foreground">
+                    {field === 'leadTimeDays'
+                      ? t('suppliers.columns.leadTime')
+                      : t(`suppliers.fields.${field}`)}
+                  </dt>
+                  <dd className="min-w-0 break-words">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {selected.notes && (
+              <p className="text-muted-foreground text-xs">{selected.notes}</p>
+            )}
+            <div className="flex flex-col gap-2">
+              <Button
+                className="press h-[38px] rounded-full"
+                onClick={() => openStockEntry(selected.id)}
+              >
+                {t('suppliers.panel.entry')}
+              </Button>
+              <Link
+                to="/products"
+                search={{ supplier: selected.id }}
+                className="press inline-flex h-[38px] items-center justify-center rounded-full bg-secondary font-medium text-sm"
+              >
+                {t('suppliers.panel.products')}
+              </Link>
+            </div>
+          </Panel>
         )}
-      </Panel>
+      </div>
     </Page>
   )
 }
