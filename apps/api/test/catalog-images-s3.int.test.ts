@@ -168,6 +168,48 @@ describeS3('product photos against a real S3 (MinIO)', () => {
     expect(Buffer.from(await served.arrayBuffer()).equals(PNG)).toBe(true)
   })
 
+  it('M1: a file that is not an image is refused by content and removed', async () => {
+    const presign = (
+      await as(app, store.owner).post(`/products/${product.id}/image-upload`, {
+        contentType: 'image/png',
+      })
+    ).json() as Json
+    const posted = await postToBucket(
+      presign,
+      Buffer.from('this is text, not a png'),
+      'image/png',
+    )
+    expect(posted.status).toBe(204)
+
+    const res = await as(app, store.owner).put(
+      `/products/${product.id}/image`,
+      {
+        key: presign.key,
+      },
+    )
+    expect(res.statusCode).toBe(400)
+    const seen = (
+      await as(app, store.owner).get(`/products/${product.id}`)
+    ).json() as Json
+    expect(seen.imageUrl).toBeNull()
+    // nothing broken stays in the bucket
+    expect((await fetch(`${endpoint}/${BUCKET}/${presign.key}`)).status).toBe(
+      404,
+    )
+
+    // a key that never received a file is refused too
+    const never = (
+      await as(app, store.owner).post(`/products/${product.id}/image-upload`, {
+        contentType: 'image/png',
+      })
+    ).json() as Json
+    const missing = await as(app, store.owner).put(
+      `/products/${product.id}/image`,
+      { key: never.key },
+    )
+    expect(missing.statusCode).toBe(400)
+  })
+
   it('the storage itself refuses a wrong type and an oversized file', async () => {
     const presign = (
       await as(app, store.owner).post(`/products/${product.id}/image-upload`, {

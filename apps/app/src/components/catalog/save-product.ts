@@ -125,29 +125,52 @@ async function update(
   return { productId: product.id, variantIds }
 }
 
-/** Uploads each file once and points the product or variants at it. */
-async function savePhotos(
+/**
+ * Uploads each file once and points the product or variants at it. One bad
+ * photo never drops the good ones of the same save: every photo is tried and
+ * the first failure is returned.
+ */
+export async function savePhotos(
   productId: string,
   rows: VariantRow[],
   variantIds: Map<string, string | undefined>,
   photos: PendingPhotos,
-) {
-  if (photos.main) {
-    const key = await uploadPhoto(productId, photos.main)
-    await setProductImage(productId, { key })
+): Promise<unknown> {
+  let firstError: unknown
+  const fail = (error: unknown) => {
+    firstError ??= error
   }
-  const uploaded = new Map<File, string>()
+  if (photos.main) {
+    try {
+      const key = await uploadPhoto(productId, photos.main)
+      await setProductImage(productId, { key })
+    } catch (error) {
+      fail(error)
+    }
+  }
+  const uploaded = new Map<File, string | Error>()
   for (const row of rows) {
     const file = photos[`row:${row.key}`] ?? photos[`color:${row.color}`]
     const variantId = variantIds.get(row.key)
     if (!file || !variantId) continue
-    let key = uploaded.get(file)
-    if (!key) {
-      key = await uploadPhoto(productId, file)
-      uploaded.set(file, key)
+    try {
+      let key = uploaded.get(file)
+      if (key instanceof Error) throw key
+      if (!key) {
+        try {
+          key = await uploadPhoto(productId, file)
+        } catch (error) {
+          uploaded.set(file, error as Error)
+          throw error
+        }
+        uploaded.set(file, key)
+      }
+      await setVariantImage(variantId, { key })
+    } catch (error) {
+      fail(error)
     }
-    await setVariantImage(variantId, { key })
   }
+  return firstError
 }
 
 /**
@@ -169,12 +192,12 @@ export async function saveProduct({
     ? await update(values, product, onCreated)
     : await create(values)
 
-  let photoError: unknown
-  try {
-    await savePhotos(productId, values.variants, variantIds, photos)
-  } catch (error) {
-    photoError = error
-  }
+  const photoError = await savePhotos(
+    productId,
+    values.variants,
+    variantIds,
+    photos,
+  )
   return { productId, photoError }
 }
 

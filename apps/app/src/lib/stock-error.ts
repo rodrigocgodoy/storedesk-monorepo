@@ -7,6 +7,8 @@ export function stockErrorKey(error: unknown) {
       return 'stock.errors.insufficient' as const
     case 'stock_balance_out_of_range':
       return 'stock.errors.outOfRange' as const
+    case 'stock_count_unchanged':
+      return 'stock.errors.countUnchanged' as const
     default:
       return null
   }

@@ -24,6 +24,7 @@ export const statement = {
   cashSession: ['open', 'review'],
   register: ['read', 'manage'],
   approvalPin: ['manage'],
+  audit: ['read'],
 } as const
 
 export const ac = createAccessControl(statement)
@@ -66,6 +67,8 @@ export const owner = ac.newRole({
   cashSession: ['open', 'review'],
   register: ['read', 'manage'],
   approvalPin: ['manage'],
+  // The trail names who did what: the owner reads it, nobody else.
+  audit: ['read'],
 })
 
 export const roles = { owner, manager, cashier }

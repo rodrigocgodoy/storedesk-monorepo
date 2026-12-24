@@ -15,7 +15,7 @@ import { QuantityInput } from '@/components/decimal-input'
 import { SideSheet } from '@/components/side-sheet'
 import type { StockLevel } from '@/components/stock/levels-table'
 import { VariantSearch } from '@/components/stock/variant-search'
-import { errorMessage } from '@/lib/api-error'
+import { apiProblem, errorMessage } from '@/lib/api-error'
 import { formatQuantity } from '@/lib/money'
 import { stockErrorKey } from '@/lib/stock-error'
 
@@ -56,24 +56,43 @@ export const StockAdjustModal = NiceModal.create(
       picked && counted !== null ? counted - picked.quantityMilli : null
 
     const onSubmit = form.handleSubmit(async values => {
-      const delta = (values.countedMilli as number) - values.level.quantityMilli
-      if (delta === 0) {
+      const counted = values.countedMilli as number
+      if (counted === values.level.quantityMilli) {
         form.setError('countedMilli', { message: 'stock.adjust.noChange' })
         return
       }
       const label = t(`stock.adjust.reasons.${values.reason}`)
       try {
-        await adjust.mutateAsync({
+        // The server takes the difference against the balance it holds now.
+        const { data: movement } = await adjust.mutateAsync({
           data: {
             variantId: values.level.variantId,
-            type: values.reason === 'loss' && delta < 0 ? 'LOSS' : 'ADJUSTMENT',
-            quantityMilli: delta,
+            type:
+              values.reason === 'loss' && counted < values.level.quantityMilli
+                ? 'LOSS'
+                : 'ADJUSTMENT',
+            countedMilli: counted,
             reason: [label, values.note.trim()].filter(Boolean).join(': '),
           },
         })
-        toast.success(t('stock.adjust.saved'))
+        const before = movement.balanceAfterMilli - movement.quantityMilli
+        if (before === values.level.quantityMilli) {
+          toast.success(t('stock.adjust.saved'))
+        } else {
+          toast.warning(
+            t('stock.adjust.savedMoved', {
+              from: formatQuantity(values.level.quantityMilli),
+              to: formatQuantity(before),
+            }),
+          )
+        }
         modal.remove()
       } catch (error) {
+        const current = apiProblem(error).currentMilli
+        if (typeof current === 'number') {
+          // Show the balance the server holds, so the next count starts right.
+          form.setValue('level', { ...values.level, quantityMilli: current })
+        }
         const key = stockErrorKey(error)
         form.setError('root', {
           message: key ? t(key) : errorMessage(error, t('state.saveError')),

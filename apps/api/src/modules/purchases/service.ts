@@ -5,6 +5,8 @@ import { applyMovement } from '../stock/ledger.js'
 import { assertQuantityFitsUnit } from '../stock/service.js'
 
 const INT4_MAX = 2_147_483_647
+/** Oldest receipt date accepted: five years back. */
+const MAX_BACKDATE_DAYS = 5 * 366
 const DAY_MS = 86_400_000
 
 export type PurchaseItemInput = {
@@ -90,6 +92,11 @@ export class PurchaseService {
     if (receivedAt.getTime() > Date.now() + DAY_MS) {
       throw new DomainError(400, 'purchase:futureDate')
     }
+    // A receipt older than this is a typo (1990-01-01 was accepted), and a
+    // back-dated one scrambles the movement history.
+    if (receivedAt.getTime() < Date.now() - MAX_BACKDATE_DAYS * DAY_MS) {
+      throw new DomainError(400, 'purchase:dateTooOld')
+    }
 
     if (input.supplierId) {
       const supplier = await prisma.suppliers.findFirst({
@@ -105,8 +112,15 @@ export class PurchaseService {
     const variantIds = [...new Set(input.items.map(i => i.variantId))]
     const variants = await prisma.productVariants.findMany({
       where: { id: { in: variantIds }, organizationId },
-      select: { id: true, product: { select: { unit: true } } },
+      select: {
+        id: true,
+        archivedAt: true,
+        product: { select: { unit: true } },
+      },
     })
+    if (variants.some(v => v.archivedAt)) {
+      throw new DomainError(409, 'purchase:variantArchived')
+    }
     const unitOf = new Map(variants.map(v => [v.id, v.product.unit]))
     for (const item of input.items) {
       const unit = unitOf.get(item.variantId)

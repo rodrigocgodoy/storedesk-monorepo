@@ -22,7 +22,7 @@ import { registerErrorHandler } from '@/utils/error-handler.js'
 import { tp } from '@/utils/fastify.js'
 import { registerHealthRoutes } from '@/utils/health.js'
 import { type AppTFunction, getT, resolveLanguage } from '@/utils/i18n.js'
-import { rateLimitRedis } from '@/utils/rate-limit.js'
+import { rateLimitOptions, rateLimitRedis } from '@/utils/rate-limit.js'
 import { registerTracing } from '@/utils/tracing.js'
 
 declare module 'fastify' {
@@ -175,8 +175,10 @@ export const backendPlugin = tp(async app => {
   // cada instância conta sozinha: com N réplicas o limite efetivo vira N× e
   // zera a cada deploy — aceitável em dev, frágil como defesa em produção.
   await app.register(rateLimit, {
-    max: env.RATE_LIMIT_MAX,
-    timeWindow: '1 minute',
+    ...rateLimitOptions({
+      max: env.RATE_LIMIT_MAX,
+      sessionMax: env.RATE_LIMIT_SESSION_MAX,
+    }),
     ...(rateLimitRedis ? { redis: rateLimitRedis } : {}),
   })
 

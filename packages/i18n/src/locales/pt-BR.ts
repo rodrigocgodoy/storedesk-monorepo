@@ -456,6 +456,8 @@ export const ptBR = {
     productNotFound: 'Produto não encontrado.',
     variantNotFound: 'Variação não encontrada.',
     imageKeyInvalid: 'A chave da imagem não pertence a este produto.',
+    imageContentInvalid: 'O arquivo não é uma imagem PNG, JPEG ou WebP válida.',
+    imageMissing: 'A imagem não foi enviada.',
     productArchived:
       'Não é possível adicionar variação a um produto arquivado.',
     barcodeNotFound: 'Código de barras não encontrado.',
@@ -478,6 +480,7 @@ export const ptBR = {
     rateLimited:
       'Muitas consultas de código de barras. Aguarde um instante e tente de novo.',
     variantHasBarcode: 'Esta variação já tem um código de barras.',
+    variantArchived: 'Esta variação está arquivada. Restaure-a primeiro.',
   },
   approval: {
     required: 'Um gerente precisa aprovar. Peça a senha do gerente.',
@@ -518,6 +521,10 @@ export const ptBR = {
     noSessionForRefund: 'Abra um caixa para devolver o dinheiro.',
   },
   purchase: {
+    variantArchived:
+      'Um item desta compra está arquivado. Restaure-o primeiro.',
+    dateTooOld:
+      'A data do recebimento está muito no passado (mais de cinco anos).',
     notFound: 'Compra não encontrada.',
     futureDate: 'A data de recebimento não pode ser futura.',
     supplierArchived:
@@ -530,6 +537,7 @@ export const ptBR = {
       'Produtos vendidos por unidade precisam de quantidade inteira.',
     lossMustBeNegative: 'Uma perda deve retirar estoque (quantidade negativa).',
     balanceOutOfRange: 'O saldo resultante está fora do limite.',
+    countUnchanged: 'A contagem é igual ao saldo atual: nada a ajustar.',
   },
   email: {
     verification: {
@@ -861,6 +869,12 @@ export const ptBR = {
     },
   },
   backoffice: {
+    sessionUnavailable: {
+      title: 'O servidor está ocupado',
+      description:
+        'Não conseguimos verificar sua sessão agora. Você continua conectado.',
+      retry: 'Tentar de novo',
+    },
     actions: {
       cancel: 'Cancelar',
       close: 'Fechar',
@@ -1167,11 +1181,15 @@ export const ptBR = {
         pickVariant: 'Escolha a variação.',
         countRequired: 'Informe quanto foi contado.',
         noChange: 'A contagem é igual ao saldo: nada a ajustar.',
+        savedMoved:
+          'O saldo do sistema mudou de {{from}} para {{to}} enquanto você contava. Sua contagem foi gravada como saldo.',
       },
       errors: {
         insufficient:
           'Estoque insuficiente: o saldo mudou e não comporta essa saída.',
         outOfRange: 'O saldo resultante passa do limite permitido.',
+        countUnchanged:
+          'O saldo do sistema já era igual à sua contagem: nada a ajustar.',
       },
     },
     suppliers: {

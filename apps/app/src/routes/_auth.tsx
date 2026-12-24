@@ -1,5 +1,5 @@
-import { authClient } from '@repo/utils/auth-client'
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
+import { ensureSession } from '@/lib/session'
 
 export const Route = createFileRoute('/_auth')({
   // Captura ?redirect=... (destino a voltar após autenticar).
@@ -9,11 +9,7 @@ export const Route = createFileRoute('/_auth')({
   beforeLoad: async ({ context, search }) => {
     // Mesma fonte (cache do React Query) que o guard de _app, para os dois
     // layouts nunca divergirem e causarem loop de redirect.
-    const session = await context.queryClient.ensureQueryData({
-      queryKey: ['session'],
-      queryFn: () => authClient.getSession(),
-      staleTime: 5 * 60 * 1000,
-    })
+    const session = await ensureSession(context.queryClient)
 
     if (session.data) {
       // Já logado: honra o redirect (se houver), senão vai pro dashboard.

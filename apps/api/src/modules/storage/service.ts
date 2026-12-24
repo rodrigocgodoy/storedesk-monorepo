@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
+import { DeleteObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3'
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post'
+import { DomainError } from '@/utils/domain-error.js'
 import { env } from '@/utils/environment.js'
 import { getS3Client, publicUrlFor } from './client.js'
 
@@ -16,6 +18,25 @@ const PRODUCT_IMAGE_TYPES: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
   'image/webp': 'webp',
+}
+
+/** Image type told by the first bytes of a file (not by its name or header). */
+export function sniffImageType(
+  bytes: Uint8Array,
+): 'png' | 'jpg' | 'webp' | null {
+  const at = (i: number) => bytes[i] ?? -1
+  const ascii = (from: number, text: string) =>
+    [...text].every((ch, i) => at(from + i) === ch.charCodeAt(0))
+  if (
+    [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every(
+      (byte, i) => at(i) === byte,
+    )
+  ) {
+    return 'png'
+  }
+  if (at(0) === 0xff && at(1) === 0xd8 && at(2) === 0xff) return 'jpg'
+  if (ascii(0, 'RIFF') && ascii(8, 'WEBP')) return 'webp'
+  return null
 }
 
 export type AvatarPresign = {
@@ -113,6 +134,36 @@ export class StorageService {
       key,
       publicUrl: publicUrlFor(key),
       maxBytes: env.PRODUCT_IMAGE_MAX_BYTES,
+    }
+  }
+
+  /**
+   * The storage policy pins the declared type, but that is only a header the
+   * browser sends. Before a key is attached to a product, read its first bytes
+   * and check they are really a PNG, JPEG or WebP matching the key's extension.
+   * A file that fails is deleted, so nothing broken stays in the bucket.
+   */
+  async assertProductImageContent(key: string): Promise<void> {
+    const ext = key.split('.').pop()
+    let head: Uint8Array
+    try {
+      const res = await getS3Client().send(
+        new GetObjectCommand({
+          Bucket: env.S3_BUCKET,
+          Key: key,
+          Range: 'bytes=0-15',
+        }),
+      )
+      head = (await res.Body?.transformToByteArray()) ?? new Uint8Array()
+    } catch {
+      // Nothing was uploaded under this key (or the storage is unreachable).
+      throw new DomainError(400, 'catalog:imageMissing')
+    }
+    if (sniffImageType(head) !== ext) {
+      await getS3Client()
+        .send(new DeleteObjectCommand({ Bucket: env.S3_BUCKET, Key: key }))
+        .catch(() => {})
+      throw new DomainError(400, 'catalog:imageContentInvalid')
     }
   }
 }

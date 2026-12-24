@@ -30,6 +30,11 @@ describeDb('product and variant photos', () => {
   beforeEach(async () => {
     app = await buildTestApp()
     installTestSession(app)
+    // No real bucket here: the content check has its own tests (M1).
+    vi.spyOn(
+      app.services.storage,
+      'assertProductImageContent',
+    ).mockResolvedValue()
     await resetDb()
     a = await createStore('Store A')
     b = await createStore('Store B')

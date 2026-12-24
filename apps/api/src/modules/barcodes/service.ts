@@ -104,7 +104,9 @@ export class BarcodeService {
     // Only a cache miss is charged to the store: answers from the cache cost
     // nothing, so a busy cashier re-scanning known codes never hits the limit.
     if (!this.perStore.take(organizationId, cfg.storeLimitPerMin)) {
-      throw new DomainError(429, 'barcode:rateLimited')
+      throw new DomainError(429, 'barcode:rateLimited', {
+        retryAfterSeconds: this.perStore.retryAfterSeconds(organizationId),
+      })
     }
 
     let pending = this.inFlight.get(key)
@@ -192,12 +194,16 @@ export class BarcodeService {
    */
   async generate(organizationId: string, variantId: string): Promise<string> {
     return prisma.$transaction(async tx => {
-      const locked = await tx.$queryRaw<{ productId: string }[]>`
-        SELECT "productId" FROM product_variants
+      const locked = await tx.$queryRaw<
+        { productId: string; archivedAt: Date | null }[]
+      >`
+        SELECT "productId", "archivedAt" FROM product_variants
         WHERE id = ${variantId}::uuid AND "organizationId" = ${organizationId}::uuid
         FOR UPDATE`
       const variant = locked[0]
       if (!variant) throw notFound('catalog:variantNotFound')
+      if (variant.archivedAt)
+        throw new DomainError(409, 'barcode:variantArchived')
       const existing = await tx.barcodes.count({ where: { variantId } })
       if (existing > 0) throw new DomainError(409, 'barcode:variantHasBarcode')
 
