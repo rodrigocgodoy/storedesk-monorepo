@@ -877,6 +877,7 @@ export const en = {
       ownerOnly:
         'Only the store owner can open this screen. Ask the owner if you need access.',
       managerOnly: 'Only the owner and managers can open this screen.',
+      unavailableTitle: 'Page unavailable',
       notInDemo: 'This screen is not part of this version of Storedesk.',
       back: 'Back to the dashboard',
     },

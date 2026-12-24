@@ -19,7 +19,11 @@ export function NoAccess({ reason }: { reason: Reason }) {
         <ShieldAlert aria-hidden className="size-5 text-muted-foreground" />
         <div role="alert" className="grid gap-1">
           <h1 className="font-[640] text-lg tracking-[-0.03em]">
-            {t('access.title')}
+            {t(
+              reason === 'notInDemo'
+                ? 'access.unavailableTitle'
+                : 'access.title',
+            )}
           </h1>
           <p className="max-w-md text-muted-foreground text-sm">
             {t(`access.${reason}`)}

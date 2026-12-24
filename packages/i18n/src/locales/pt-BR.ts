@@ -896,6 +896,7 @@ export const ptBR = {
       ownerOnly:
         'Só o dono da loja pode abrir esta tela. Fale com o dono se precisar de acesso.',
       managerOnly: 'Só o dono e o gerente podem abrir esta tela.',
+      unavailableTitle: 'Tela indisponível',
       notInDemo: 'Esta tela não faz parte desta versão do Storedesk.',
       back: 'Voltar ao painel',
     },

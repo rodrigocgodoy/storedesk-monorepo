@@ -899,6 +899,7 @@ export const es = {
       ownerOnly:
         'Solo el dueño de la tienda puede abrir esta pantalla. Habla con el dueño si necesitas acceso.',
       managerOnly: 'Solo el dueño y los gerentes pueden abrir esta pantalla.',
+      unavailableTitle: 'Pantalla no disponible',
       notInDemo: 'Esta pantalla no forma parte de esta versión de Storedesk.',
       back: 'Volver al panel',
     },
