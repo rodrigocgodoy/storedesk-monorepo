@@ -1,13 +1,13 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 import { ConnectionChip } from '@/components/shared/connection-chip'
-import { safeRedirect, sessionQuery } from '@/lib/session'
+import { ensureSession, safeRedirect } from '@/lib/session'
 
 export const Route = createFileRoute('/_auth')({
   validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({
     redirect: safeRedirect(search.redirect),
   }),
   beforeLoad: async ({ context, search }) => {
-    const session = await context.queryClient.ensureQueryData(sessionQuery)
+    const session = await ensureSession(context.queryClient)
     if (session.data) throw redirect({ href: search.redirect || '/' })
   },
   component: AuthLayout,
