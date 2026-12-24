@@ -35,3 +35,13 @@ pointing at a store that does not exist.
 - Revisit before any "close my store" feature: add FKs with `ON DELETE RESTRICT`
   (or a soft-delete flag on the store) in one migration, after checking that the
   seed and test helpers create the organization first.
+
+## Notes from the M2 close and the M3 server review (24/12/2026)
+
+- **Flaky queue test under load**: `apps/api/test/queue.int.test.ts` ("payload obsoleto no worker vai direto para a DLQ") hit its 5 s timeout once on a loaded machine and passed on the rerun. Raise the timeout or wait on the DLQ event instead of polling.
+- **Manager PIN can be guessed over time**: 5 wrong tries per requester in 15 minutes still allows about 480 tries a day against a 4-digit PIN. Add a growing lockout and tell the approver after repeated failures; require 6 digits for new PINs.
+- **In-memory limiters**: the PIN failure counters and the barcode lookup limiter live in one process and reset on restart. Move them to Redis before running more than one API instance.
+- **Barcode suggestion**: the suggested photo is only previewed (not imported into storage), there is no brand column (brand is appended to the name).
+- **Purchases**: no purchase orders, partial receiving, undo of a receipt or link to payables.
+- **Sales**: no financial entries for card and Pix, card and Pix refunds on cancel are manual, no public receipt link, no approval limit for withdrawals, cashiers cannot quick-register a product (owner and manager only).
+- **Fresh worktree**: `pnpm api-client` fails before the first build because its typecheck needs `@repo/env` built. Run `pnpm turbo run build` first, or make the script depend on the build.
