@@ -18,7 +18,7 @@ seed skips them with one log line.
 - Re-running the seed is idempotent: keys are derived from the file content, so
   nothing is uploaded again unless a file changes.
 
-## Files in place (40 of 40)
+## Files in place (41 of 41)
 
 | Product | Expected file | Exists |
 |---|---|---|
@@ -40,6 +40,7 @@ seed skips them with one log line.
 | Short Jeans | `short-jeans.jpg` | yes |
 | Bermuda de Sarja | `bermuda-de-sarja.jpg` | yes |
 | Vestido Midi | `vestido-midi.jpg` | yes |
+| Saia Midi | `saia-midi.jpg` | yes |
 | Vestido Curto Floral | `vestido-curto-floral.jpg` | yes |
 | Vestido Longo | `vestido-longo.jpg` | yes |
 | Vestido Tubinho | `vestido-tubinho.jpg` | yes |
@@ -113,5 +114,6 @@ shown on a model cropped so that no face is visible.
 | `vestido-midi.jpg` | https://unsplash.com/photos/UbrPTBBxaE8 | @enginakyurt | Unsplash License |
 | `vestido-tubinho.jpg` | https://unsplash.com/photos/XsvTM2-aQ2Y | @thisismcfollis | Unsplash License |
 
-`_unassigned/saia.jpg` is AI-generated (gpt-image-2.6, via OpenBot, Dec 2026) and
-is not read by the seed. Replace it with a licensed photo before using it.
+`saia-midi.jpg` (burgundy pleated skirt) is the only AI-generated photo still in
+use (gpt-image-2.6, via OpenBot, Dec 2026, 640 px). A licensed replacement is
+pending. `_unassigned/saia.jpg` is the same AI image and is not read by the seed.

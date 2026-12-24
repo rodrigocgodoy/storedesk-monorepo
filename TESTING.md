@@ -71,13 +71,22 @@ Cada workspace só declara o que é dele (aliases, env) via `mergeConfig`.
 
 ### Banco de teste efêmero
 
-`docker-compose.test.yml` sobe um Postgres (**55440**), um Redis (**56380**) e um
-MinIO (**59000**, só para `catalog-images-s3.int.test.ts`: presign → POST →
+`docker-compose.test.yml` sobe um Postgres, um Redis e um MinIO (este só para `catalog-images-s3.int.test.ts`: presign → POST →
 `PUT image` → `GET imageUrl` de verdade; roda só com `TEST_S3_ENDPOINT`)
 isolados dos de desenvolvimento em três eixos: container próprio, porta própria
-(sobrescrevíveis com `TEST_DB_PORT` / `TEST_REDIS_PORT` / `TEST_S3_PORT`) e **sem persistência** —
+e **sem persistência** —
 o Postgres usa `tmpfs` e o Redis roda com `--save ''`. Nenhum teste alcança a
 infra de dev por acidente.
+
+Cada execução usa um **projeto do compose próprio** (`storedesk-test-<hash do
+diretório>-<pid>`, sem `container_name` fixo) e **portas livres** escolhidas na
+hora (fixe com `TEST_DB_PORT` / `TEST_REDIS_PORT` / `TEST_S3_PORT`). Por isso
+duas worktrees, ou duas execuções, rodam a suíte ao mesmo tempo.
+
+**Trava de segurança:** `resetDb()` (o único TRUNCATE da suíte) lê o nome do
+banco da conexão viva e **recusa** rodar se não terminar em `_test` ou `_e2e`.
+Nunca aponte `TEST_DATABASE_URL`/`DATABASE_URL` para o banco de dev; o job de CI
+usa `storedesk_test` por isso.
 
 `scripts/test-db.ts` orquestra: `up --wait` → `migrate deploy` → o comando →
 teardown num `finally` (e em `SIGINT`). O teardown é o ponto do script: um

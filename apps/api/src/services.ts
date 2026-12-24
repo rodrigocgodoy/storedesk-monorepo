@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import { ApiKeyService } from '@/modules/api-keys/service.js'
 import { AuditService } from '@/modules/audit/service.js'
+import { BarcodeService } from '@/modules/barcodes/service.js'
 import { BetterAuthService } from '@/modules/better-auth/service.js'
 import { CatalogService } from '@/modules/catalog/service.js'
 import { EntitlementsService } from '@/modules/entitlements/service.js'
@@ -26,6 +27,7 @@ declare module 'fastify' {
       notifications: NotificationService
       storage: StorageService
       catalog: CatalogService
+      barcodes: BarcodeService
       suppliers: SupplierService
       stock: StockService
     }
@@ -50,6 +52,7 @@ export function createServices(): FastifyInstance['services'] {
     notifications: new NotificationService(),
     storage: new StorageService(),
     catalog: new CatalogService(),
+    barcodes: new BarcodeService(),
     suppliers: new SupplierService(),
     stock: new StockService(),
   }

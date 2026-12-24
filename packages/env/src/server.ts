@@ -129,6 +129,34 @@ export const serverEnvSchema = z.object({
     .int()
     .positive()
     .default(5_242_880),
+  // Barcode suggestion from public product bases (Open Food Facts). Off by
+  // default: the endpoint answers 503 until a deployment turns it on.
+  BARCODE_LOOKUP_ENABLED: bool('false'),
+  // Sent to the public base so it can reach whoever runs the app. Keep it
+  // generic or set it to an app-owned contact; never a personal name or e-mail.
+  BARCODE_LOOKUP_USER_AGENT: z
+    .string()
+    .default('Storedesk/1.0 (barcode-lookup)'),
+  BARCODE_LOOKUP_BASE_URL: z
+    .string()
+    .default('https://world.openfoodfacts.org'),
+  BARCODE_LOOKUP_TIMEOUT_MS: z.coerce.number().int().positive().default(4000),
+  // Cache lifetime of a found product (days) and of a miss (hours).
+  BARCODE_LOOKUP_HIT_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  BARCODE_LOOKUP_MISS_TTL_HOURS: z.coerce.number().int().positive().default(24),
+  // Per-store ceiling (lookups that reach the provider or the cache) per minute.
+  BARCODE_LOOKUP_STORE_LIMIT_PER_MIN: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(30),
+  // Outbound ceiling to the public base per minute (Open Food Facts allows
+  // 15 product reads/min per IP; stay below it).
+  BARCODE_LOOKUP_OUTBOUND_LIMIT_PER_MIN: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(12),
 })
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>

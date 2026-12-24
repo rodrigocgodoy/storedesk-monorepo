@@ -419,6 +419,17 @@ const products: Product[] = [
     priceCents: 7490,
     costCents: 2500,
   },
+  // Saias
+  {
+    code: 'SAI-MID',
+    name: 'Saia Midi',
+    category: 'Saias',
+    supplier: 'Malhas Sul',
+    priceCents: 11990,
+    costCents: 4600,
+    sizes: TOP,
+    colors: ['Vinho', 'Preta'],
+  },
   // Calçados
   {
     code: 'CAL-SAN',

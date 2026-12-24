@@ -453,6 +453,19 @@ export const es = {
       'Los productos vendidos por unidad requieren cantidades enteras.',
     duplicateInRequest: 'La solicitud repite un SKU o código de barras.',
   },
+  barcode: {
+    invalidGtin:
+      'Este código no es un código de barras válido (el dígito verificador no coincide).',
+    notFound:
+      'No se encontró ningún producto con este código en las bases públicas.',
+    lookupDisabled:
+      'La consulta por código de barras no está activada en este servidor.',
+    lookupUnavailable:
+      'La base pública de productos no está disponible ahora. Inténtalo más tarde.',
+    rateLimited:
+      'Demasiadas consultas de códigos de barras. Espera un momento e inténtalo de nuevo.',
+    variantHasBarcode: 'Esta variante ya tiene un código de barras.',
+  },
   stock: {
     insufficient: 'Stock insuficiente para uno o más artículos.',
     quantityNotWhole:

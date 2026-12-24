@@ -1,5 +1,6 @@
 import { apiKeysRoute } from '@/modules/api-keys/route.js'
 import { auditRoute } from '@/modules/audit/route.js'
+import { barcodesRoute } from '@/modules/barcodes/route.js'
 import { betterAuthRoute } from '@/modules/better-auth/route.js'
 import { catalogRoute } from '@/modules/catalog/route.js'
 import { entitlementsRoute } from '@/modules/entitlements/route.js'
@@ -23,6 +24,7 @@ export const routesPlugin = tp(async app => {
   await app.register(notificationsRoute)
   await app.register(storageRoute)
   await app.register(catalogRoute)
+  await app.register(barcodesRoute)
   await app.register(suppliersRoute)
   await app.register(stockRoute)
 })

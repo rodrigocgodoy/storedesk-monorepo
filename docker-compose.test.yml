@@ -1,8 +1,8 @@
 # Banco **efêmero** para testes de integração e E2E.
 #
 # Isolado do banco de desenvolvimento em três eixos, de propósito: container
-# próprio, porta própria (55440 — alta o bastante para não brigar com o
-# Postgres de outro projeto na sua máquina; sobrescreva com `TEST_DB_PORT`) e
+# próprio, porta própria (livre, escolhida por `scripts/test-db.ts`; sobrescreva
+# com `TEST_DB_PORT`) e
 # **sem volume** — os dados vivem em `tmpfs`
 # (RAM). Um `docker compose -f docker-compose.test.yml down` leva tudo junto, e
 # nenhum teste consegue alcançar o Postgres de dev por acidente.
@@ -15,7 +15,6 @@ name: storedesk-test
 services:
   postgres-test:
     image: postgres:16-alpine
-    container_name: storedesk-postgres-test
     # `fsync=off` + `synchronous_commit=off`: durabilidade não importa num banco
     # que é destruído ao fim da suíte, e o ganho no TRUNCATE/insert é grande.
     command: postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off
@@ -40,7 +39,6 @@ services:
   # acima: porta alta, sem volume, `--save ''` para não persistir nada em disco.
   redis-test:
     image: redis:7-alpine
-    container_name: storedesk-redis-test
     command: redis-server --save '' --appendonly no
     ports:
       - '${TEST_REDIS_PORT:-56380}:6379'
@@ -58,7 +56,6 @@ services:
   # pelo próprio teste. Vazio de credencial real: minioadmin é só do teste.
   minio-test:
     image: quay.io/minio/minio:latest
-    container_name: storedesk-minio-test
     command: server /data
     ports:
       - '${TEST_S3_PORT:-59000}:9000'
