@@ -52,25 +52,10 @@ export const rateLimitRedis = env.REDIS_URL
 const STRICT_AUTH_PATHS =
   /^\/auth\/(sign-in|sign-up|forget-password|reset-password|send-verification|request-password-reset|verify|two-factor)/
 
-/** Better Auth session cookie, with or without the `__Secure-` prefix. */
-const SESSION_COOKIE = /(?:^|;\s*)(?:__Secure-)?[\w.-]*session_token=/
-
 type RateLimitRequest = {
   url: string
   headers: { cookie?: string }
   ip: string
-}
-
-/** True when the request looks like it belongs to a signed-in browser. */
-export function hasSessionCookie(request: RateLimitRequest) {
-  return SESSION_COOKIE.test(request.headers.cookie ?? '')
-}
-
-/** Authenticated traffic is budgeted apart from anonymous traffic. */
-function isSessionTraffic(request: RateLimitRequest) {
-  const path = request.url.split('?')[0] ?? ''
-  if (STRICT_AUTH_PATHS.test(path)) return false
-  return hasSessionCookie(request)
 }
 
 /**
@@ -81,20 +66,33 @@ function isSessionTraffic(request: RateLimitRequest) {
  * normal use (and a 429 on the session check used to sign people out).
  *
  * - Anonymous requests and sign-in routes: `max` per minute per address.
- * - Requests carrying a session cookie (any other route): their own bucket
- *   with the larger `sessionMax`. The bucket is keyed by address, not by
- *   cookie, so inventing cookies does not open fresh budgets; a forged cookie
- *   only reaches the large budget, never the sign-in routes, and the routes
- *   still reject it with 401.
+ * - Requests of a live session (any other route): their own bucket with the
+ *   larger `sessionMax`, keyed by address. `isLiveSession` decides (signed
+ *   cookie and stored session), so an invented cookie stays in the strict
+ *   bucket.
  *
  * Every 429 carries `Retry-After` (seconds) and a Problem JSON body.
  */
-export function rateLimitOptions(limits: { max: number; sessionMax: number }) {
+export function rateLimitOptions(limits: {
+  max: number
+  sessionMax: number
+  isLiveSession: (cookieHeader: string) => Promise<boolean>
+}) {
   return {
-    max: (request: RateLimitRequest) =>
-      isSessionTraffic(request) ? limits.sessionMax : limits.max,
-    keyGenerator: (request: RateLimitRequest) =>
-      isSessionTraffic(request) ? `session:${request.ip}` : request.ip,
+    keyGenerator: async (request: RateLimitRequest) => {
+      const path = request.url.split('?')[0] ?? ''
+      const cookie = request.headers.cookie
+      if (
+        cookie &&
+        !STRICT_AUTH_PATHS.test(path) &&
+        (await limits.isLiveSession(cookie))
+      ) {
+        return `session:${request.ip}`
+      }
+      return request.ip
+    },
+    max: (_request: unknown, key: string) =>
+      key.startsWith('session:') ? limits.sessionMax : limits.max,
     timeWindow: '1 minute',
     addHeaders: {
       'x-ratelimit-limit': true,
