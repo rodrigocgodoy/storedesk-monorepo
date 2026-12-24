@@ -519,14 +519,18 @@ export class AiService {
   async demoQuestions(locale: string) {
     const demoOrg = await this.demoOrgOrNull()
     const today = demoOrg ? await this.demoToday(demoOrg) : null
+    const questions = DEMO_QUESTION_IDS.map(id => ({
+      id,
+      text: translate(locale, `ai:demo.q.${id}`),
+      cached:
+        today !== null && cachedAnswerFor(id, locale, today) !== undefined,
+    }))
+    // No model key and nothing cached for today: there is nothing to answer
+    // with, so the widget is off instead of failing on every question.
+    const answerable = this.client !== null || questions.some(q => q.cached)
     return {
-      enabled: demoOrg !== null,
-      questions: DEMO_QUESTION_IDS.map(id => ({
-        id,
-        text: translate(locale, `ai:demo.q.${id}`),
-        cached:
-          today !== null && cachedAnswerFor(id, locale, today) !== undefined,
-      })),
+      enabled: demoOrg !== null && answerable,
+      questions,
       freeQuestionsPerVisitor: env.AI_DEMO_FREE_QUESTIONS,
     }
   }

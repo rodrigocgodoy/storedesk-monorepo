@@ -241,6 +241,30 @@ describeDb('AI in the public demo (fake client, no real model)', () => {
     expect(fake.calls).toHaveLength(1)
   }, 120_000)
 
+  it('without a key the widget is on only while an answer of today is cached', async () => {
+    setDemo(true)
+    await resetDemoData({ demoMode: true })
+    const enabled = async () =>
+      (
+        (
+          await app.inject({
+            method: 'GET',
+            url: '/ai/demo/questions',
+            headers: { 'accept-language': 'en' },
+          })
+        ).json() as Json
+      ).enabled
+    // no key, nothing cached: every question would fail
+    expect(await enabled()).toBe(false)
+
+    const today = await todayOf(await demoStoreId())
+    DEMO_CACHE[demoCacheKey('week', 'en')] = cachedEntry(addDays(today, -1))
+    expect(await enabled()).toBe(false)
+
+    DEMO_CACHE[demoCacheKey('today', 'en')] = cachedEntry(today, 'Fresh.')
+    expect(await enabled()).toBe(true)
+  }, 120_000)
+
   it('a stale daily answer without a key is 404, not a wrong number', async () => {
     setDemo(true)
     await resetDemoData({ demoMode: true })
