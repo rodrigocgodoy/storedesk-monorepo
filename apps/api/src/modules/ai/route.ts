@@ -284,7 +284,7 @@ export const aiRoute = tp(async scope => {
       },
     },
     async (request, reply) =>
-      reply.status(200).send(ai.demoQuestions(request.lang)),
+      reply.status(200).send(await ai.demoQuestions(request.lang)),
   )
 
   scope.post(

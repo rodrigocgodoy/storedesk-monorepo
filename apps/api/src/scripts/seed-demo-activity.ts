@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { prisma } from '@repo/database'
+import { DEMO_STORE_SLUG as SLUG } from '@/modules/demo/store.js'
 import { ensureDefaultCategories } from '@/modules/finance/categories.js'
 import { calculateSale, cardFeeCents } from '@/modules/sales/calc.js'
 import { applyMovement, type Tx } from '@/modules/stock/ledger.js'
@@ -24,7 +25,6 @@ import {
  * DEV ONLY, like the demo users.
  */
 
-const SLUG = 'trama-moda'
 const DAYS = 35
 
 const FEE_RULES = [

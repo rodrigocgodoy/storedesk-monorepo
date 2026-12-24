@@ -4,6 +4,7 @@
     "target": "ES2017",
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
     "baseUrl": ".",
     // Source maps no build: sem eles o stack trace de produção aponta para a
     // linha do JS compilado, que não existe no repositório — inútil para

@@ -1,5 +1,6 @@
 import { prisma } from '@repo/database'
 import { hashPin } from '@/modules/approvals/pin.js'
+import { DEMO_STORE_SLUG } from '@/modules/demo/store.js'
 import { auth } from '@/utils/auth.js'
 import { env } from '@/utils/environment.js'
 
@@ -20,7 +21,7 @@ import { env } from '@/utils/environment.js'
  * `DEMO_USERS_ALLOW_PRODUCTION=true` is set explicitly.
  */
 
-export const DEMO_STORE_SLUG = 'trama-moda'
+export { DEMO_STORE_SLUG }
 export const DEMO_DOMAIN = 'trama-moda.test'
 export const DEMO_PASSWORD = process.env.DEMO_USERS_PASSWORD || 'demo-trama-123'
 

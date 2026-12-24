@@ -1,17 +1,21 @@
 /**
  * Fills the public demo cache with REAL model answers, one small paid round:
  *
- *   ANTHROPIC_API_KEY=... AI_DEMO_ORG_ID=<demo store id> \
+ *   DEMO_MODE=true ANTHROPIC_API_KEY=... \
  *     pnpm --filter @repo/api ai:fill-demo-cache [--max-usd 0.50]
  *
- * It asks each suggested question once per language against the demo store and
- * rewrites `modules/ai/demo-cache.ts`. It refuses to run without a key, stops
- * when the spend passes the cap, and never writes a partial file.
+ * Run it on a database freshly seeded by `pnpm --filter @repo/api demo:seed`,
+ * before any visitor has sold anything, so the numbers are the seed's own. The
+ * demo store is found by its seed slug (outside demo mode, set `AI_DEMO_ORG_ID`
+ * instead). It asks each suggested question once per language and rewrites
+ * `modules/ai/demo-cache.json`, which is committed. It refuses to run without a
+ * key, stops when the spend passes the cap, and never writes a partial file.
  */
 import { writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { locales } from '@repo/i18n'
-import { DemoQuestionsFile } from '@/modules/ai/demo-file.js'
+import { demoCacheFile } from '@/modules/ai/demo-file.js'
+import { resolveDemoOrgId } from '@/modules/ai/demo-org.js'
 import {
   DEMO_QUESTION_IDS,
   type DemoCachedAnswer,
@@ -38,8 +42,10 @@ const main = async () => {
     )
     process.exit(1)
   }
-  if (!env.AI_DEMO_ORG_ID) {
-    console.error('AI_DEMO_ORG_ID is not set (the demo store id).')
+  if (!(await resolveDemoOrgId())) {
+    console.error(
+      'No demo store: seed the demo (DEMO_MODE=true) or set AI_DEMO_ORG_ID.',
+    )
     process.exit(1)
   }
   const maxMicro = Math.round(Number(arg('--max-usd') ?? '0.5') * 1_000_000)
@@ -72,9 +78,9 @@ const main = async () => {
   }
 
   const file = fileURLToPath(
-    new URL('../modules/ai/demo-cache.ts', import.meta.url),
+    new URL('../modules/ai/demo-cache.json', import.meta.url),
   )
-  await writeFile(file, DemoQuestionsFile(cache))
+  await writeFile(file, demoCacheFile(cache))
   console.log(
     `Wrote ${Object.keys(cache).length} answers. Estimated spend US$ ${(spent / 1e6).toFixed(4)}.`,
   )

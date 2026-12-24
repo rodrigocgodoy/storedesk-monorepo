@@ -29,13 +29,9 @@ import {
 import { DomainError, notFound } from '@/utils/domain-error.js'
 import { env } from '@/utils/environment.js'
 import { localDate, storeTimezone } from '@/utils/store-time.js'
-import { DEMO_CACHE } from './demo-cache.js'
-import {
-  DEMO_QUESTION_IDS,
-  type DemoCachedAnswer,
-  type DemoChart,
-  demoCacheKey,
-} from './demo-types.js'
+import { cachedAnswerFor } from './demo-cache.js'
+import { resolveDemoOrgId } from './demo-org.js'
+import { DEMO_QUESTION_IDS, type DemoChart } from './demo-types.js'
 import { t as translate } from './i18n.js'
 import { computeRestock, RESTOCK_WINDOW_DAYS } from './restock.js'
 import { type FinanceReader, runStoreTool } from './tools.js'
@@ -520,15 +516,48 @@ export class AiService {
 
   // ── Public demo ───────────────────────────────────────────────────────────
 
-  demoQuestions(locale: string) {
+  async demoQuestions(locale: string) {
+    const demoOrg = await this.demoOrgOrNull()
+    const today = demoOrg ? await this.demoToday(demoOrg) : null
     return {
-      enabled: Boolean(env.AI_DEMO_ORG_ID),
+      enabled: demoOrg !== null,
       questions: DEMO_QUESTION_IDS.map(id => ({
         id,
         text: translate(locale, `ai:demo.q.${id}`),
-        cached: demoCacheKey(id, locale) in DEMO_CACHE,
+        cached:
+          today !== null && cachedAnswerFor(id, locale, today) !== undefined,
       })),
       freeQuestionsPerVisitor: env.AI_DEMO_FREE_QUESTIONS,
+    }
+  }
+
+  /** The demo store now, or null (no demo, or the reset is between steps). */
+  private async demoOrgOrNull(): Promise<string | null> {
+    try {
+      return await resolveDemoOrgId()
+    } catch (error) {
+      console.error('[ai] could not look up the demo store', error)
+      return null
+    }
+  }
+
+  /** Today in the demo store's time zone: what a `daily` answer is dated by. */
+  private async demoToday(organizationId: string): Promise<string> {
+    return localDate(new Date(), await storeTimezone(organizationId))
+  }
+
+  /**
+   * Runs a demo step. The daily reset can delete the store, the counters or the
+   * rows being read in the middle of a request: whatever breaks that is not a
+   * domain refusal becomes a 503 ("try again"), never a 500.
+   */
+  private async whileDemoResets<T>(run: () => Promise<T>): Promise<T> {
+    try {
+      return await run()
+    } catch (error) {
+      if (error instanceof DomainError) throw error
+      console.error('[ai] demo request failed (reset in progress?)', error)
+      throw new DomainError(503, 'ai:demoDisabled')
     }
   }
 
@@ -550,75 +579,90 @@ export class AiService {
     visitorKey: string,
     locale: string,
   ) {
-    if (!env.AI_DEMO_ORG_ID) throw new DomainError(503, 'ai:demoDisabled')
+    return this.whileDemoResets(async () => {
+      const demoOrg = await resolveDemoOrgId()
+      if (!demoOrg) throw new DomainError(503, 'ai:demoDisabled')
 
-    if (input.questionId) {
-      if (!(DEMO_QUESTION_IDS as readonly string[]).includes(input.questionId))
-        throw notFound('ai:demoUnknownQuestion')
-      const cached: DemoCachedAnswer | undefined =
-        DEMO_CACHE[demoCacheKey(input.questionId, locale)]
-      if (!cached) throw new DomainError(404, 'ai:demoNotCached')
+      let question = input.question as string
+      if (input.questionId) {
+        if (
+          !(DEMO_QUESTION_IDS as readonly string[]).includes(input.questionId)
+        )
+          throw notFound('ai:demoUnknownQuestion')
+        const id = input.questionId as (typeof DEMO_QUESTION_IDS)[number]
+        const cached = cachedAnswerFor(
+          id,
+          locale,
+          await this.demoToday(demoOrg),
+        )
+        if (cached) {
+          return {
+            source: 'cache' as const,
+            status: cached.status,
+            answer: cached.answer,
+            chart: cached.chart,
+            freeQuestionsLeft: await this.visitorQuestionsLeft(visitorKey),
+          }
+        }
+        // Nothing cached, or the answer is of another day: with a key it is
+        // asked live, under the same visitor and daily caps as a typed one.
+        if (!this.client) throw new DomainError(404, 'ai:demoNotCached')
+        question = translate(locale, `ai:demo.q.${id}`)
+      }
+
+      const model = env.AI_MODEL_CHAT
+      const done = await this.guarded({
+        organizationId: demoOrg,
+        userId: null,
+        feature: 'demo',
+        model,
+        reservations: [
+          {
+            orgId: visitorUuid(visitorKey),
+            metric: 'aiDemoQuestion',
+            amount: 1,
+            limit: env.AI_DEMO_FREE_QUESTIONS,
+            period: dayKey(),
+            kind: 'count',
+            failure: { status: 429, key: 'ai:demoVisitorLimit' },
+          },
+          {
+            orgId: demoOrg,
+            metric: 'aiDemoSpendMicroUsd',
+            amount: this.estimate(model, 2, CHAT_MAX_TOKENS),
+            limit: usdToMicro(env.AI_DEMO_DAILY_BUDGET_USD),
+            period: dayKey(),
+            kind: 'spend',
+            failure: { status: 429, key: 'ai:demoBudgetReached' },
+          },
+        ],
+        run: async client => {
+          const { run, results } = await this.askStore(
+            client,
+            demoOrg,
+            question,
+            locale,
+            [],
+          )
+          return {
+            value: { run, results },
+            usage: run.usage,
+            model: run.model,
+            outcome: run.ok
+              ? 'ok'
+              : run.reason === 'refusal'
+                ? 'refused'
+                : 'invalid',
+          }
+        },
+      })
+      const result = this.toChatResult(done.run, done.results)
       return {
-        source: 'cache' as const,
-        ...cached,
+        source: 'ai' as const,
+        ...result,
         freeQuestionsLeft: await this.visitorQuestionsLeft(visitorKey),
       }
-    }
-
-    const question = input.question as string
-    const demoOrg = env.AI_DEMO_ORG_ID
-    const model = env.AI_MODEL_CHAT
-    const done = await this.guarded({
-      organizationId: demoOrg,
-      userId: null,
-      feature: 'demo',
-      model,
-      reservations: [
-        {
-          orgId: visitorUuid(visitorKey),
-          metric: 'aiDemoQuestion',
-          amount: 1,
-          limit: env.AI_DEMO_FREE_QUESTIONS,
-          period: dayKey(),
-          kind: 'count',
-          failure: { status: 429, key: 'ai:demoVisitorLimit' },
-        },
-        {
-          orgId: demoOrg,
-          metric: 'aiDemoSpendMicroUsd',
-          amount: this.estimate(model, 2, CHAT_MAX_TOKENS),
-          limit: usdToMicro(env.AI_DEMO_DAILY_BUDGET_USD),
-          period: dayKey(),
-          kind: 'spend',
-          failure: { status: 429, key: 'ai:demoBudgetReached' },
-        },
-      ],
-      run: async client => {
-        const { run, results } = await this.askStore(
-          client,
-          demoOrg,
-          question,
-          locale,
-          [],
-        )
-        return {
-          value: { run, results },
-          usage: run.usage,
-          model: run.model,
-          outcome: run.ok
-            ? 'ok'
-            : run.reason === 'refusal'
-              ? 'refused'
-              : 'invalid',
-        }
-      },
     })
-    const result = this.toChatResult(done.run, done.results)
-    return {
-      source: 'ai' as const,
-      ...result,
-      freeQuestionsLeft: await this.visitorQuestionsLeft(visitorKey),
-    }
   }
 
   /**
@@ -628,17 +672,19 @@ export class AiService {
   async answerForDemoCache(question: string, locale: string) {
     const client = this.client
     if (!client) throw new DomainError(503, 'ai:disabled')
-    if (!env.AI_DEMO_ORG_ID) throw new DomainError(503, 'ai:demoDisabled')
+    const demoOrg = await resolveDemoOrgId()
+    if (!demoOrg) throw new DomainError(503, 'ai:demoDisabled')
+    const asOf = await this.demoToday(demoOrg)
     const { run, results } = await this.askStore(
       client,
-      env.AI_DEMO_ORG_ID,
+      demoOrg,
       question,
       locale,
       [],
     )
     const costMicro = costMicroUsd(run.model, run.usage)
     await this.recordCall({
-      organizationId: env.AI_DEMO_ORG_ID,
+      organizationId: demoOrg,
       userId: null,
       feature: 'demo',
       model: run.model,
@@ -646,7 +692,7 @@ export class AiService {
       outcome: run.ok ? 'ok' : 'invalid',
       durationMs: 0,
     })
-    return { costMicro, result: this.toChatResult(run, results) }
+    return { costMicro, result: { ...this.toChatResult(run, results), asOf } }
   }
 
   // ── Closing summary ───────────────────────────────────────────────────────

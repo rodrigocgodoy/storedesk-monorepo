@@ -11,6 +11,7 @@ import { env } from '@repo/env/server'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
 import { DEMO_CACHE } from '../src/modules/ai/demo-cache.js'
+import { localDate, storeTimezone } from '../src/utils/store-time.js'
 import { buildTestApp } from './helpers/build-app.js'
 import { createPlan, describeDb, resetDb } from './helpers/db.js'
 import {
@@ -699,6 +700,7 @@ describeDb('AI server (integração, cliente falso)', () => {
         status: 'answered',
         answer: 'Cached answer.',
         chart: null,
+        asOf: localDate(new Date(), await storeTimezone(a.organizationId)),
       }
       try {
         const res = await app.inject({
@@ -714,6 +716,7 @@ describeDb('AI server (integração, cliente falso)', () => {
       } finally {
         if (!hadCache) delete (DEMO_CACHE as Record<string, unknown>)[key]
       }
+      app.services.ai.setClient(null)
       const missing = await app.inject({
         method: 'POST',
         url: '/ai/demo/ask',
