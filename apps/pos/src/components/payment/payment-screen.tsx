@@ -205,15 +205,22 @@ export function PaymentScreen({
       occurredAt,
     })
     const changeCents = paymentTotals(totals.totalCents, list).changeCents
-    await enqueueSale({
-      id: current.clientRequestId,
-      storeId,
-      body,
-      totalCents: totals.totalCents,
-      changeCents,
-      createdAt: occurredAt,
-      state: 'pending',
-    })
+    try {
+      await enqueueSale({
+        id: current.clientRequestId,
+        storeId,
+        body,
+        totalCents: totals.totalCents,
+        changeCents,
+        createdAt: occurredAt,
+        state: 'pending',
+      })
+    } catch {
+      // Nowhere to keep it: say so instead of pretending the sale is safe.
+      setPhase({ kind: 'idle' })
+      setNotice(t('payment.error.generic'))
+      return
+    }
     draft.renew()
     onDone({
       id: current.clientRequestId,

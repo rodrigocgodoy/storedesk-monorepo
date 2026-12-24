@@ -37,15 +37,18 @@ export function onOutboxChange(listener: () => void) {
 }
 
 export async function listWholeOutbox(): Promise<OutboxEntry[]> {
-  const all = await entries<string, OutboxEntry>(store())
-  return all.map(([, value]) => value)
+  try {
+    const all = await entries<string, OutboxEntry>(store())
+    return all.map(([, value]) => value)
+  } catch {
+    // No IndexedDB (private mode, old browser): there is simply no queue.
+    return []
+  }
 }
 
 /** Oldest first: that is the order the cash drawer saw them. */
 export async function listOutbox(storeId: string): Promise<OutboxEntry[]> {
-  const all = await entries<string, OutboxEntry>(store())
-  return all
-    .map(([, value]) => value)
+  return (await listWholeOutbox())
     .filter(entry => entry.storeId === storeId)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 }

@@ -9,6 +9,9 @@ export default mergeConfig(
       alias: { '@': resolve(__dirname, 'src') },
     },
     test: {
+      setupFiles: ['./test/setup-idb.ts'],
+      // Under `pnpm test:db` every package runs at once; give slow dialogs room.
+      testTimeout: 20_000,
       env: {
         VITE_API_URL: 'http://localhost:3341',
       },
