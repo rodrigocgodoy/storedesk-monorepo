@@ -42,7 +42,7 @@ export function PhotoInput({
       )}
     >
       {src ? (
-        <img src={src} alt="" className="size-full object-contain" />
+        <img src={src} alt="" className="size-full object-cover" />
       ) : (
         <Camera aria-hidden className="size-4 text-muted-foreground" />
       )}
