@@ -3,6 +3,7 @@ import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { identifyUser } from '@/analytics'
 import { ImpersonationBanner } from '@/components/impersonation-banner'
+import { AppShell } from '@/components/shell/app-shell'
 import { setObservabilityUser } from '@/observability'
 
 export const Route = createFileRoute('/_app')({
@@ -69,7 +70,9 @@ function RouteComponent() {
   return (
     <>
       <ImpersonationBanner />
-      <Outlet />
+      <AppShell>
+        <Outlet />
+      </AppShell>
     </>
   )
 }
