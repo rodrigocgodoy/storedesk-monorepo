@@ -72,10 +72,11 @@ Still open after the M2 QA fixes and the offline start:
   `VITE_` variables, like `apps/pos`. No bundle was ever published. The
   boilerplate still has the old line; nothing checks a built bundle for
   server variables in CI yet.
-- Back office dashboard: no comparison with the previous period, no photo or
-  stock in the best sellers, no sales filter by payment or register, no
-  receipt in the sale detail and no author on cash movements: the API does
-  not return them yet.
+- Back office screens do not use yet what the API now returns: comparison
+  with the previous period, photo and stock in the best sellers, sales filter
+  by payment and register, author of cash movements. The receipt component
+  lives in `apps/pos` and has to move to `packages/ui` before the back office
+  can show it. The sales list has no payment methods or register code per row.
 - POS: a sale that stalled, was reloaded, had its cart changed and was then
   paid offline lands in the queue as a problem (`sale_already_recorded`),
   because the first attempt may already be recorded with the old items. The
