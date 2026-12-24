@@ -5,6 +5,7 @@ import {
   type ConfirmProps,
 } from '@/components/modals/confirm-modal'
 import { MODAL_ID as CREATE_ORGANIZATION } from '@/components/modals/create-organization-modal'
+import { MODAL_ID as PURCHASE_DETAIL } from '@/components/modals/purchase-detail-modal'
 import { MODAL_ID as STOCK_ADJUST } from '@/components/modals/stock-adjust-modal'
 import { MODAL_ID as STOCK_ENTRY } from '@/components/modals/stock-entry-modal'
 import {
@@ -39,8 +40,9 @@ export const openConfirm = (props: ConfirmProps): Promise<boolean> =>
 export const openCreateCategory = (): Promise<string> =>
   NiceModal.show(CATEGORY) as Promise<string>
 
-export const openStockEntry = () => {
-  NiceModal.show(STOCK_ENTRY)
+/** `supplierId` preselects the supplier (from the suppliers screen). */
+export const openStockEntry = (supplierId?: string) => {
+  NiceModal.show(STOCK_ENTRY, { supplierId })
 }
 
 export const openStockAdjust = (level?: StockLevel) => {
@@ -49,4 +51,8 @@ export const openStockAdjust = (level?: StockLevel) => {
 
 export const openSupplier = (supplier?: Supplier) => {
   NiceModal.show(SUPPLIER, { supplier })
+}
+
+export const openPurchaseDetail = (purchaseId: string) => {
+  NiceModal.show(PURCHASE_DETAIL, { purchaseId })
 }
