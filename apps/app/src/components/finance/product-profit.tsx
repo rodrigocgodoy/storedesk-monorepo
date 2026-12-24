@@ -24,6 +24,7 @@ import {
   TR,
 } from '@/components/page'
 import { localDay } from '@/lib/finance'
+import { loadFailed } from '@/lib/load-failed'
 import { formatCents, formatQuantity } from '@/lib/money'
 
 const PAGE_SIZE = 20
@@ -92,7 +93,7 @@ export function ProductProfit({
       <Panel>
         {from > to ? (
           <EmptyState message={t('finance.products.invalidRange')} />
-        ) : query.isError ? (
+        ) : loadFailed(query) ? (
           <ErrorState onRetry={() => query.refetch()} />
         ) : !data ? (
           <TableSkeleton />

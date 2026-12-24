@@ -12,6 +12,7 @@ import { toast } from 'sonner'
 import { ErrorState, Panel, TableSkeleton } from '@/components/page'
 import { errorMessage } from '@/lib/api-error'
 import { useReloadFinance } from '@/lib/finance'
+import { loadFailed } from '@/lib/load-failed'
 
 type Category = ListFinancialCategories200['items'][number]
 const BUTTON = 'press rounded-full'
@@ -173,7 +174,7 @@ export function Categories() {
   const query = useListFinancialCategories({ includeArchived: 'true' })
   const items = query.data?.data.items
 
-  if (query.isError) {
+  if (loadFailed(query)) {
     return (
       <Panel>
         <ErrorState onRetry={() => query.refetch()} />

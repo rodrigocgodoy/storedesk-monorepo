@@ -1219,6 +1219,11 @@ export const es = {
         invalidRange: 'Elija un período de hasta 93 días.',
         empty: 'Cargue cuentas para ver la previsión.',
         inOut: 'Entra {{in}} · sale {{out}}',
+        hiddenDays_one: '{{count}} día sin movimiento oculto',
+        hiddenDays_other: '{{count}} días sin movimiento ocultos',
+        showAllDays: 'Mostrar todos los días',
+        hideEmptyDays: 'Ocultar días sin movimiento',
+        allDaysShown: 'Todos los días están visibles',
         day: 'Día',
         columns: {
           forecastIn: 'Por entrar',

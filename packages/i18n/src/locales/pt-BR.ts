@@ -1213,6 +1213,11 @@ export const ptBR = {
         invalidRange: 'Escolha um período de até 93 dias.',
         empty: 'Lance contas para ver a previsão.',
         inOut: 'Entra {{in}} · sai {{out}}',
+        hiddenDays_one: '{{count}} dia sem movimento oculto',
+        hiddenDays_other: '{{count}} dias sem movimento ocultos',
+        showAllDays: 'Mostrar todos os dias',
+        hideEmptyDays: 'Ocultar dias sem movimento',
+        allDaysShown: 'Todos os dias estão visíveis',
         day: 'Dia',
         columns: {
           forecastIn: 'A entrar',

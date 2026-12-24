@@ -33,6 +33,7 @@ import {
 } from '@/components/page'
 import { errorMessage } from '@/lib/api-error'
 import { useReloadFinance } from '@/lib/finance'
+import { loadFailed } from '@/lib/load-failed'
 import { toDraft } from '@/lib/number-input'
 import { openConfirm } from '@/stores/modals/open-modals'
 
@@ -229,7 +230,7 @@ export function CardFees({ canEdit }: { canEdit: boolean }) {
           )}
         </p>
       </div>
-      {query.isError ? (
+      {loadFailed(query) ? (
         <ErrorState onRetry={() => query.refetch()} />
       ) : !items ? (
         <TableSkeleton />

@@ -4,6 +4,7 @@ import { Skeleton } from '@repo/ui/components/skeleton'
 import { cn } from '@repo/ui/lib/utils'
 import { useTranslation } from 'react-i18next'
 import { EmptyState, ErrorState, Panel } from '@/components/page'
+import { loadFailed } from '@/lib/load-failed'
 import { formatCents } from '@/lib/money'
 
 function Line({
@@ -59,7 +60,7 @@ export function MonthView({
         onChange={event => event.target.value && onMonth(event.target.value)}
       />
       <Panel className="max-w-2xl p-5 text-sm">
-        {query.isError ? (
+        {loadFailed(query) ? (
           <ErrorState onRetry={() => query.refetch()} />
         ) : !data ? (
           <Skeleton className="h-64 w-full" />

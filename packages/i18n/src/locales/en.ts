@@ -1188,6 +1188,11 @@ export const en = {
         invalidRange: 'Choose a period of up to 93 days.',
         empty: 'Add bills to see the forecast.',
         inOut: 'In {{in}} · out {{out}}',
+        hiddenDays_one: '{{count}} day with no movement hidden',
+        hiddenDays_other: '{{count}} days with no movement hidden',
+        showAllDays: 'Show all days',
+        hideEmptyDays: 'Hide days with no movement',
+        allDaysShown: 'All days are shown',
         day: 'Day',
         columns: {
           forecastIn: 'Coming in',
