@@ -1,3 +1,4 @@
+import { formatCents } from '@repo/ui/lib/money'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CentsInput } from '@/components/shared/cents-input'
@@ -8,6 +9,7 @@ import { useCashActions } from '@/hooks/use-cash-session'
 import { useRole } from '@/hooks/use-role'
 import { useSignOut } from '@/hooks/use-sign-out'
 import { type ApiProblem, parseApiError } from '@/lib/api-error'
+import { MAX_CASH_CENTS } from '@/lib/cash-limits'
 
 /** Shown instead of the sale screen while no cash session is open. */
 export function OpenSession({ storeId }: { storeId: string }) {
@@ -20,9 +22,10 @@ export function OpenSession({ storeId }: { storeId: string }) {
   const { canManage } = useRole()
   const leaving = useSignOut(storeId)
   const fieldId = useId()
+  const tooHigh = float !== null && float > MAX_CASH_CENTS
 
   function submit() {
-    if (float === null || open.isPending) return
+    if (float === null || tooHigh || open.isPending) return
     setError(null)
     setBusy(false)
     open.mutate(float, {
@@ -68,6 +71,11 @@ export function OpenSession({ storeId }: { storeId: string }) {
             onValueChange={setFloat}
             id={fieldId}
           />
+          {tooHigh && (
+            <p role="alert" className="text-destructive">
+              {t('cash.amountTooHigh', { max: formatCents(MAX_CASH_CENTS) })}
+            </p>
+          )}
         </div>
         {error && (
           <div role="alert" className="grid gap-1 text-destructive text-sm">
@@ -109,7 +117,7 @@ export function OpenSession({ storeId }: { storeId: string }) {
         )}
         <button
           type="submit"
-          disabled={float === null || open.isPending}
+          disabled={float === null || tooHigh || open.isPending}
           className="press h-14 rounded-full bg-primary font-bold text-primary-foreground disabled:opacity-35"
         >
           {t('cash.open')}

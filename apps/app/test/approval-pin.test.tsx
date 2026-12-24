@@ -83,4 +83,30 @@ describe('ApprovalPinCard', () => {
       }),
     )
   })
+
+  it.each([
+    [false, 'PIN atual incorreto.'],
+    [true, 'Senha incorreta.'],
+  ])('names the wrong proof (password: %s)', async (usePassword, text) => {
+    mocks.isSet = true
+    mocks.mutateAsync.mockRejectedValue({
+      response: {
+        status: 403,
+        data: { code: 'approval_pin_confirmation_invalid' },
+      },
+    })
+    await render(<ApprovalPinCard />)
+    if (usePassword) {
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Usar a senha da conta' }),
+      )
+    }
+    await userEvent.type(
+      screen.getByLabelText(usePassword ? 'Senha da conta' : 'PIN atual'),
+      '9999',
+    )
+    await userEvent.type(screen.getByLabelText('Novo PIN'), '2222')
+    await userEvent.click(screen.getByRole('button', { name: 'Trocar PIN' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(text)
+  })
 })

@@ -15,7 +15,7 @@ import { Label } from '@repo/ui/components/label'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { errorMessage } from '@/lib/api-error'
+import { apiProblem, errorMessage } from '@/lib/api-error'
 import { useStoreRole } from '@/lib/use-store-role'
 
 /** Owner/manager sets the PIN that approves risky actions at the register. */
@@ -51,7 +51,11 @@ export function ApprovalPinCard() {
       setProof('')
       toast.success(t('approvalPin.saved'))
     } catch (failure) {
-      setError(errorMessage(failure, t('approvalPin.failed')))
+      setError(
+        apiProblem(failure).code === 'approval_pin_confirmation_invalid'
+          ? t(byPassword ? 'approvalPin.wrongPassword' : 'approvalPin.wrongPin')
+          : errorMessage(failure, t('approvalPin.failed')),
+      )
     }
     await status.refetch()
   }

@@ -91,10 +91,6 @@ Still open after the M2 QA fixes and the offline start:
 - Cash flow: the running balance uses the entry amount for what is paid in the
   range on or around its due date, while the next opening balance uses the
   amount actually paid (interest, discount).
-- Cashier: a withdrawal above the drawer shows the generic "could not finish"
-  message instead of the reason; an amount above the API limit (R$ 1 million)
-  does the same; a wrong current PIN on the account page says "wrong
-  password".
 - Blind count: after 3 refusals withdrawals need a manager, but a patient
   operator can still narrow the drawer down with many accepted withdrawals
   and supplies between the refusals. Every one is in the audit; alert the

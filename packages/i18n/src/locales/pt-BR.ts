@@ -377,6 +377,8 @@ export const ptBR = {
     description: 'Gerencie seus dados e sua conta.',
     back: 'Voltar',
     approvalPin: {
+      wrongPin: 'PIN atual incorreto.',
+      wrongPassword: 'Senha incorreta.',
       currentPin: 'PIN atual',
       password: 'Senha da conta',
       usePassword: 'Usar a senha da conta',
@@ -756,6 +758,8 @@ export const ptBR = {
       confirmCounted: 'Fechar com {{amount}} contados? Não dá para desfazer.',
       confirmCountedAction: 'Confirmar fechamento',
       needsInternet: 'Sem internet. Conecte para continuar.',
+      aboveDrawer: 'O valor é maior que o dinheiro que há no caixa.',
+      amountTooHigh: 'O valor máximo é {{max}}.',
       actionFailed: 'Não foi possível concluir. Tente de novo.',
       mode: {
         SUPPLY: 'Suprimento',

@@ -13,6 +13,7 @@ import { ApprovalDialog } from '@/components/shared/approval-dialog'
 import { CentsInput } from '@/components/shared/cents-input'
 import { type PosCashSession, useCashActions } from '@/hooks/use-cash-session'
 import { parseApiError } from '@/lib/api-error'
+import { MAX_CASH_CENTS } from '@/lib/cash-limits'
 
 type Mode = 'SUPPLY' | 'WITHDRAWAL' | 'CLOSE'
 const MODES: Mode[] = ['SUPPLY', 'WITHDRAWAL', 'CLOSE']
@@ -54,8 +55,10 @@ export function CashDialog({
 
   const isClose = mode === 'CLOSE'
   const pending = move.isPending || close.isPending
+  const tooHigh = amount !== null && amount > MAX_CASH_CENTS
   const valid =
     amount !== null &&
+    !tooHigh &&
     (isClose ? amount >= 0 : amount > 0 && reason.trim().length > 0)
 
   function reset(next: Mode) {
@@ -80,7 +83,9 @@ export function CashDialog({
         ? t('cash.needsInternet')
         : code === 'cash_count_breakdown_mismatch'
           ? t('cash.countMismatch')
-          : t('cash.actionFailed'),
+          : code === 'cash_withdrawal_above_drawer'
+            ? t('cash.aboveDrawer')
+            : t('cash.actionFailed'),
     )
   }
 
@@ -104,6 +109,7 @@ export function CashDialog({
 
   function sendMovement(pin?: string) {
     if (amount === null) return
+    setError(null)
     move.mutate(
       {
         sessionId: session.id,
@@ -187,8 +193,16 @@ export function CashDialog({
                 onValueChange={value => {
                   setAmount(value)
                   setConfirming(false)
+                  setError(null)
                 }}
               />
+              {tooHigh && (
+                <p role="alert" className="text-destructive">
+                  {t('cash.amountTooHigh', {
+                    max: formatCents(MAX_CASH_CENTS),
+                  })}
+                </p>
+              )}
             </div>
             {isClose ? (
               <p className="text-muted-foreground text-sm">

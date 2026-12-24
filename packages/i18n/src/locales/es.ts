@@ -379,6 +379,8 @@ export const es = {
     description: 'Gestiona tus datos y tu cuenta.',
     back: 'Volver',
     approvalPin: {
+      wrongPin: 'PIN actual incorrecto.',
+      wrongPassword: 'Contraseña incorrecta.',
       currentPin: 'Clave actual',
       password: 'Contraseña de la cuenta',
       usePassword: 'Usar la contraseña de la cuenta',
@@ -761,6 +763,8 @@ export const es = {
       confirmCounted: '¿Cerrar con {{amount}} contados? No se puede deshacer.',
       confirmCountedAction: 'Confirmar cierre',
       needsInternet: 'Sin internet. Conéctate para continuar.',
+      aboveDrawer: 'El valor es mayor que el dinero que hay en la caja.',
+      amountTooHigh: 'El valor máximo es {{max}}.',
       actionFailed: 'No se pudo completar. Inténtalo de nuevo.',
       mode: { SUPPLY: 'Aporte', WITHDRAWAL: 'Retiro', CLOSE: 'Cerrar caja' },
       amount: 'Monto',
