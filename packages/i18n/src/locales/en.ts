@@ -42,6 +42,10 @@ export const en = {
     errors: {
       signInFailed: 'Failed to sign in',
       signUpFailed: 'Failed to create account',
+      invalidCredentials: 'Wrong e-mail or password.',
+      rateLimited: 'Too many attempts. Wait a minute and try again.',
+      userExists: 'An account with this e-mail already exists.',
+      unreachable: 'Could not reach the server. Try again.',
       resetRequestFailed: 'Could not send the code',
       resetFailed: 'Invalid or expired code',
     },
@@ -855,6 +859,24 @@ export const en = {
       description:
         'We could not check your session right now. You are still signed in.',
       retry: 'Try again',
+    },
+    error: {
+      title: 'This screen could not load',
+      body: 'The server did not answer. Check the internet and try again.',
+      retry: 'Try again',
+    },
+    notFound: {
+      title: 'Page not found',
+      body: 'That address does not exist or was moved.',
+      back: 'Back to the dashboard',
+    },
+    access: {
+      title: 'No permission',
+      ownerOnly:
+        'Only the store owner can open this screen. Ask the owner if you need access.',
+      managerOnly: 'Only the owner and managers can open this screen.',
+      notInDemo: 'This screen is not part of this version of Storedesk.',
+      back: 'Back to the dashboard',
     },
     actions: {
       cancel: 'Cancel',

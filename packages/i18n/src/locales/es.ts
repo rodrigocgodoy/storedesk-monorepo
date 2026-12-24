@@ -42,6 +42,11 @@ export const es = {
     errors: {
       signInFailed: 'Error al iniciar sesión',
       signUpFailed: 'Error al crear la cuenta',
+      invalidCredentials: 'Correo o contraseña incorrectos.',
+      rateLimited:
+        'Demasiados intentos. Espera un minuto e inténtalo de nuevo.',
+      userExists: 'Ya existe una cuenta con este correo.',
+      unreachable: 'No se pudo hablar con el servidor. Inténtalo de nuevo.',
       resetRequestFailed: 'No se pudo enviar el código',
       resetFailed: 'Código inválido o expirado',
     },
@@ -876,6 +881,24 @@ export const es = {
       title: 'El servidor está ocupado',
       description: 'No pudimos verificar tu sesión ahora. Sigues conectado.',
       retry: 'Reintentar',
+    },
+    error: {
+      title: 'No se pudo cargar esta pantalla',
+      body: 'El servidor no respondió. Revisa internet e inténtalo de nuevo.',
+      retry: 'Intentar de nuevo',
+    },
+    notFound: {
+      title: 'Página no encontrada',
+      body: 'Esa dirección no existe o fue movida.',
+      back: 'Volver al panel',
+    },
+    access: {
+      title: 'Sin permiso',
+      ownerOnly:
+        'Solo el dueño de la tienda puede abrir esta pantalla. Habla con el dueño si necesitas acceso.',
+      managerOnly: 'Solo el dueño y los gerentes pueden abrir esta pantalla.',
+      notInDemo: 'Esta pantalla no forma parte de esta versión de Storedesk.',
+      back: 'Volver al panel',
     },
     actions: {
       cancel: 'Cancelar',

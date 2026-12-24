@@ -92,8 +92,14 @@ describe('LoginForm', () => {
     )
   })
 
-  it('mostra toast e não navega quando o login falha', async () => {
-    signIn.mockResolvedValue({ error: { message: 'Credenciais inválidas' } })
+  it('mostra toast em português e não navega quando o login falha', async () => {
+    signIn.mockResolvedValue({
+      error: {
+        code: 'INVALID_EMAIL_OR_PASSWORD',
+        status: 401,
+        message: 'Invalid email or password',
+      },
+    })
     const user = userEvent.setup()
     await render(<LoginForm />)
 
@@ -102,9 +108,26 @@ describe('LoginForm', () => {
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
 
     await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith('Credenciais inválidas'),
+      expect(toastError).toHaveBeenCalledWith('E-mail ou senha incorretos.'),
     )
     expect(navigation.push).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [{ status: 429, message: 'Too many requests' }, /Muitas tentativas/],
+    [{ status: 500, message: 'Internal Server Error' }, /Falha ao entrar/],
+    [{ status: 0, message: 'Failed to fetch' }, /falar com o servidor/],
+  ])('nunca mostra a mensagem crua em inglês (%j)', async (error, expected) => {
+    signIn.mockResolvedValue({ error })
+    const user = userEvent.setup()
+    await render(<LoginForm />)
+
+    await user.type(screen.getByLabelText('Email'), 'ana@test.dev')
+    await user.type(screen.getByLabelText('Senha'), 'senha-super-secreta')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    await waitFor(() => expect(toastError).toHaveBeenCalled())
+    expect(toastError.mock.lastCall?.[0]).toMatch(expected)
   })
 
   it('a aba de cadastro envia nome, e-mail e senha', async () => {

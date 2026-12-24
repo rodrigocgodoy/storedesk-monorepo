@@ -42,6 +42,10 @@ export const ptBR = {
     errors: {
       signInFailed: 'Falha ao entrar',
       signUpFailed: 'Falha ao criar conta',
+      invalidCredentials: 'E-mail ou senha incorretos.',
+      rateLimited: 'Muitas tentativas. Espere um minuto e tente de novo.',
+      userExists: 'Já existe uma conta com esse e-mail.',
+      unreachable: 'Não foi possível falar com o servidor. Tente de novo.',
       resetRequestFailed: 'Não foi possível enviar o código',
       resetFailed: 'Código inválido ou expirado',
     },
@@ -874,6 +878,24 @@ export const ptBR = {
       description:
         'Não conseguimos verificar sua sessão agora. Você continua conectado.',
       retry: 'Tentar de novo',
+    },
+    error: {
+      title: 'Não foi possível carregar esta tela',
+      body: 'O servidor não respondeu. Confira a internet e tente de novo.',
+      retry: 'Tentar de novo',
+    },
+    notFound: {
+      title: 'Página não encontrada',
+      body: 'Esse endereço não existe ou foi movido.',
+      back: 'Voltar ao painel',
+    },
+    access: {
+      title: 'Sem permissão',
+      ownerOnly:
+        'Só o dono da loja pode abrir esta tela. Fale com o dono se precisar de acesso.',
+      managerOnly: 'Só o dono e o gerente podem abrir esta tela.',
+      notInDemo: 'Esta tela não faz parte desta versão do Storedesk.',
+      back: 'Voltar ao painel',
     },
     actions: {
       cancel: 'Cancelar',

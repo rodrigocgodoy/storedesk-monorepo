@@ -77,13 +77,29 @@ export function LoginForm() {
     defaultValues: { name: '', email: '', password: '' },
   })
 
+  /**
+   * Better Auth answers in English; show our own text for the cases people hit
+   * and a generic one for the rest, never the raw message.
+   */
+  function authErrorMessage(
+    error: { code?: string; status?: number },
+    fallback: 'signInFailed' | 'signUpFailed',
+  ) {
+    if (error.code === 'INVALID_EMAIL_OR_PASSWORD')
+      return t('errors.invalidCredentials')
+    if (error.code === 'USER_ALREADY_EXISTS') return t('errors.userExists')
+    if (error.status === 429) return t('errors.rateLimited')
+    if (!error.status) return t('errors.unreachable')
+    return t(`errors.${fallback}`)
+  }
+
   async function onSignIn(values: SignInValues) {
     const { error } = await authClient.signIn.email({
       email: values.email,
       password: values.password,
     })
     if (error) {
-      toast.error(error.message ?? t('errors.signInFailed'))
+      toast.error(authErrorMessage(error, 'signInFailed'))
       return
     }
     await goAfterAuth()
@@ -96,7 +112,7 @@ export function LoginForm() {
       password: values.password,
     })
     if (error) {
-      toast.error(error.message ?? t('errors.signUpFailed'))
+      toast.error(authErrorMessage(error, 'signUpFailed'))
       return
     }
     await goAfterAuth()
