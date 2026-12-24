@@ -14,6 +14,11 @@ function set(next: boolean) {
   for (const listener of listeners) listener()
 }
 
+/** The session check, which does not go through axios, found no API. */
+export function markUnreachable() {
+  set(false)
+}
+
 /**
  * Asks the API's liveness route now and then, so a dead server shows on the
  * chip even when nothing else is calling it; faster while it is down.

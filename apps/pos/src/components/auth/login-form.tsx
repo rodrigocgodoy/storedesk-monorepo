@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Logo } from '@/components/shared/logo'
+import { clearOperator, clearSignOutPending } from '@/lib/offline-session'
 
 type SignInValues = { email: string; password: string }
 
@@ -41,6 +42,9 @@ export function LoginForm() {
       toast.error(t('login.failed'))
       return
     }
+    // A new sign-in replaces whatever the device remembered.
+    clearSignOutPending()
+    await clearOperator()
     queryClient.removeQueries({ queryKey: ['session'] })
     router.history.push(redirect || '/')
   }

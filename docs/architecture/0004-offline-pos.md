@@ -59,3 +59,38 @@ terminal worked offline; we only record the authorization code (no TEF).
 - **Reject offline sales without stock and ask the cashier to fix.** The
   cashier cannot un-sell; the conflict belongs to the stock review.
 - **CRDT / full sync engine.** Too heavy; the POS only appends operations.
+
+## Starting with no connection
+
+The built POS also **opens** with the API away. `pnpm dev` registers no service
+worker, so development never runs from a stale cache.
+
+**What is cached, and how it is invalidated**
+
+| What | Where | Replaced or removed when |
+| ---- | ----- | ------------------------ |
+| App shell (HTML, JS, CSS, fonts, icons) | Service worker precache | A new build installs and the cashier taps "Atualizar" (or every tab is closed); old entries are deleted on activation |
+| Product photos already seen | `catalog-photos` cache, at most 150, 30 days | Least recently used first; a new photo has a new address |
+| Operator: user id and name, store id and name, role, session expiry | IndexedDB | Sign-out, sign-in, or the server answering "no session" |
+| Open cash session, catalog, categories | IndexedDB (as before) | Every successful read; closing the session empties it |
+
+The service worker never caches API answers, and no password, token or cookie is
+stored by the app.
+
+**When the device may open offline**
+
+Only when the session check gets no answer (network error, timeout, `502`,
+`503`, `504`; not `429` or `500`), the saved operator has not passed the server
+session expiry, and that store had an open cash session. Otherwise the "could
+not open the register" page is shown.
+
+**Reconnecting** happens in place, with no reload. If the server no longer knows
+the session, the cashier is asked to sign in; queued sales stay on the device.
+
+**Signing out with the API away** forgets the operator at once and records that
+the server session is still to be ended. It is ended before any session is
+trusted again.
+
+**Limits**: a session revoked or a role changed on the server is only noticed
+when the API answers. Until then the device sells under the saved operator, and
+the server applies its own checks when the queue is sent.

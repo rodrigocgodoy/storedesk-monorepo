@@ -9,21 +9,31 @@ import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import ReactDOM from 'react-dom/client'
 import './stores/modals/register-modals'
+import { NotFound } from './components/shared/not-found'
 import { RouteError } from './components/shared/route-error'
 import { watchReachability } from './lib/reachability'
+import { registerServiceWorker } from './lib/service-worker'
 import { routeTree } from './routeTree.gen'
 
 setupApiClient()
 watchReachability()
+// Built app only: `pnpm dev` never serves from a stale cache.
+if (__IS_BUILD__) registerServiceWorker()
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { refetchOnWindowFocus: false } },
+  // 'always': with the network off, requests must run and fail so the saved
+  // copies take over. The default would leave them paused forever.
+  defaultOptions: {
+    queries: { refetchOnWindowFocus: false, networkMode: 'always' },
+    mutations: { networkMode: 'always' },
+  },
 })
 
 const router = createRouter({
   routeTree,
   context: { queryClient },
   defaultErrorComponent: RouteError,
+  defaultNotFoundComponent: NotFound,
 })
 
 declare module '@tanstack/react-router' {

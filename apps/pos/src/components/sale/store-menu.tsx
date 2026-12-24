@@ -19,6 +19,12 @@ import { useRouter } from '@tanstack/react-router'
 import { ChevronsUpDown, LogOut } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useOfflineOperator } from '@/hooks/use-operator'
+import {
+  clearOperator,
+  clearSignOutPending,
+  markSignOutPending,
+} from '@/lib/offline-session'
 
 /** Active store (Better Auth organization), store switch and sign out. */
 export function StoreMenu({
@@ -35,10 +41,20 @@ export function StoreMenu({
   const { data: stores } = authClient.useListOrganizations()
   const { data: active } = authClient.useActiveOrganization()
   const { data: session } = authClient.useSession()
+  const offline = useOfflineOperator()
   const [confirming, setConfirming] = useState(false)
 
   async function signOut() {
-    await authClient.signOut()
+    // The device forgets the operator first; if the API is away, the server
+    // session is ended as soon as it answers again.
+    await clearOperator()
+    markSignOutPending()
+    try {
+      const { error } = await authClient.signOut()
+      if (!error) clearSignOutPending()
+    } catch {
+      // Stays pending.
+    }
     queryClient.clear()
     router.navigate({ to: '/login' })
   }
@@ -49,10 +65,10 @@ export function StoreMenu({
         <DropdownMenuTrigger className="flex min-h-10 items-center gap-2 rounded-md px-1.5 text-left text-xs leading-snug hover:bg-card max-[1180px]:max-w-32">
           <span className="min-w-0 flex-1">
             <strong className="block truncate font-medium text-sm">
-              {active?.name}
+              {active?.name ?? offline?.storeName}
             </strong>
             <span className="block truncate text-muted-foreground">
-              {session?.user.name}
+              {session?.user.name ?? offline?.userName}
             </span>
           </span>
           <ChevronsUpDown aria-hidden className="size-3.5 opacity-60" />

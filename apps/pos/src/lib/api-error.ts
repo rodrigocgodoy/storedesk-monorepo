@@ -22,6 +22,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const num = (value: unknown) => (typeof value === 'number' ? value : null)
 const str = (value: unknown) => (typeof value === 'string' ? value : null)
 
+/** No answer, or a gateway saying the API behind it is down. */
+export const isUnreachable = (status: number) =>
+  status === 0 || status === 502 || status === 503 || status === 504
+
 /** Reads the Problem JSON out of an axios-style error without trusting its shape. */
 export function parseApiError(error: unknown): ApiProblem {
   const response =

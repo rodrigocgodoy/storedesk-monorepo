@@ -579,6 +579,20 @@ export const ptBR = {
     },
   },
   pos: {
+    notFound: {
+      title: 'Página não encontrada',
+      body: 'Este endereço não existe no caixa.',
+      back: 'Voltar ao caixa',
+    },
+    offline: {
+      signInAgain:
+        'A sessão acabou. Entre de novo para enviar as vendas salvas neste aparelho.',
+      signIn: 'Entrar',
+    },
+    update: {
+      available: 'Há uma versão nova do caixa.',
+      apply: 'Atualizar',
+    },
     app: {
       tagline: 'Caixa',
     },

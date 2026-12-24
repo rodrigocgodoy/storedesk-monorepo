@@ -567,6 +567,20 @@ export const en = {
     },
   },
   pos: {
+    notFound: {
+      title: 'Page not found',
+      body: 'This address does not exist in the register.',
+      back: 'Back to the register',
+    },
+    offline: {
+      signInAgain:
+        'Your session ended. Sign in again to send the sales saved on this device.',
+      signIn: 'Sign in',
+    },
+    update: {
+      available: 'A new version of the register is ready.',
+      apply: 'Update',
+    },
     app: {
       tagline: 'Checkout',
     },
