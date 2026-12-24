@@ -9,6 +9,8 @@ import { defineConfig, mergeConfig } from 'vitest/config'
 const testDbUrl = process.env.TEST_DATABASE_URL
 // Redis de teste: liga os testes de fila real (`*.queue.int.test.ts`).
 const testRedisUrl = process.env.TEST_REDIS_URL
+// S3 de teste (MinIO): liga o teste de upload real de fotos.
+const testS3Endpoint = process.env.TEST_S3_ENDPOINT
 
 export default mergeConfig(
   nodeConfig,
@@ -22,7 +24,7 @@ export default mergeConfig(
       // mesmo Postgres e o `resetDb()` (TRUNCATE) de um arquivo não pode apagar
       // os dados de outro no meio do teste. Sem banco (só unitários), mantém o
       // paralelismo.
-      fileParallelism: !testDbUrl && !testRedisUrl,
+      fileParallelism: !testDbUrl && !testRedisUrl && !testS3Endpoint,
       // Env hermético: não depende do .env real. A API não conecta no banco ao
       // subir (Pool é lazy); só rotas que consultam o DB precisariam dele.
       env: {
@@ -36,9 +38,17 @@ export default mergeConfig(
         // set; pinning REDIS_URL keeps a local .env with Redis from leaking into
         // the suite (queue tests use TEST_REDIS_URL instead).
         REDIS_URL: '',
+        // Same for storage: a local .env with S3 must not switch uploads on for
+        // tests that expect the 503 path (the real-upload test sets its own).
+        S3_ENDPOINT: '',
+        S3_ACCESS_KEY: '',
+        S3_SECRET_KEY: '',
+        S3_BUCKET: '',
+        S3_PUBLIC_URL: '',
         // Repassados para os testes decidirem rodar (integração) ou pular.
         TEST_DATABASE_URL: testDbUrl || '',
         TEST_REDIS_URL: testRedisUrl || '',
+        TEST_S3_ENDPOINT: testS3Endpoint || '',
       },
     },
   }),

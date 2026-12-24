@@ -46,50 +46,56 @@ services:
         max-size: 100m
 
   # ─────────────────────────────────────────────────────────────
-  # UPGRADE opcional: MinIO (storage S3-compatível para uploads).
-  # Descomente este bloco + minio-init e veja UPGRADES.md.
+  # MinIO — S3-compatible storage for product photos (and avatars).
+  # Host ports are 39000 (API) and 39001 (console): 9000/9001 are commonly held
+  # by other projects' MinIO. Optional: without S3_* in .env the API answers
+  # 503 on upload routes and `pnpm db:seed:demo` skips the photos.
+  # Start it with `docker compose up -d minio minio-init`. See UPGRADES.md.
   # ─────────────────────────────────────────────────────────────
-  # minio:
-  #   image: minio/minio:latest
-  #   container_name: storedesk-minio
-  #   restart: ${RESTART_POLICY:-on-failure:3}
-  #   ports:
-  #     - '${MINIO_API_PORT:-9000}:9000'
-  #     - '${MINIO_CONSOLE_PORT:-9001}:9001'
-  #   environment:
-  #     MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
-  #     MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minioadmin}
-  #   volumes:
-  #     - minio:/data
-  #   command: server /data --console-address ":9001"
-  #   healthcheck:
-  #     test: ['CMD', 'mc', 'ready', 'local']
-  #     interval: 5s
-  #     timeout: 5s
-  #     retries: 5
-  #   logging:
-  #     options:
-  #       max-size: 100m
-  #
-  # minio-init:
-  #   image: minio/mc:latest
-  #   container_name: storedesk-minio-init
-  #   depends_on:
-  #     minio:
-  #       condition: service_healthy
-  #   entrypoint: >
-  #     /bin/sh -c "
-  #     mc alias set local http://minio:9000 $${MINIO_ROOT_USER:-minioadmin} $${MINIO_ROOT_PASSWORD:-minioadmin};
-  #     mc mb local/$${S3_BUCKET:-storedesk} --ignore-existing;
-  #     mc anonymous set download local/$${S3_BUCKET:-storedesk}/public;
-  #     exit 0;
-  #     "
-  #   environment:
-  #     MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
-  #     MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minioadmin}
-  #     S3_BUCKET: ${S3_BUCKET:-storedesk}
+  minio:
+    image: quay.io/minio/minio:latest
+    container_name: storedesk-minio
+    restart: ${RESTART_POLICY:-on-failure:3}
+    ports:
+      - '${MINIO_API_PORT:-39000}:9000'
+      - '${MINIO_CONSOLE_PORT:-39001}:9001'
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minioadmin}
+    volumes:
+      - minio:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:9000/minio/health/live']
+      interval: 2s
+      timeout: 5s
+      retries: 15
+    logging:
+      options:
+        max-size: 100m
+
+  # One-shot: creates the bucket and opens anonymous READ on `stores/` only
+  # (product photos, whose public URL is built by `publicUrlFor`). Avatars and
+  # anything else in the bucket stay private.
+  minio-init:
+    image: quay.io/minio/mc:latest
+    container_name: storedesk-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD} &&
+      mc mb local/$${S3_BUCKET} --ignore-existing &&
+      mc anonymous set download local/$${S3_BUCKET}/stores;
+      exit $$?;
+      "
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minioadmin}
+      S3_BUCKET: ${S3_BUCKET:-storedesk}
 
 volumes:
   postgresql:
   redis:
-  # minio:
+  minio:

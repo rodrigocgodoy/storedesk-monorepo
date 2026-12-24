@@ -37,6 +37,19 @@ pnpm dev              # api :3341 + app :5180 (admin :5181)
 pnpm lint / pnpm lint:fix / pnpm build
 ```
 
+**Portas locais (docker):** Postgres `35440`, Redis `36380`, MinIO (opcional,
+fotos de produto) API `39000` e console `39001` (`minioadmin`/`minioadmin`);
+`9000/9001` ficam de fora de propósito (outro projeto usa). Fotos do demo:
+
+```bash
+docker compose up -d minio minio-init   # cria o bucket `storedesk`
+# no .env: descomente o bloco "Upload de arquivos" (aponta para 39000)
+pnpm db:seed:demo                        # sobe as fotos de seed-assets/products/
+```
+
+Sem `S3_*` no `.env`, o seed pula as fotos (uma linha de log) e as rotas de
+upload respondem 503. Convenção dos arquivos: `packages/database/prisma/seed-assets/products/SOURCES.md`.
+
 **Antes de implementar:** leia o [`CONVENTIONS.md`](./CONVENTIONS.md) — ele define
 como o código deve ser escrito (módulos, `operationId`, formulários, modais,
 erros, nomes) e traz a lista de anti-padrões. Este arquivo é o mapa do repo; o

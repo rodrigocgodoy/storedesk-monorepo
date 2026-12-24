@@ -52,3 +52,26 @@ services:
     logging:
       options:
         max-size: 10m
+
+  # S3 efêmero para o teste de upload real de fotos (presign → POST → PUT →
+  # GET). Mesmo raciocínio: porta alta, sem volume (tmpfs). O bucket é criado
+  # pelo próprio teste. Vazio de credencial real: minioadmin é só do teste.
+  minio-test:
+    image: quay.io/minio/minio:latest
+    container_name: storedesk-minio-test
+    command: server /data
+    ports:
+      - '${TEST_S3_PORT:-59000}:9000'
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:9000/minio/health/live']
+      interval: 1s
+      timeout: 5s
+      retries: 30
+    logging:
+      options:
+        max-size: 10m

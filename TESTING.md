@@ -71,9 +71,11 @@ Cada workspace só declara o que é dele (aliases, env) via `mergeConfig`.
 
 ### Banco de teste efêmero
 
-`docker-compose.test.yml` sobe um Postgres (**55440**) e um Redis (**56380**)
+`docker-compose.test.yml` sobe um Postgres (**55440**), um Redis (**56380**) e um
+MinIO (**59000**, só para `catalog-images-s3.int.test.ts`: presign → POST →
+`PUT image` → `GET imageUrl` de verdade; roda só com `TEST_S3_ENDPOINT`)
 isolados dos de desenvolvimento em três eixos: container próprio, porta própria
-(sobrescrevíveis com `TEST_DB_PORT` / `TEST_REDIS_PORT`) e **sem persistência** —
+(sobrescrevíveis com `TEST_DB_PORT` / `TEST_REDIS_PORT` / `TEST_S3_PORT`) e **sem persistência** —
 o Postgres usa `tmpfs` e o Redis roda com `--save ''`. Nenhum teste alcança a
 infra de dev por acidente.
 
@@ -101,8 +103,8 @@ flakiness que só aparece na segunda execução.
 > **Pegadinha do Turbo:** ele roda as tasks com um env **filtrado**. Variável
 > não declarada em `turbo.json` não chega no Vitest — e a integração se auto-pula
 > em silêncio, deixando a suíte verde sem ter tocado no banco. Por isso as tasks
-> `test`/`test:coverage`/`test:watch` declaram `TEST_DATABASE_URL` e
-> `TEST_REDIS_URL`. Se você criar uma task de teste nova, declare também.
+> `test`/`test:coverage`/`test:watch` declaram `TEST_DATABASE_URL`,
+> `TEST_REDIS_URL` e `TEST_S3_ENDPOINT`. Se você criar uma task de teste nova, declare também.
 
 ### E2E
 

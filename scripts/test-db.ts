@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import process from 'node:process'
 
 /**
- * Sobe um Postgres e um Redis **efêmeros**, aplica as migrations, roda o
+ * Sobe um Postgres, um Redis e um MinIO **efêmeros**, aplica as migrations, roda o
  * comando recebido com `TEST_DATABASE_URL`/`TEST_REDIS_URL` apontando pra eles
  * e derruba tudo no fim — mesmo se o comando falhar ou você der Ctrl+C.
  *
@@ -17,11 +17,13 @@ import process from 'node:process'
  */
 
 const COMPOSE_FILE = 'docker-compose.test.yml'
-const SERVICES = ['postgres-test', 'redis-test']
+const SERVICES = ['postgres-test', 'redis-test', 'minio-test']
 const PORT = process.env.TEST_DB_PORT ?? '55440'
 const REDIS_PORT = process.env.TEST_REDIS_PORT ?? '56380'
 const DATABASE_URL = `postgresql://postgres:postgres@localhost:${PORT}/storedesk_test?schema=public`
 const REDIS_URL = `redis://localhost:${REDIS_PORT}`
+const S3_PORT = process.env.TEST_S3_PORT ?? '59000'
+const S3_ENDPOINT = `http://localhost:${S3_PORT}`
 
 /** Roda um comando herdando stdio; devolve o exit code. */
 function run(
@@ -46,7 +48,7 @@ const compose = (...args: string[]) =>
 
 function up(): void {
   console.info(
-    `[test-db] subindo Postgres (localhost:${PORT}) e Redis (localhost:${REDIS_PORT})…`,
+    `[test-db] subindo Postgres (localhost:${PORT}), Redis (localhost:${REDIS_PORT}) e MinIO (localhost:${S3_PORT})…`,
   )
   // `--wait` só retorna quando os healthchecks passam: sem isso, o migrate
   // deploy corre antes do Postgres aceitar conexão.
@@ -102,6 +104,7 @@ try {
     TEST_DATABASE_URL: DATABASE_URL,
     DATABASE_URL,
     TEST_REDIS_URL: REDIS_URL,
+    TEST_S3_ENDPOINT: S3_ENDPOINT,
   })
 } catch (error) {
   console.error(error instanceof Error ? error.message : error)
