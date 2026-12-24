@@ -73,8 +73,6 @@ jobs:
           git push -u origin "$BRANCH"
           gh pr create --base dev --head "$BRANCH" \
             --title "chore: sincronizar main → dev (conflito)" \
-            --body "O merge automático de \`main\` para \`dev\` deu conflito. Resolva aqui.
-
-Enquanto isso não for mergeado, a \`dev\` está **atrás da produção** — e a próxima release pode reverter o que está em \`main\`." \
+            --body "The automatic merge of \`main\` into \`dev\` conflicted. Resolve it here. Until this is merged, \`dev\` is behind production and the next release can revert what is on \`main\`." \
             || echo "PR já existe"
           echo "Conflito: PR aberta em \`$BRANCH\`." >> "$GITHUB_STEP_SUMMARY"
