@@ -60,9 +60,22 @@ Still open after the M2 QA fixes and the offline start:
   notice; a sale refused by the server still says it will be sent; a
   provisional receipt already open becomes final only when reopened.
 - QA round 3 of the cashier (24/12): 2 High, 9 Medium, 11 Low, listed in the
-  shared dossier (`qa-m3/REPORT.md`). Fixes run on `fix/sales-review` (server)
-  and `fix/pos-qa-3` (cashier). The demo activity seed and the finance API
-  landed after that round and were not part of it.
+  shared dossier (`qa-m3/REPORT.md`). Both fix branches are merged:
+  `fix/sales-review` (server) and `fix/pos-qa-3` (cashier). The demo activity
+  seed and the finance API landed after that round and were not part of it.
+  Still open from that round: the review list has no screen yet (M2), a
+  session left open blocks the register with no picker (M3), and the lows L3,
+  L5, L7 and L9.
+- POS: a cashier who finds the register busy cannot see who opened it, because
+  `GET /cash-sessions` is owner and manager only. The screen tells them to ask
+  the manager.
+- POS: when the server answers `502`, `503` or `504` the sale is queued, but
+  the done screen still says there is no connection and that the sale leaves
+  when the internet is back.
+- POS: a sale that stalled, was reloaded, had its cart changed and was then
+  paid offline lands in the queue as a problem (`sale_already_recorded`),
+  because the first attempt may already be recorded with the old items. The
+  comparison covers items only, not payments.
 - Offline POS: a `429` or a `500` on the session read does not open the
   cashier from the saved copies (by design). Revisit if a real outage answers
   `500`.
