@@ -71,9 +71,11 @@ export function Summary({
 
   return (
     <Panel className="grid grid-cols-[1.4fr_1fr_1fr_1fr] divide-x divide-border max-[1180px]:grid-cols-2 max-[430px]:grid-cols-1 max-[1180px]:divide-x-0 max-[430px]:divide-y">
-      <div className="min-w-0 p-5">
+      {/* The total scales with its own column, so a long amount never runs
+          into the next figure. */}
+      <div className="@container min-w-0 p-5">
         <p className="text-muted-foreground text-xs">{t('home.revenue')}</p>
-        <p className="font-[680] text-2xl text-primary tabular-nums tracking-[-0.04em] sm:text-3xl">
+        <p className="font-[680] text-[clamp(2rem,14cqw,3.5rem)] text-primary tabular-nums leading-[1.15] tracking-[-0.04em]">
           <Money cents={data.revenueCents} />
         </p>
         <p className="text-muted-foreground text-xs">
