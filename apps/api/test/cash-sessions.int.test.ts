@@ -50,6 +50,48 @@ describeDb('cash sessions (integração)', () => {
     ])
   })
 
+  it('a busy register tells any operator who holds it, and nothing else', async () => {
+    await prisma.users.update({
+      where: { id: a.manager.userId },
+      data: { name: 'Gerente Ana' },
+    })
+    const held = (await open(a.manager)).json() as Json
+    const busy = await open(a.cashier)
+    expect(busy.statusCode).toBe(409)
+    expect((busy.json() as Json).holder).toEqual({
+      name: 'Gerente Ana',
+      openedAt: held.openedAt,
+      registerCode: 'C1',
+    })
+    expect(busy.json()).not.toHaveProperty('cashSessionId')
+    expect(busy.body).not.toMatch(/Cents/)
+    // Another store's register is its own: nothing leaks across.
+    expect((await open(b.cashier)).statusCode).toBe(201)
+  })
+
+  it('owner or manager closes a forgotten session of another operator, audited', async () => {
+    const forgotten = (await open(a.cashier)).json() as Json
+    const res = await as(app, a.manager).post(
+      `/cash-sessions/${forgotten.id}/close`,
+      { countedCents: 10_000, notes: 'Esquecido aberto' },
+    )
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({
+      status: 'CLOSED',
+      openedBy: { id: a.cashier.userId },
+      closedBy: { id: a.manager.userId },
+    })
+    const log = await prisma.auditLogs.findFirstOrThrow({
+      where: { action: 'cash_session.close' },
+    })
+    expect(log).toMatchObject({
+      actorId: a.manager.userId,
+      targetId: forgotten.id,
+      metadata: expect.objectContaining({ openedById: a.cashier.userId }),
+    })
+    expect((await open(a.manager)).statusCode).toBe(201)
+  })
+
   it('one open session per operator and per register; parallel opens give one winner', async () => {
     expect((await open(a.cashier)).statusCode).toBe(201)
     const again = await open(a.cashier)

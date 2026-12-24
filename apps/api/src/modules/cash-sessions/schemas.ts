@@ -9,6 +9,14 @@ const cents = z.number().int().min(0).max(100_000_000)
 export const cashErrorSchema = problemSchema.extend({
   code: z.string().optional(),
   cashSessionId: uuid.optional(),
+  /** Only on `cash_register_busy`: who opened the register, and when. */
+  holder: z
+    .object({
+      name: z.string(),
+      openedAt: z.string(),
+      registerCode: z.string(),
+    })
+    .optional(),
 })
 
 // ── Registers ───────────────────────────────────────────────────────────────

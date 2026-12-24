@@ -100,10 +100,10 @@ Only module allowed to insert `stock_movements` (ADR 0001); others call its serv
 | `listRegisters` | GET `/registers` | O M C |
 | `createRegister` | POST `/registers` | O |
 | `updateRegister` | PATCH `/registers/:registerId` | O |
-| `openCashSession` | POST `/cash-sessions` | O M C |
+| `openCashSession` | POST `/cash-sessions` (409 `cash_register_busy` carries `holder` name and time) | O M C |
 | `getCurrentCashSession` | GET `/cash-sessions/current` (operator's own session) | O M C (C: no expected amount) |
 | `addCashMovement` | POST `/cash-sessions/:sessionId/movements` (sangria/suprimento, idempotent) | O M C |
-| `closeCashSession` | POST `/cash-sessions/:sessionId/close` (blind count) | O M C (response hides the difference from C) |
+| `closeCashSession` | POST `/cash-sessions/:sessionId/close` (blind count) | O M C (C: own only; response hides the difference from C) |
 | `listCashSessions` | GET `/cash-sessions` | O M |
 | `getCashSession` | GET `/cash-sessions/:sessionId` | O M |
 | `saveCashSessionSummary` | PUT `/cash-sessions/:sessionId/summary` | O M |
