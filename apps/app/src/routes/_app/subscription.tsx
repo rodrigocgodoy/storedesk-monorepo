@@ -29,8 +29,13 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { PlanUsageCard } from '@/components/plan-usage-card'
 
+import { InheritedPage } from '@/components/role-gate'
 export const Route = createFileRoute('/_app/subscription')({
-  component: Subscription,
+  component: () => (
+    <InheritedPage>
+      <Subscription />
+    </InheritedPage>
+  ),
 })
 
 type IntervalKey = 'WEEKLY' | 'MONTHLY' | 'SEMIANNUALLY' | 'ANNUALLY'

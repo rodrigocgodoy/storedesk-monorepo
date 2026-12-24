@@ -15,8 +15,13 @@ import { useTranslation } from 'react-i18next'
  * carrega quando o guard libera (gating off, ou plano ativo). O dado vem de
  * `GET /premium`, que também é guardado no servidor por `requireActivePlan`.
  */
+import { InheritedPage } from '@/components/role-gate'
 export const Route = createFileRoute('/_app/_paid/premium')({
-  component: Premium,
+  component: () => (
+    <InheritedPage>
+      <Premium />
+    </InheritedPage>
+  ),
 })
 
 function Premium() {

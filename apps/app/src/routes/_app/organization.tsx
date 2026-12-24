@@ -28,10 +28,14 @@ import { createFileRoute } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { RoleGate } from '@/components/role-gate'
 import { TeamsSection } from '@/components/teams-section'
-
 export const Route = createFileRoute('/_app/organization')({
-  component: OrganizationPage,
+  component: () => (
+    <RoleGate allow="owner">
+      <OrganizationPage />
+    </RoleGate>
+  ),
 })
 
 const ROLES = ['cashier', 'manager', 'owner'] as const

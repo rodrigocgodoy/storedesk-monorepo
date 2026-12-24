@@ -401,10 +401,12 @@ describe('suppliers', () => {
     expect(api.update).not.toHaveBeenCalled()
   })
 
-  it('keeps cashiers out of the suppliers page', async () => {
+  it('keeps cashiers out of the suppliers page and says why', async () => {
     role('cashier')
     const Page = await suppliersPage()
     await render(<Page />)
-    expect(screen.getByText('redirected to /products')).toBeInTheDocument()
+    expect(screen.queryByText(/redirected to/)).not.toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Sem permissão')
+    expect(screen.getByRole('alert')).toHaveTextContent('Só o dono e o gerente')
   })
 })
