@@ -10,17 +10,21 @@ import { useBarcode } from '@/hooks/use-barcode'
 import { useCart } from '@/hooks/use-cart'
 import type { PosCashSession } from '@/hooks/use-cash-session'
 import { useCatalog } from '@/hooks/use-catalog'
-import { type CartLine, toCartLine } from '@/lib/cart'
+import {
+  type CartLine,
+  lineTotalCents,
+  toCartLine,
+  totalCents,
+} from '@/lib/cart'
 import { inCategory, matchesSearch, type PosProduct } from '@/lib/catalog'
+import { resolveEntry } from '@/lib/search'
 import { openVariantPicker } from '@/stores/modals/open-modals'
 import { CartPanel } from './cart-panel'
 import { CategoryList } from './category-rail'
+import { DiscountDialog } from './discount-dialog'
 import { HeldSales } from './held-sales'
 import { ProductCard } from './product-card'
 import { StoreMenu } from './store-menu'
-
-/** Digits only and long enough to be a barcode rather than a name. */
-const BARCODE = /^\d{6,}$/
 
 export function SaleScreen({
   storeId,
@@ -32,7 +36,8 @@ export function SaleScreen({
   const { t } = useTranslation('pos')
   const { products, categories, isPending, isError, refetch } =
     useCatalog(storeId)
-  const { lines, held, dispatch } = useCart()
+  const { lines, orderDiscountCents, held, dispatch } = useCart()
+  const [discount, setDiscount] = useState<'order' | string | null>(null)
   const [category, setCategory] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [paying, setPaying] = useState(false)
@@ -68,20 +73,39 @@ export function SaleScreen({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [paying])
 
-  function select(product: PosProduct, card: HTMLElement) {
+  // F2 jumps to the search field, F6 opens the sale discount.
+  useEffect(() => {
+    if (paying) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'F2') {
+        event.preventDefault()
+        search.current?.focus()
+        search.current?.select()
+      } else if (event.key === 'F6' && lines.length > 0) {
+        event.preventDefault()
+        setDiscount('order')
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [paying, lines.length])
+
+  function select(product: PosProduct, card: HTMLElement | null) {
     const [only, ...others] = product.variants
     // Nothing to choose: add straight away.
     if (only && others.length === 0 && product.unit === 'UNIT') {
       add(toCartLine(product, only))
       return
     }
-    const box = card.getBoundingClientRect()
+    const box = card?.getBoundingClientRect()
     openVariantPicker({
       product,
-      from: {
-        x: Math.round(box.x + box.width / 2 - window.innerWidth / 2),
-        y: Math.round(box.y + box.height / 2 - window.innerHeight / 2),
-      },
+      from: box
+        ? {
+            x: Math.round(box.x + box.width / 2 - window.innerWidth / 2),
+            y: Math.round(box.y + box.height / 2 - window.innerHeight / 2),
+          }
+        : { x: 0, y: 0 },
       onAdd: (variant, quantityMilli) =>
         add(toCartLine(product, variant, quantityMilli)),
     })
@@ -96,6 +120,7 @@ export function SaleScreen({
       inCategory(product, category, categories) &&
       matchesSearch(product, query),
   )
+  const discountLine = lines.find(line => line.variantId === discount)
   const inCart = (product: PosProduct) =>
     lines
       .filter(line =>
@@ -141,11 +166,14 @@ export function SaleScreen({
           <form
             onSubmit={event => {
               event.preventDefault()
-              const code = query.trim()
-              if (!BARCODE.test(code)) return
+              const entry = resolveEntry(products, query, visible)
+              if (entry.kind === 'none') return
               // Cleared before the lookup so the next scan is never held back.
               setQuery('')
-              scan(code)
+              if (entry.kind === 'barcode') scan(entry.code)
+              else if (entry.kind === 'variant')
+                add(toCartLine(entry.product, entry.variant))
+              else select(entry.product, null)
             }}
             className="flex h-11.5 shrink-0 items-center gap-2.5 rounded-md border bg-card px-4 text-muted-foreground focus-within:border-primary"
           >
@@ -156,6 +184,7 @@ export function SaleScreen({
               autoFocus
               value={query}
               onChange={event => setQuery(event.target.value)}
+              onKeyDown={event => event.key === 'Escape' && setQuery('')}
               aria-label={t('search.placeholder')}
               placeholder={t('search.placeholder')}
               autoComplete="off"
@@ -206,12 +235,39 @@ export function SaleScreen({
 
       <CartPanel
         lines={lines}
+        orderDiscountCents={orderDiscountCents}
+        onLineDiscount={setDiscount}
+        onOrderDiscount={() => setDiscount('order')}
         onStep={(variantId, direction) =>
           dispatch({ type: 'step', variantId, direction })
         }
         onRemove={variantId => dispatch({ type: 'remove', variantId })}
         onHold={() => dispatch({ type: 'hold' })}
         onCharge={() => setPaying(true)}
+      />
+      <DiscountDialog
+        key={discount ?? 'closed'}
+        open={discount !== null && (discount === 'order' || !!discountLine)}
+        onOpenChange={open => !open && setDiscount(null)}
+        title={t(discount === 'order' ? 'discount.sale' : 'discount.line')}
+        baseCents={
+          discount === 'order'
+            ? totalCents(lines)
+            : discountLine
+              ? lineTotalCents({ ...discountLine, discountCents: 0 })
+              : 0
+        }
+        currentCents={
+          discount === 'order'
+            ? orderDiscountCents
+            : (discountLine?.discountCents ?? 0)
+        }
+        onApply={cents =>
+          discount === 'order'
+            ? dispatch({ type: 'orderDiscount', cents })
+            : discount &&
+              dispatch({ type: 'lineDiscount', variantId: discount, cents })
+        }
       />
     </div>
   )
