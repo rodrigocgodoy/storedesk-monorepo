@@ -25,6 +25,14 @@ class FailureWindow {
     return Math.max(1, Math.ceil((WINDOW_MS - (now - (list[0] ?? now))) / 1000))
   }
 
+  has(key: string, now: number): boolean {
+    return this.recent(key, now).length > 0
+  }
+
+  forget(key: string): void {
+    this.hits.delete(key)
+  }
+
   add(key: string, now: number): void {
     this.recent(key, now).push(now)
     if (this.hits.size > 5000) {
@@ -78,7 +86,10 @@ export class ApprovalService {
   /**
    * Finds the owner or manager of this store whose PIN is `pin`. Wrong PINs are
    * counted per requester and per store; over the limit the answer is 429 and
-   * the PIN is not even checked. The PIN is never logged or returned.
+   * the PIN is not even checked. The store limit only holds back requesters who
+   * have a wrong attempt of their own, and a right PIN clears the requester's
+   * count. When several approvers share the PIN, an owner wins, then the oldest
+   * PIN. The PIN is never logged or returned.
    */
   async verify(
     organizationId: string,
@@ -90,7 +101,9 @@ export class ApprovalService {
     const storeKey = `s:${organizationId}`
     const wait = Math.max(
       this.failures.blockedFor(userKey, LIMIT_PER_USER, now),
-      this.failures.blockedFor(storeKey, LIMIT_PER_STORE, now),
+      this.failures.has(userKey, now)
+        ? this.failures.blockedFor(storeKey, LIMIT_PER_STORE, now)
+        : 0,
     )
     if (wait > 0) {
       throw new DomainError(429, 'approval:tooManyAttempts', {
@@ -102,6 +115,7 @@ export class ApprovalService {
     const pins = await prisma.approvalPins.findMany({
       where: { organizationId },
       select: { userId: true, pinHash: true },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     })
     const members = await prisma.member.findMany({
       where: { organizationId, userId: { in: pins.map(p => p.userId) } },
@@ -112,9 +126,18 @@ export class ApprovalService {
         .filter(m => parseStoreRole(m.role) !== 'cashier')
         .map(m => m.userId),
     )
-    for (const candidate of pins) {
+    const owners = new Set(
+      members
+        .filter(m => parseStoreRole(m.role) === 'owner')
+        .map(m => m.userId),
+    )
+    const ordered = [...pins].sort(
+      (a, b) => Number(owners.has(b.userId)) - Number(owners.has(a.userId)),
+    )
+    for (const candidate of ordered) {
       if (!approvers.has(candidate.userId)) continue
       if (await verifyPin(pin, candidate.pinHash)) {
+        this.failures.forget(userKey)
         return { approverId: candidate.userId }
       }
     }

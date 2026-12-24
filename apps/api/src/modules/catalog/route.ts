@@ -1,3 +1,5 @@
+import { AUDIT_ACTIONS } from '@/modules/audit/actions.js'
+import { requestMeta } from '@/modules/audit/request.js'
 import { isStorageEnabled } from '@/modules/storage/client.js'
 import { DomainError } from '@/utils/domain-error.js'
 import { tp } from '@/utils/fastify.js'
@@ -267,6 +269,19 @@ export const catalogRoute = tp(async scope => {
         ctx.userId,
         request.body,
       )
+      await scope.services.audit.record({
+        action: AUDIT_ACTIONS.quickProductCreate,
+        actorId: ctx.userId,
+        organizationId: ctx.organizationId,
+        targetType: 'product',
+        targetId: product.id,
+        metadata: {
+          name: product.name,
+          priceCents: request.body.priceCents,
+          barcode: request.body.barcode,
+        },
+        ...requestMeta(request),
+      })
       return reply.status(201).send(toProduct(product, true))
     },
   )

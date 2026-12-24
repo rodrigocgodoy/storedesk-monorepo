@@ -236,16 +236,41 @@ export class CashSessionService {
     }
     try {
       const movement = await prisma.$transaction(async tx => {
+        // A withdrawal takes the session alone, so two of them cannot both
+        // spend the same money.
         const session = await lockSession(
           tx,
           ctx.organizationId,
           sessionId,
-          'share',
+          input.type === 'WITHDRAWAL' ? 'update' : 'share',
         )
         if (session.status !== 'OPEN') {
           throw new DomainError(422, 'cashSession:closed', {
             code: 'cash_session_closed',
           })
+        }
+        if (input.type === 'WITHDRAWAL') {
+          // A parallel copy of this request may have committed while we waited.
+          const done = input.clientRequestId
+            ? await tx.cashMovements.findUnique({
+                where: {
+                  organizationId_clientRequestId: {
+                    organizationId: ctx.organizationId,
+                    clientRequestId: input.clientRequestId,
+                  },
+                },
+              })
+            : null
+          const drawer = await tx.cashMovements.aggregate({
+            where: { cashSessionId: sessionId },
+            _sum: { amountCents: true },
+          })
+          // No amount in the error: the cashier must not learn the expected.
+          if (!done && input.amountCents > (drawer._sum.amountCents ?? 0)) {
+            throw new DomainError(422, 'cashSession:withdrawalAboveDrawer', {
+              code: 'cash_withdrawal_above_drawer',
+            })
+          }
         }
         return tx.cashMovements.create({
           data: {

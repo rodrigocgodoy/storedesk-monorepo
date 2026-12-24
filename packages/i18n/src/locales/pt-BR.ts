@@ -505,6 +505,7 @@ export const ptBR = {
       'Este identificador de requisição já foi usado em outra operação.',
     breakdownMismatch:
       'A contagem por nota e moeda não bate com o valor contado.',
+    withdrawalAboveDrawer: 'O valor é maior que o dinheiro que há no caixa.',
   },
   sale: {
     notFound: 'Venda não encontrada.',
@@ -523,6 +524,9 @@ export const ptBR = {
     alreadyCancelled: 'Esta venda já foi cancelada.',
     hasReturns: 'Uma venda com devolução não pode ser cancelada.',
     noSessionForRefund: 'Abra um caixa para devolver o dinheiro.',
+    alreadyReviewed: 'Esta venda já foi conferida.',
+    nothingToReview: 'Esta venda não tem nada para conferir.',
+    reviewForbidden: 'Só o dono ou o gerente conferem vendas.',
   },
   finance: {
     entryNotFound: 'Lançamento não encontrado',

@@ -92,8 +92,22 @@ export const listSalesQuerySchema = paginationQuerySchema.extend({
   status: z.enum(['COMPLETED', 'CANCELLED']).optional(),
   /** Only offline sales that took stock below zero (the manager review list). */
   hasStockConflict: z.enum(['true', 'false']).optional(),
+  /** Flagged and not reviewed yet (`true`) or the rest. Owner and manager. */
+  needsReview: z.enum(['true', 'false']).optional(),
   /** Part of the sale code. */
   q: z.string().trim().min(1).max(40).optional(),
+})
+
+export const reviewReasonSchema = z.enum([
+  'DISCOUNT_ABOVE_LIMIT',
+  'PRICE_MISMATCH',
+  'ITEM_UNAVAILABLE',
+  'OUTSIDE_SESSION_WINDOW',
+  'STOCK_CONFLICT',
+])
+
+export const reviewSaleBodySchema = z.object({
+  note: z.string().trim().min(1).max(500).optional(),
 })
 
 const saleItemSchema = z.object({
@@ -138,6 +152,13 @@ export const saleSummarySchema = z.object({
   totalCents: z.number().int(),
   changeCents: z.number().int(),
   hasStockConflict: z.boolean(),
+  /** Review fields: owner and manager only, absent for a cashier. */
+  needsReview: z.boolean().optional(),
+  reviewReasons: z.array(reviewReasonSchema).optional(),
+  reviewedAt: z.string().nullable().optional(),
+  reviewedById: uuid.nullable().optional(),
+  reviewedByName: z.string().nullable().optional(),
+  reviewNote: z.string().nullable().optional(),
   itemsCount: z.number().int(),
 })
 
@@ -147,6 +168,8 @@ export const saleSchema = saleSummarySchema.extend({
   stockOverrideById: uuid.nullable(),
   cancelledAt: z.string().nullable(),
   cancelledById: uuid.nullable(),
+  /** Owner or manager who approved the cancellation (themselves or by PIN). */
+  cancelApprovedById: uuid.nullable(),
   cancelReason: z.string().nullable(),
   items: z.array(saleItemSchema),
   payments: z.array(salePaymentSchema),

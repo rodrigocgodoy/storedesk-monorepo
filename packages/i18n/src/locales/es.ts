@@ -508,6 +508,8 @@ export const es = {
       'Este identificador de solicitud ya se usó en otra operación.',
     breakdownMismatch:
       'El conteo por billete y moneda no coincide con el monto contado.',
+    withdrawalAboveDrawer:
+      'El importe es mayor que el efectivo que hay en la caja.',
   },
   sale: {
     notFound: 'Venta no encontrada.',
@@ -527,6 +529,9 @@ export const es = {
     alreadyCancelled: 'Esta venta ya fue cancelada.',
     hasReturns: 'Una venta con devoluciones no se puede cancelar.',
     noSessionForRefund: 'Abre una caja para devolver el efectivo.',
+    alreadyReviewed: 'Esta venta ya fue revisada.',
+    nothingToReview: 'Esta venta no tiene nada que revisar.',
+    reviewForbidden: 'Solo el dueño o el gerente pueden revisar ventas.',
   },
   finance: {
     entryNotFound: 'Registro financiero no encontrado',

@@ -24,6 +24,11 @@ cash sessions. This one records the defaults chosen while building the API.
 - Stock: ONLINE out of stock is 409 `stock_insufficient` (conditional UPDATE,
   ADR 0002). OFFLINE_SYNC is never refused: the balance may go negative and
   the sale is flagged `hasStockConflict` (list with `GET /sales?hasStockConflict=true`).
+  Everything else an offline sale skips is marked for review (ADR 0013).
+- A withdrawal larger than the expected cash in the drawer is 422
+  `cash_withdrawal_above_drawer`, without the expected amount (blind close). It
+  takes the session row `FOR UPDATE`, so two cannot spend the same money.
+  Refusals are audited, because retrying amounts would reveal the ceiling.
 - Payments must add up to the total to the cent. Change exists only for CASH
   (`tenderedCents` - amount). Pix and card are simulated: recorded as approved.
   Card fee is a snapshot of the store rule at the time of sale.
@@ -39,10 +44,14 @@ cash sessions. This one records the defaults chosen while building the API.
   redaction of `pin` and `pinHash`).
 - Rate limit counts only failures: 5 per requester and 20 per store in 15
   minutes, then 429 `approval_rate_limited` (with `retryAfterSeconds`) even
-  for the right PIN. Counters are in memory per process (same trade-off as the
+  for the right PIN. The store limit holds back only requesters with a wrong
+  attempt of their own, so one clerk cannot lock the owner out. A right PIN
+  clears the requester's count (not the store's). Counters are in memory per process (same trade-off as the
   global rate limit without Redis).
-- Offline discounts are never blocked; `discountApprovedById` stays empty unless
-  an owner/manager recorded it, so review can find them.
+- When several approvers have the same PIN, an owner is picked before a manager,
+  and among equals the oldest PIN wins.
+- Offline discounts are never blocked; without an approval they are marked for
+  review (ADR 0013).
 
 **Cancel**
 - Never deletes. The status flips once (`COMPLETED` to `CANCELLED`, a concurrent
@@ -51,6 +60,7 @@ cash sessions. This one records the defaults chosen while building the API.
   open, else in the canceller's open session, else 409
   `sale_no_session_for_refund`. Pix and card are returned by hand: the response
   lists them as `handledBy: MANUAL` (no gateway in this phase).
+- The approver is stored and returned as `cancelApprovedById`.
 - A sale with returns cannot be cancelled (409 `sale_has_returns`).
 
 **Cost fields**: `unitCostCents` and `feeCents` are sent only to roles with

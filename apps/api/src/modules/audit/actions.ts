@@ -4,6 +4,17 @@
 export const AUDIT_ACTIONS = {
   subscriptionSubscribe: 'subscription.subscribe',
   subscriptionCancel: 'subscription.cancel',
+  saleCancel: 'sale.cancel',
+  saleReview: 'sale.review',
+  cashSessionOpen: 'cash_session.open',
+  cashSessionClose: 'cash_session.close',
+  cashSupply: 'cash_movement.supply',
+  cashWithdrawal: 'cash_movement.withdrawal',
+  cashWithdrawalRefused: 'cash_movement.withdrawal_refused',
+  approvalPinSet: 'approval_pin.set',
+  registerCreate: 'register.create',
+  registerUpdate: 'register.update',
+  quickProductCreate: 'product.quick_create',
 } as const
 
 /**

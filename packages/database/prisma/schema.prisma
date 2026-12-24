@@ -456,6 +456,19 @@ enum SaleStatus {
   CANCELLED
 }
 
+enum SaleReviewReason {
+  /// discount above the store limit with no approval
+  DISCOUNT_ABOVE_LIMIT
+  /// unit price different from the catalog when the sale reached the server
+  PRICE_MISMATCH
+  /// archived or inactive item
+  ITEM_UNAVAILABLE
+  /// sale time before the cash session opened, or in the future
+  OUTSIDE_SESSION_WINDOW
+  /// offline sale that took stock below zero
+  STOCK_CONFLICT
+}
+
 enum SaleOrigin {
   /// sent while the POS was online; stock is checked strictly
   ONLINE
@@ -1003,6 +1016,11 @@ model Sales {
   stockOverrideById    String?         @db.Uuid
   /// owner or manager whose PIN approved a discount above the limit (ADR 0010)
   discountApprovedById String?         @db.Uuid
+  /// why an owner or manager has to look at this sale (ADR 0013); empty = clean
+  reviewReasons        SaleReviewReason[] @default([])
+  reviewedAt           DateTime?
+  reviewedById         String?         @db.Uuid
+  reviewNote           String?
   /// random token for the public receipt link (/r/<token>)
   receiptToken         String          @unique
   /// device time of the sale (offline sales keep the real time)

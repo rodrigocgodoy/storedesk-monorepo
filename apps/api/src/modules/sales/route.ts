@@ -1,3 +1,6 @@
+import { AUDIT_ACTIONS } from '@/modules/audit/actions.js'
+import { requestMeta } from '@/modules/audit/request.js'
+import { DomainError } from '@/utils/domain-error.js'
 import { tp } from '@/utils/fastify.js'
 import {
   requireStore,
@@ -12,6 +15,7 @@ import {
   listSalesQuerySchema,
   listSalesResponseSchema,
   receiptSchema,
+  reviewSaleBodySchema,
   saleErrorSchema,
   saleParamsSchema,
   saleSchema,
@@ -29,7 +33,31 @@ const errors = {
 const seesCost = (ctx: StoreContext) =>
   roleCan(ctx.role, { stockCost: ['read'] })
 
+const seesReview = (ctx: StoreContext) =>
+  roleCan(ctx.role, { sale: ['review'] })
+
+/** Ids whose names a sale view shows. */
+const peopleOf = (s: { cashierId: string; reviewedById: string | null }) => [
+  s.cashierId,
+  ...(s.reviewedById ? [s.reviewedById] : []),
+]
+
+function reviewFields(
+  s: Omit<SaleDetail, 'items' | 'payments' | 'cashSession'>,
+  names: Map<string, string>,
+) {
+  return {
+    needsReview: s.reviewReasons.length > 0 && s.reviewedAt === null,
+    reviewReasons: s.reviewReasons,
+    reviewedAt: s.reviewedAt?.toISOString() ?? null,
+    reviewedById: s.reviewedById,
+    reviewedByName: s.reviewedById ? (names.get(s.reviewedById) ?? '') : null,
+    reviewNote: s.reviewNote,
+  }
+}
+
 function summary(
+  ctx: StoreContext,
   s: Omit<SaleDetail, 'items' | 'payments' | 'cashSession'>,
   itemsCount: number,
   names: Map<string, string>,
@@ -50,6 +78,7 @@ function summary(
     totalCents: s.totalCents,
     changeCents: s.changeCents,
     hasStockConflict: s.hasStockConflict,
+    ...(seesReview(ctx) ? reviewFields(s, names) : {}),
     itemsCount,
   }
 }
@@ -57,12 +86,13 @@ function summary(
 function detail(ctx: StoreContext, s: SaleDetail, names: Map<string, string>) {
   const cost = seesCost(ctx)
   return {
-    ...summary(s, s.items.length, names),
+    ...summary(ctx, s, s.items.length, names),
     clientRequestId: s.clientRequestId,
     discountApprovedById: s.discountApprovedById,
     stockOverrideById: s.stockOverrideById,
     cancelledAt: s.cancelledAt?.toISOString() ?? null,
     cancelledById: s.cancelledById,
+    cancelApprovedById: s.cancelApprovedById,
     cancelReason: s.cancelReason,
     items: s.items.map(i => ({
       id: i.id,
@@ -91,7 +121,7 @@ function detail(ctx: StoreContext, s: SaleDetail, names: Map<string, string>) {
 
 /** Sales at the counter: create (idempotent), read, cancel, receipt data. */
 export const salesRoute = tp(async scope => {
-  const { sales } = scope.services
+  const { sales, audit } = scope.services
 
   scope.post(
     '/sales',
@@ -128,7 +158,7 @@ export const salesRoute = tp(async scope => {
           'offline sale charged a price different from the catalog',
         )
       }
-      const names = await sales.names([sale.cashierId])
+      const names = await sales.names(peopleOf(sale))
       return reply.status(replayed ? 200 : 201).send(detail(ctx, sale, names))
     },
   )
@@ -151,10 +181,15 @@ export const salesRoute = tp(async scope => {
         sale: ['read'],
       })
       if (!ctx) return reply
+      if (request.query.needsReview && !seesReview(ctx)) {
+        throw new DomainError(403, 'sale:reviewForbidden', {
+          code: 'sale_review_forbidden',
+        })
+      }
       const { items, total } = await sales.list(ctx, request.query)
-      const names = await sales.names(items.map(s => s.cashierId))
+      const names = await sales.names(items.flatMap(peopleOf))
       return reply.status(200).send({
-        items: items.map(s => summary(s, s._count.items, names)),
+        items: items.map(s => summary(ctx, s, s._count.items, names)),
         total,
         page: request.query.page,
         pageSize: request.query.pageSize,
@@ -180,7 +215,7 @@ export const salesRoute = tp(async scope => {
       })
       if (!ctx) return reply
       const sale = await sales.getDetail(ctx, request.params.saleId)
-      const names = await sales.names([sale.cashierId])
+      const names = await sales.names(peopleOf(sale))
       return reply.status(200).send(detail(ctx, sale, names))
     },
   )
@@ -214,8 +249,68 @@ export const salesRoute = tp(async scope => {
         request.params.saleId,
         request.body,
       )
-      const names = await sales.names([sale.cashierId])
+      await audit.record({
+        action: AUDIT_ACTIONS.saleCancel,
+        actorId: ctx.userId,
+        organizationId: ctx.organizationId,
+        targetType: 'sale',
+        targetId: sale.id,
+        metadata: {
+          name: sale.code,
+          totalCents: sale.totalCents,
+          reason: request.body.reason,
+          approvedById: sale.cancelApprovedById,
+        },
+        ...requestMeta(request),
+      })
+      const names = await sales.names(peopleOf(sale))
       return reply.status(200).send({ ...detail(ctx, sale, names), refunds })
+    },
+  )
+
+  scope.post(
+    '/sales/:saleId/review',
+    {
+      preValidation: storeGuard(scope, { sale: ['review'] }),
+      schema: {
+        tags: ['Sales'],
+        operationId: 'reviewSale',
+        summary: 'Mark a flagged sale as reviewed (owner and manager)',
+        params: saleParamsSchema,
+        body: reviewSaleBodySchema,
+        response: {
+          200: saleSchema,
+          ...errors,
+          409: saleErrorSchema,
+          422: saleErrorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const ctx = await requireStore(scope, request, reply, {
+        sale: ['review'],
+      })
+      if (!ctx) return reply
+      const sale = await sales.review(
+        ctx,
+        request.params.saleId,
+        request.body.note,
+      )
+      await audit.record({
+        action: AUDIT_ACTIONS.saleReview,
+        actorId: ctx.userId,
+        organizationId: ctx.organizationId,
+        targetType: 'sale',
+        targetId: sale.id,
+        metadata: {
+          name: sale.code,
+          reasons: sale.reviewReasons,
+          note: sale.reviewNote,
+        },
+        ...requestMeta(request),
+      })
+      const names = await sales.names(peopleOf(sale))
+      return reply.status(200).send(detail(ctx, sale, names))
     },
   )
 
@@ -240,7 +335,7 @@ export const salesRoute = tp(async scope => {
         ctx,
         request.params.saleId,
       )
-      const names = await sales.names([sale.cashierId])
+      const names = await sales.names(peopleOf(sale))
       return reply.status(200).send({
         store: {
           name: storeName,

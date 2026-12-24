@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { Prisma, prisma } from '@repo/database'
+import { Prisma, prisma, type SaleReviewReason } from '@repo/database'
 import type { ApprovalService } from '@/modules/approvals/service.js'
 import { lockSession } from '@/modules/cash-sessions/service.js'
 import { applyMovement, decrementStock } from '@/modules/stock/ledger.js'
@@ -13,6 +13,8 @@ import type { StoreContext } from '@/utils/store.js'
 import { calculateSale, cardFeeCents } from './calc.js'
 
 const DAY_MS = 86_400_000
+/** Device clocks drift; a few minutes are not worth a manager's time. */
+const CLOCK_SKEW_MS = 5 * 60_000
 
 const detailInclude = {
   items: { orderBy: [{ position: 'asc' }, { id: 'asc' }] },
@@ -63,6 +65,7 @@ export type ListSalesInput = {
   operatorId?: string
   status?: 'COMPLETED' | 'CANCELLED'
   hasStockConflict?: 'true' | 'false'
+  needsReview?: 'true' | 'false'
   q?: string
   page: number
   pageSize: number
@@ -146,15 +149,19 @@ export class SaleService {
     }
     const priceWarnings: PriceWarning[] = []
     const stale: { variantId: string; currentPriceCents: number }[] = []
+    let unavailable = false
     for (const item of input.items) {
       const variant = byId.get(item.variantId)
       if (!variant) continue
       assertQuantityFitsUnit(variant.product.unit, item.quantityMilli)
-      if (online && (variant.archivedAt || !variant.isActive)) {
-        throw new DomainError(409, 'sale:variantUnavailable', {
-          code: 'sale_variant_unavailable',
-          variants: [{ variantId: variant.id }],
-        })
+      if (variant.archivedAt || !variant.isActive) {
+        if (online) {
+          throw new DomainError(409, 'sale:variantUnavailable', {
+            code: 'sale_variant_unavailable',
+            variants: [{ variantId: variant.id }],
+          })
+        }
+        unavailable = true
       }
       if (item.unitPriceCents !== variant.priceCents) {
         if (online) {
@@ -192,9 +199,19 @@ export class SaleService {
       )
       if (needsDiscountApproval) discountApprovedById = approverId
       if (needsStockApproval) overrideApproverId = approverId
-    } else if (calc.discountAboveLimit && ctx.role !== 'cashier') {
-      // Offline sale by an owner or manager: they are their own approver.
-      discountApprovedById = ctx.userId
+    } else if (
+      calc.discountAboveLimit &&
+      input.approval &&
+      ctx.role === 'cashier'
+    ) {
+      // Offline: a right PIN counts; a wrong one never refuses the sale.
+      try {
+        discountApprovedById = (
+          await this.approvals.resolve(ctx, input.approval.pin, 'discount')
+        ).approverId
+      } catch (error) {
+        if (!(error instanceof DomainError)) throw error
+      }
     }
 
     const settingAllows = await this.stock.allowsNegativeStock(organizationId)
@@ -235,6 +252,32 @@ export class SaleService {
             })
           }
 
+          // An owner or manager selling offline on their own shift approves
+          // their own discount. Sending somebody else's queue approves nothing.
+          let discountApproval = discountApprovedById
+          if (
+            !online &&
+            calc.discountAboveLimit &&
+            ctx.role !== 'cashier' &&
+            session.openedById === ctx.userId
+          ) {
+            discountApproval ??= ctx.userId
+          }
+
+          // Everything odd is recorded for review; offline nothing is refused.
+          const reasons: SaleReviewReason[] = []
+          if (calc.discountAboveLimit && !discountApproval) {
+            reasons.push('DISCOUNT_ABOVE_LIMIT')
+          }
+          if (priceWarnings.length > 0) reasons.push('PRICE_MISMATCH')
+          if (unavailable) reasons.push('ITEM_UNAVAILABLE')
+          if (
+            occurredAt.getTime() < session.openedAt.getTime() - CLOCK_SKEW_MS ||
+            occurredAt.getTime() > Date.now() + CLOCK_SKEW_MS
+          ) {
+            reasons.push('OUTSIDE_SESSION_WINDOW')
+          }
+
           // The unique index on (store, clientRequestId) serialises a duplicate
           // that arrives while this one is still running.
           const sale = await tx.sales.create({
@@ -250,7 +293,8 @@ export class SaleService {
               orderDiscountCents: calc.orderDiscountCents,
               totalCents: calc.totalCents,
               changeCents: calc.changeCents,
-              discountApprovedById,
+              discountApprovedById: discountApproval,
+              reviewReasons: reasons,
               receiptToken: randomBytes(18).toString('base64url'),
               occurredAt,
             },
@@ -341,12 +385,15 @@ export class SaleService {
             occurredAt,
           })
           const conflict = movements.some(m => m.balanceAfterMilli < 0)
+          // A conflict a manager allowed online is not something to review.
+          if (conflict && !online) reasons.push('STOCK_CONFLICT')
           if (conflict || overrideApproverId) {
             await tx.sales.update({
               where: { id: sale.id },
               data: {
                 hasStockConflict: conflict,
                 stockOverrideById: conflict ? overrideApproverId : null,
+                reviewReasons: reasons,
               },
             })
           }
@@ -404,6 +451,17 @@ export class SaleService {
         lt: query.to ? new Date(query.to) : undefined,
       },
       code: query.q ? { contains: query.q, mode: 'insensitive' } : undefined,
+      ...(query.needsReview === 'true'
+        ? { reviewReasons: { isEmpty: false }, reviewedAt: null }
+        : {}),
+      ...(query.needsReview === 'false'
+        ? {
+            OR: [
+              { reviewReasons: { isEmpty: true } },
+              { reviewedAt: { not: null } },
+            ],
+          }
+        : {}),
     }
     const [items, total] = await Promise.all([
       prisma.sales.findMany({
@@ -415,6 +473,36 @@ export class SaleService {
       prisma.sales.count({ where }),
     ])
     return { items, total }
+  }
+
+  /** Marks a flagged sale as looked at: once, with who, when and a note. */
+  async review(ctx: StoreContext, saleId: string, note?: string) {
+    await this.getDetail(ctx, saleId)
+    const { count } = await prisma.sales.updateMany({
+      where: {
+        id: saleId,
+        organizationId: ctx.organizationId,
+        reviewedAt: null,
+        reviewReasons: { isEmpty: false },
+      },
+      data: {
+        reviewedAt: new Date(),
+        reviewedById: ctx.userId,
+        reviewNote: note ?? null,
+      },
+    })
+    const sale = await this.getDetail(ctx, saleId)
+    if (count === 0) {
+      if (sale.reviewedAt) {
+        throw new DomainError(409, 'sale:alreadyReviewed', {
+          code: 'sale_already_reviewed',
+        })
+      }
+      throw new DomainError(422, 'sale:nothingToReview', {
+        code: 'sale_nothing_to_review',
+      })
+    }
+    return sale
   }
 
   /**
