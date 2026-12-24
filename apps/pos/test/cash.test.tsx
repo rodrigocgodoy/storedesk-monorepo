@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
   addCashMovement: vi.fn(),
   closeCashSession: vi.fn(),
   getCurrentCashSession: vi.fn(),
+  listRegisters: vi.fn(),
   createSale: vi.fn(),
 }))
 vi.mock('@repo/api-client/hooks', () => api)
@@ -39,6 +40,7 @@ beforeEach(() => {
   localStorage.clear()
   auth.useActiveMember.mockReturnValue({ data: { role: 'cashier' } })
   auth.signOut.mockResolvedValue({ error: null })
+  api.listRegisters.mockResolvedValue({ data: { items: [] } })
 })
 
 describe('opening the cash session', () => {
@@ -65,6 +67,53 @@ describe('opening the cash session', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'aberto por outra pessoa',
     )
+  })
+
+  it('lets the operator open another register when theirs is busy', async () => {
+    api.listRegisters.mockResolvedValue({
+      data: {
+        items: [
+          { id: 'r1', code: 'CX1', name: 'Caixa 1', isActive: true },
+          { id: 'r2', code: 'CX2', name: 'Caixa 2', isActive: true },
+          { id: 'r3', code: 'CX3', name: 'Caixa velho', isActive: false },
+        ],
+      },
+    })
+    api.openCashSession
+      .mockRejectedValueOnce({
+        response: { status: 409, data: { code: 'cash_register_busy' } },
+      })
+      .mockResolvedValue({ data: {} })
+    await render(<OpenSession storeId="st" />)
+    // No picker while nothing is busy.
+    expect(screen.queryByLabelText('Abrir em outro caixa')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir caixa' }))
+    const picker = await screen.findByLabelText('Abrir em outro caixa')
+    // Inactive registers are not offered.
+    expect(screen.queryByRole('option', { name: /CX3/ })).toBeNull()
+    await userEvent.selectOptions(picker, 'r2')
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir caixa' }))
+    await waitFor(() =>
+      expect(api.openCashSession).toHaveBeenLastCalledWith({
+        openingFloatCents: 0,
+        registerId: 'r2',
+      }),
+    )
+  })
+
+  it('warns about the highest opening float and does not send it', async () => {
+    await render(<OpenSession storeId="st" />)
+    const field = screen.getByLabelText('Troco inicial')
+    await userEvent.clear(field)
+    await userEvent.type(field, '1000000,01')
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'O valor máximo é R$ 1.000.000,00',
+    )
+    expect(screen.getByRole('button', { name: 'Abrir caixa' })).toBeDisabled()
+    await userEvent.clear(field)
+    await userEvent.type(field, '1000000,00')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Abrir caixa' })).toBeEnabled()
   })
 
   it.each([
@@ -119,7 +168,7 @@ describe('CashDialog', () => {
       <CashDialog storeId="st" session={session} open onOpenChange={vi.fn()} />,
     )
     await userEvent.click(screen.getByRole('tab', { name: 'Sangria' }))
-    await userEvent.type(screen.getByLabelText('Valor'), '50')
+    await userEvent.type(screen.getByLabelText('Valor'), '5000')
     const submit = screen.getByRole('button', { name: 'Registrar' })
     expect(submit).toBeDisabled()
     await userEvent.type(screen.getByLabelText('Motivo'), 'Pagar entrega')
@@ -143,7 +192,7 @@ describe('CashDialog', () => {
       <CashDialog storeId="st" session={session} open onOpenChange={vi.fn()} />,
     )
     await userEvent.click(screen.getByRole('tab', { name: 'Sangria' }))
-    await userEvent.type(screen.getByLabelText('Valor'), '50')
+    await userEvent.type(screen.getByLabelText('Valor'), '5000')
     await userEvent.type(screen.getByLabelText('Motivo'), 'Cofre')
     await userEvent.click(screen.getByRole('button', { name: 'Registrar' }))
     expect(await screen.findByText(/retiradas recusadas/)).toBeInTheDocument()
@@ -171,7 +220,7 @@ describe('CashDialog', () => {
       <CashDialog storeId="st" session={session} open onOpenChange={vi.fn()} />,
     )
     await userEvent.click(screen.getByRole('tab', { name: 'Sangria' }))
-    await userEvent.type(screen.getByLabelText('Valor'), '500')
+    await userEvent.type(screen.getByLabelText('Valor'), '50000')
     await userEvent.type(screen.getByLabelText('Motivo'), 'Cofre')
     await userEvent.click(screen.getByRole('button', { name: 'Registrar' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -199,7 +248,7 @@ describe('CashDialog', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Fechar caixa' }))
     await userEvent.type(
       screen.getByLabelText('Dinheiro contado na gaveta'),
-      '900',
+      '90000',
     )
     await userEvent.click(screen.getByRole('button', { name: 'Fechar caixa' }))
     // Nothing is sent before the counted total is confirmed.

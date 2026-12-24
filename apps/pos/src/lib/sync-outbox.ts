@@ -5,6 +5,8 @@ import {
   listOutbox,
   type OutboxEntry,
   removeFromOutbox,
+  type SentSale,
+  saveSentSale,
   updateOutbox,
 } from './outbox'
 import { replayDiffers } from './replay'
@@ -59,13 +61,6 @@ const nothing = (): SyncResult => ({
   stopped: false,
 })
 
-/** What the server answered for a queued sale sent from this tab. */
-export interface SentSale {
-  id: string
-  code: string
-  hasStockConflict: boolean
-}
-
 const sentSales = new Map<string, SentSale>()
 const sentListeners = new Set<() => void>()
 
@@ -98,12 +93,15 @@ async function replay(
         })
         return 'problem'
       }
-      await removeFromOutbox(entry.id)
-      sentSales.set(entry.id, {
+      const sent = {
         id: data.id,
         code: data.code,
         hasStockConflict: data.hasStockConflict,
-      })
+      }
+      // Kept before the entry goes away, so no screen sees "gone, not sent".
+      await saveSentSale(entry.id, sent)
+      await removeFromOutbox(entry.id)
+      sentSales.set(entry.id, sent)
       for (const listener of sentListeners) listener()
       return data.hasStockConflict ? 'conflict' : 'sent'
     } catch (error) {

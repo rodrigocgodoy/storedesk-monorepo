@@ -1,3 +1,6 @@
+import type { PaperWidth } from '@repo/ui/lib/print-receipt'
+import type { CSSProperties } from 'react'
+
 type Method = 'CASH' | 'PIX' | 'DEBIT_CARD' | 'CREDIT_CARD'
 
 /** What `GET /sales/:saleId/receipt` returns, as far as the paper needs it. */
@@ -21,6 +24,9 @@ export interface ReceiptData {
     quantityMilli: number
     unitPriceCents: number
     discountCents: number
+    /** What the sale-wide discount took off this line (absent in old data). */
+    orderDiscountShareCents?: number
+    /** What the line is worth after both discounts. */
     totalCents: number
   }[]
   subtotalCents: number
@@ -41,12 +47,21 @@ export interface ReceiptLabels {
   cancelled: string
   discount: string
   discounts: string
+  orderDiscount: string
   subtotal: string
   total: string
   change: string
   notFiscal: string
   methods: Record<Method, string>
 }
+
+/**
+ * Quantity × unit price, as on the shelf: the lines add up to the subtotal and
+ * every discount shows on its own row. The stored line total already has the
+ * sale-wide discount spread over it, so that share is added back.
+ */
+const lineGross = (item: ReceiptData['items'][number]) =>
+  item.totalCents + (item.orderDiscountShareCents ?? 0) + item.discountCents
 
 /** The receipt for a sale, laid out for an 80 mm printer. No fiscal data. */
 export function ReceiptSheet({
@@ -55,12 +70,15 @@ export function ReceiptSheet({
   locale,
   formatCents,
   formatQuantity,
+  paper = 80,
 }: {
   data: ReceiptData
   labels: ReceiptLabels
   locale: string
   formatCents: (cents: number) => string
   formatQuantity: (quantityMilli: number) => string
+  /** Roll width the sheet is laid out for. */
+  paper?: PaperWidth
 }) {
   const when = new Intl.DateTimeFormat(locale, {
     dateStyle: 'short',
@@ -70,7 +88,8 @@ export function ReceiptSheet({
   return (
     <article
       data-receipt
-      className="receipt-sheet mx-auto w-[80mm] max-w-full bg-white p-4 font-mono text-[12px] text-black leading-snug"
+      style={{ '--receipt-paper': `${paper}mm` } as CSSProperties}
+      className="receipt-sheet mx-auto w-[var(--receipt-paper)] max-w-full bg-white p-4 font-mono text-[12px] text-black leading-snug"
     >
       <header className="grid justify-items-center text-center">
         <strong className="text-sm">{data.store.name}</strong>
@@ -104,7 +123,7 @@ export function ReceiptSheet({
                 {item.unit === 'KG' ? ' kg' : ''} ×{' '}
                 {formatCents(item.unitPriceCents)}
               </span>
-              <span>{formatCents(item.totalCents)}</span>
+              <span>{formatCents(lineGross(item))}</span>
             </span>
             {item.discountCents > 0 && (
               <span className="flex justify-between">
@@ -120,12 +139,16 @@ export function ReceiptSheet({
         <span>{labels.subtotal}</span>
         <span>{formatCents(data.subtotalCents)}</span>
       </p>
-      {data.itemDiscountCents + data.orderDiscountCents > 0 && (
+      {data.itemDiscountCents > 0 && (
         <p className="flex justify-between">
           <span>{labels.discounts}</span>
-          <span>
-            −{formatCents(data.itemDiscountCents + data.orderDiscountCents)}
-          </span>
+          <span>−{formatCents(data.itemDiscountCents)}</span>
+        </p>
+      )}
+      {data.orderDiscountCents > 0 && (
+        <p className="flex justify-between">
+          <span>{labels.orderDiscount}</span>
+          <span>−{formatCents(data.orderDiscountCents)}</span>
         </p>
       )}
       <p className="flex justify-between font-bold text-sm">

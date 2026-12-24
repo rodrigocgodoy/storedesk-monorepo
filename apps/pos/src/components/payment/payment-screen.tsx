@@ -160,6 +160,7 @@ export function PaymentScreen({
         // Saved with the cart: retries, approvals and reloads reuse it.
         const current = draft.ensure()
         if (!navigator.onLine) {
+          if (refusePixOffline(list)) return
           await saveOffline(current, list, startedAt)
           return
         }
@@ -181,6 +182,7 @@ export function PaymentScreen({
         if (outcome.kind === 'network') {
           // The server may or may not have it: the queue replays the same
           // request id, so a sale that did arrive is never doubled.
+          if (refusePixOffline(list)) return
           await saveOffline(current, list, startedAt)
           return
         }
@@ -197,6 +199,18 @@ export function PaymentScreen({
     } finally {
       busy.current = false
     }
+  }
+
+  /**
+   * A Pix payment cannot wait in the queue: nobody can confirm it later. The
+   * method is disabled once the connection chip turns offline, but the chip
+   * can lag by a heartbeat, so a sale that is about to be queued is checked too.
+   */
+  function refusePixOffline(list: PaymentEntry[]) {
+    if (!list.some(item => item.method === 'PIX')) return false
+    setPhase({ kind: 'idle' })
+    setNotice(t('payment.pixNeedsInternet'))
+    return true
   }
 
   /** No connection: the sale is kept on this device and sent later. */

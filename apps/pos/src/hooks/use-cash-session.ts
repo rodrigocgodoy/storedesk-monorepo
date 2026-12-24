@@ -2,6 +2,7 @@ import {
   addCashMovement,
   closeCashSession,
   getCurrentCashSession,
+  listRegisters,
   openCashSession,
 } from '@repo/api-client/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -78,8 +79,8 @@ export function useCashActions(storeId: string) {
 
   return {
     open: useMutation({
-      mutationFn: (openingFloatCents: number) =>
-        openCashSession({ openingFloatCents }),
+      mutationFn: (input: { openingFloatCents: number; registerId?: string }) =>
+        openCashSession(input),
       onSuccess: refresh,
     }),
     move: useMutation({
@@ -115,4 +116,16 @@ export function useCashActions(storeId: string) {
       },
     }),
   }
+}
+
+/** The active registers of the store, for the picker shown when one is busy. */
+export function useRegisters(storeId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['pos', storeId, 'registers'],
+    queryFn: async () =>
+      (await listRegisters()).data.items.filter(item => item.isActive),
+    enabled,
+    staleTime: 15_000,
+    retry: false,
+  })
 }

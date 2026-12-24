@@ -66,4 +66,53 @@ describe('Receipt', () => {
     render(<Receipt saleId="s1" />)
     expect(await screen.findByText(/venda cancelada/i)).toBeInTheDocument()
   })
+
+  it('shows each line at shelf price and the order discount on its own row', async () => {
+    // 2 × 59,90 and 1 × 20,00 with R$ 10,00 off the whole sale, shared 8,00 / 2,00.
+    api.getSaleReceipt.mockResolvedValue({
+      data: {
+        ...base,
+        items: [
+          {
+            description: 'Camiseta',
+            unit: 'UNIT',
+            quantityMilli: 2000,
+            unitPriceCents: 5990,
+            discountCents: 0,
+            orderDiscountShareCents: 800,
+            totalCents: 11180,
+          },
+          {
+            description: 'Meia',
+            unit: 'UNIT',
+            quantityMilli: 1000,
+            unitPriceCents: 2000,
+            discountCents: 0,
+            orderDiscountShareCents: 200,
+            totalCents: 1800,
+          },
+        ],
+        subtotalCents: 13980,
+        orderDiscountCents: 1000,
+        totalCents: 12980,
+        changeCents: 0,
+        payments: [
+          {
+            method: 'CASH',
+            amountCents: 12980,
+            tenderedCents: 12980,
+            installments: null,
+          },
+        ],
+      },
+    })
+    render(<Receipt saleId="s1" />)
+    await screen.findByText('Camiseta')
+    // The line value is quantity × price, not the share-reduced total.
+    expect(screen.getByText(/119,80/)).toBeInTheDocument()
+    expect(screen.queryByText(/111,80/)).toBeNull()
+    expect(screen.getByText('Desconto do pedido')).toBeInTheDocument()
+    expect(screen.getByText(/−R\$\s*10,00/)).toBeInTheDocument()
+    expect(screen.getByText(/139,80/)).toBeInTheDocument()
+  })
 })

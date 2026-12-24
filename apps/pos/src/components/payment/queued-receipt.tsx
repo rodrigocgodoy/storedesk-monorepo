@@ -1,5 +1,7 @@
 import { formatQuantity, lineAmount } from '@repo/money/money'
 import { formatCents } from '@repo/ui/lib/money'
+import type { PaperWidth } from '@repo/ui/lib/print-receipt'
+import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OutboxEntry } from '@/lib/outbox'
 
@@ -14,7 +16,13 @@ const METHOD = {
  * The receipt of a sale that is still in the offline queue, drawn from the
  * local entry. It is marked as pending: the server has not seen the sale yet.
  */
-export function QueuedReceipt({ entry }: { entry: OutboxEntry }) {
+export function QueuedReceipt({
+  entry,
+  paper = 80,
+}: {
+  entry: OutboxEntry
+  paper?: PaperWidth
+}) {
   const { t, i18n } = useTranslation('pos')
   const { body } = entry
   const when = new Intl.DateTimeFormat(i18n.language, {
@@ -36,12 +44,14 @@ export function QueuedReceipt({ entry }: { entry: OutboxEntry }) {
     (sum, item) => sum + item.totalCents + item.discountCents,
     0,
   )
-  const discounts = subtotal - entry.totalCents
+  const itemDiscounts = items.reduce((sum, item) => sum + item.discountCents, 0)
+  const orderDiscount = subtotal - itemDiscounts - entry.totalCents
 
   return (
     <article
       data-receipt
-      className="receipt-sheet mx-auto w-[80mm] max-w-full bg-white p-4 font-mono text-[12px] text-black leading-snug"
+      style={{ '--receipt-paper': `${paper}mm` } as CSSProperties}
+      className="receipt-sheet mx-auto w-[var(--receipt-paper)] max-w-full bg-white p-4 font-mono text-[12px] text-black leading-snug"
     >
       {entry.receipt?.storeName && (
         <p className="mb-2 text-center font-bold text-sm">
@@ -94,10 +104,16 @@ export function QueuedReceipt({ entry }: { entry: OutboxEntry }) {
         <span>{t('cart.subtotal')}</span>
         <span>{formatCents(subtotal)}</span>
       </p>
-      {discounts > 0 && (
+      {itemDiscounts > 0 && (
         <p className="flex justify-between">
           <span>{t('discount.discounts')}</span>
-          <span>−{formatCents(discounts)}</span>
+          <span>−{formatCents(itemDiscounts)}</span>
+        </p>
+      )}
+      {orderDiscount > 0 && (
+        <p className="flex justify-between">
+          <span>{t('receipt.orderDiscount')}</span>
+          <span>−{formatCents(orderDiscount)}</span>
         </p>
       )}
       <p className="flex justify-between font-bold text-sm">

@@ -50,4 +50,12 @@ describe('QueuedReceipt', () => {
     render(<QueuedReceipt entry={{ ...entry, receipt: undefined }} />)
     expect(await screen.findAllByText('Item')).toHaveLength(2)
   })
+
+  it('names the order discount apart from the item discount', async () => {
+    // 120,00 of goods, 10,00 off one line and 10,00 off the whole sale.
+    render(<QueuedReceipt entry={{ ...entry, totalCents: 10000 }} />)
+    await screen.findByText('Camiseta Preta M')
+    expect(screen.getByText('Descontos')).toBeInTheDocument()
+    expect(screen.getByText('Desconto do pedido')).toBeInTheDocument()
+  })
 })

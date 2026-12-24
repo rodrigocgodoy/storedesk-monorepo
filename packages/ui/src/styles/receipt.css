@@ -6,6 +6,7 @@
  * positioning, scrolling and clipping: otherwise the paper comes out cut.
  */
 @media print {
+  /* 80 mm unless the print button adds its own rule for another roll. */
   @page {
     size: 80mm auto;
     margin: 0;
@@ -44,7 +45,11 @@
   }
 
   .receipt-sheet {
-    width: 80mm;
-    margin: 0;
+    width: var(--receipt-paper, 80mm) !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 3mm !important;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
   }
 }

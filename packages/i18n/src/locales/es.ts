@@ -760,6 +760,9 @@ export const es = {
       registerBusyHelp: 'Pide al gerente que cierre esa caja.',
       registerBusyClose:
         'Puedes cerrar esa caja en la administración, en Cajas.',
+      otherRegister: 'Abrir en otra caja',
+      registerOption: '{{code}} · {{name}}',
+      registerOptionsFailed: 'No se pudo cargar la lista de cajas.',
       confirmCounted: '¿Cerrar con {{amount}} contados? No se puede deshacer.',
       confirmCountedAction: 'Confirmar cierre',
       needsInternet: 'Sin internet. Conéctate para continuar.',
@@ -813,6 +816,8 @@ export const es = {
       pending: 'Pendiente de envío',
       pendingHint:
         'Venta aún no enviada al servidor. Este recibo es provisional.',
+      paper: 'Ancho del papel',
+      orderDiscount: 'Descuento del pedido',
       itemFallback: 'Artículo',
       notFiscal: 'Documento sin valor fiscal',
     },
@@ -906,6 +911,8 @@ export const es = {
       sending: 'Enviando…',
       removePayment: 'Quitar pago',
       installments: 'Cuotas',
+      pixNeedsInternet:
+        'Pix necesita internet. Elija otra forma de pago o espere a que vuelva la conexión.',
       alreadySaved:
         'Esta venta ya estaba registrada como {{code}} ({{total}}). Los artículos ya pagados salieron del carrito. Revisa las ventas de la caja.',
       priceChanged:
@@ -964,6 +971,9 @@ export const es = {
       title: 'Venta completada',
       code: 'Venta {{code}}',
       total: 'Total',
+      refused:
+        'El servidor rechazó esta venta y no quedó registrada. Llame al gerente antes de entregar la mercadería.',
+      codeChanged: 'El número final de la venta es {{code}}.',
       newSale: 'Nueva venta',
       stockConflict:
         'Esta venta dejó un artículo con stock negativo. El gerente lo revisará.',
