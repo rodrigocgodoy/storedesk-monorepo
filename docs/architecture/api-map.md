@@ -115,6 +115,7 @@ Only module allowed to insert `stock_movements` (ADR 0001); others call its serv
 | `createSale` | POST `/sales` (idempotent by `clientRequestId`, ADR 0002/0004) | O M C |
 | `listSales` | GET `/sales` (filters include `registerId`, `paymentMethod`; `needsReview`: O M) | O M; C only own session |
 | `getSale` | GET `/sales/:saleId` | O M; C only own session |
+| `createSaleReturn` | POST `/sales/:saleId/returns` (idempotent by `clientRequestId`, ADR 0014) | O M (C with manager PIN) |
 | `cancelSale` | POST `/sales/:saleId/cancel` | O M (C with manager approval) |
 | `reviewSale` | POST `/sales/:saleId/review` (flagged sales, ADR 0013) | O M |
 | `getSaleReceipt` | GET `/sales/:saleId/receipt` (authenticated receipt data, ADR 0010) | O M C |

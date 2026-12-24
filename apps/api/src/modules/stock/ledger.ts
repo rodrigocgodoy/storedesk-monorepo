@@ -137,7 +137,7 @@ export async function applyMovement(
   const balance = rows[0]?.quantityMilli
   if (balance === undefined) return null
   // Goods received, adjusted or counted: from here on the balance is real.
-  if (type !== 'SALE' && type !== 'SALE_CANCEL') {
+  if (type !== 'SALE' && type !== 'SALE_CANCEL' && type !== 'RETURN') {
     await tx.productVariants.updateMany({
       where: { id: variantId, organizationId, stockPending: true },
       data: { stockPending: false },

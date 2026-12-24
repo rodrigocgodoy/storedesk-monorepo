@@ -19,6 +19,7 @@ needs to break one, change the record first.
 | [0011](./0011-qa-m2-fixes.md) | M2 QA fixes: stock count, audit trail, rate limit | Accepted |
 | [0012](./0012-finance-and-reports.md) | Finance and reports: what counts, fees, cash flow and month result | Accepted |
 | [0013](./0013-sale-review.md) | Review of sales that skipped a control | Accepted |
+| [0014](./0014-sale-returns.md) | Returns of completed sales | Accepted |
 
 Other documents:
 

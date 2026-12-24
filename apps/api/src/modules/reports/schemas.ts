@@ -89,7 +89,10 @@ export const dashboardResponseSchema = z.object({
   period: z.enum(['today', '7d', 'month']),
   from: z.string(),
   to: z.string(),
+  /** Net of returns. */
   revenueCents: int,
+  /** Money given back in the period, already out of `revenueCents`. */
+  returnsCents: int,
   grossProfitCents: int,
   salesCount: int,
   averageTicketCents: int,
@@ -126,7 +129,10 @@ export const salesSummaryResponseSchema = z.object({
   from: z.string(),
   to: z.string(),
   salesCount: int,
+  /** Net of returns. */
   revenueCents: int,
+  /** Money given back in the range, already out of `revenueCents`. */
+  returnsCents: int,
   discountCents: int,
   cogsCents: int,
   grossProfitCents: int,

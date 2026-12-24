@@ -67,5 +67,6 @@ reused by the AI tools (ADR 0007).
 - Changing `settlementDays` moves the dates of past card sales in the cash flow.
 - Supplier entries typed by hand in another category count as expense again.
 - Receiving a purchase does not create a payable yet.
-- There is no returns route yet. When it lands, these reports must subtract
-  returns.
+- Returns (ADR 0014) are subtracted: revenue is net of returns made in the
+  range, the cost of restocked items comes back, and the cash flow counts the
+  money given back on the day of the return.

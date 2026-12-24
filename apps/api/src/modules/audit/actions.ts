@@ -6,6 +6,7 @@ export const AUDIT_ACTIONS = {
   subscriptionCancel: 'subscription.cancel',
   saleCancel: 'sale.cancel',
   saleReview: 'sale.review',
+  saleReturn: 'sale.return',
   cashSessionOpen: 'cash_session.open',
   cashSessionClose: 'cash_session.close',
   cashSupply: 'cash_movement.supply',

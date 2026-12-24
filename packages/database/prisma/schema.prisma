@@ -1131,6 +1131,8 @@ model Returns {
   totalCents      Int
   reason          String
   createdById     String          @db.Uuid
+  /// owner or manager whose PIN approved a return made by a cashier
+  approvedById    String?         @db.Uuid
   clientRequestId String?         @db.Uuid
   createdAt       DateTime        @default(now())
   items           ReturnItems[]

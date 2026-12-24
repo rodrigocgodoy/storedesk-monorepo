@@ -211,7 +211,7 @@ export class ApprovalService {
   async resolve(
     ctx: StoreContext,
     pin: string | undefined,
-    reason: 'discount' | 'stock' | 'cancel' | 'withdrawal',
+    reason: 'discount' | 'stock' | 'cancel' | 'withdrawal' | 'return',
   ): Promise<Approval> {
     if (ctx.role !== 'cashier') return { approverId: ctx.userId }
     if (!pin) {

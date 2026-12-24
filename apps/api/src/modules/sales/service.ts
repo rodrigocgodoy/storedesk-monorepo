@@ -1,5 +1,11 @@
 import { randomBytes } from 'node:crypto'
-import { Prisma, prisma, type SaleReviewReason } from '@repo/database'
+import {
+  Prisma,
+  prisma,
+  type RefundMethod,
+  type SaleReviewReason,
+} from '@repo/database'
+import { roundHalfUp } from '@repo/money/money'
 import type { ApprovalService } from '@/modules/approvals/service.js'
 import { lockSession } from '@/modules/cash-sessions/service.js'
 import { applyMovement, decrementStock } from '@/modules/stock/ledger.js'
@@ -21,6 +27,10 @@ const detailInclude = {
   payments: { orderBy: { createdAt: 'asc' } },
   cashSession: {
     select: { openedById: true, register: { select: { code: true } } },
+  },
+  returns: {
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    include: { items: { orderBy: { id: 'asc' } } },
   },
 } satisfies Prisma.SalesInclude
 
@@ -83,6 +93,19 @@ function isUniqueViolation(
 }
 
 /** Sales of one store (ADR 0002, 0003, 0004, 0010). */
+export type ReturnInput = {
+  clientRequestId: string
+  items: { saleItemId: string; quantityMilli: number; restock: boolean }[]
+  refundMethod: 'CASH' | 'PIX' | 'CARD_REVERSAL'
+  reason: string
+  approval?: { pin: string }
+}
+
+const returnNotCompleted = () =>
+  new DomainError(409, 'sale:returnNotCompleted', {
+    code: 'return_sale_not_completed',
+  })
+
 export class SaleService {
   constructor(
     private readonly approvals: ApprovalService,
@@ -663,6 +686,255 @@ export class SaleService {
         p.method === 'CASH' ? ('CASH_DRAWER' as const) : ('MANUAL' as const),
     }))
     return { sale, refunds }
+  }
+
+  /**
+   * Takes goods of a completed sale back, in whole or in part, in ONE
+   * transaction (ADR 0014): the return and its items, the stock coming back as
+   * RETURN movements and, for a cash refund, a REFUND movement of an open
+   * drawer. Pix and card refunds are only recorded: they are paid by hand.
+   * A cashier needs a manager PIN. Retrying with the same `clientRequestId`
+   * returns the stored return and writes nothing.
+   */
+  async createReturn(ctx: StoreContext, saleId: string, input: ReturnInput) {
+    const { organizationId } = ctx
+    const stored = await this.replayOfReturn(ctx, saleId, input.clientRequestId)
+    if (stored) return { saleReturn: stored, replayed: true }
+
+    const sale = await this.getDetail(ctx, saleId) // 404 for other stores and cashiers
+    if (sale.status !== 'COMPLETED') throw returnNotCompleted()
+    const methods = new Set(sale.payments.map(p => p.method))
+    const paidWith =
+      input.refundMethod === 'PIX'
+        ? methods.has('PIX')
+        : input.refundMethod === 'CARD_REVERSAL'
+          ? methods.has('DEBIT_CARD') || methods.has('CREDIT_CARD')
+          : true
+    if (!paidWith) {
+      throw new DomainError(422, 'sale:returnMethodNotUsed', {
+        code: 'return_method_not_used',
+      })
+    }
+    const lines = new Map(sale.items.map(i => [i.id, i]))
+    for (const wanted of input.items) {
+      const item = lines.get(wanted.saleItemId)
+      if (!item) {
+        throw new DomainError(422, 'sale:returnItemNotFound', {
+          code: 'return_item_not_found',
+        })
+      }
+      assertQuantityFitsUnit(item.unit, wanted.quantityMilli)
+    }
+    const { approverId } = await this.approvals.resolve(
+      ctx,
+      input.approval?.pin,
+      'return',
+    )
+
+    try {
+      const created = await prisma.$transaction(
+        async tx => {
+          // The sale row is the lock: returns and a cancel of one sale take
+          // turns, so the quantities below are the committed ones.
+          const rows = await tx.$queryRaw<{ status: string }[]>`
+            SELECT "status"::text AS "status" FROM "sales"
+             WHERE "id" = ${saleId}::uuid AND "organizationId" = ${organizationId}::uuid
+               FOR UPDATE`
+          if (rows[0]?.status !== 'COMPLETED') throw returnNotCompleted()
+
+          const items = await tx.saleItems.findMany({ where: { saleId } })
+          const refunded = await tx.returnItems.groupBy({
+            by: ['saleItemId'],
+            where: { saleItem: { saleId } },
+            _sum: { amountCents: true },
+          })
+          const refundedOf = new Map(
+            refunded.map(r => [r.saleItemId, r._sum.amountCents ?? 0]),
+          )
+          const byId = new Map(items.map(i => [i.id, i]))
+
+          const priced = input.items.map(wanted => {
+            const item = byId.get(wanted.saleItemId)
+            if (!item) throw new DomainError(404, 'sale:returnItemNotFound')
+            const left = item.quantityMilli - item.returnedQuantityMilli
+            if (wanted.quantityMilli > left) {
+              throw new DomainError(422, 'sale:returnExceedsSold', {
+                code: 'return_exceeds_sold',
+                saleItemId: item.id,
+                remainingMilli: left,
+              })
+            }
+            // Pro rata of the line total; the last unit takes the remainder,
+            // so the lines of a sale never refund more than the customer paid.
+            const open = item.totalCents - (refundedOf.get(item.id) ?? 0)
+            const amountCents =
+              wanted.quantityMilli === left
+                ? open
+                : Math.min(
+                    open,
+                    roundHalfUp(
+                      item.totalCents * wanted.quantityMilli,
+                      item.quantityMilli,
+                    ),
+                  )
+            return { item, wanted, amountCents }
+          })
+          const totalCents = priced.reduce((sum, p) => sum + p.amountCents, 0)
+
+          const saleReturn = await tx.returns.create({
+            data: {
+              organizationId,
+              saleId,
+              refundMethod: input.refundMethod as RefundMethod,
+              totalCents,
+              reason: input.reason,
+              createdById: ctx.userId,
+              approvedById: approverId,
+              clientRequestId: input.clientRequestId,
+              items: {
+                create: priced.map(p => ({
+                  organizationId,
+                  saleItemId: p.item.id,
+                  quantityMilli: p.wanted.quantityMilli,
+                  amountCents: p.amountCents,
+                  restock: p.wanted.restock,
+                })),
+              },
+            },
+            include: { items: { orderBy: { id: 'asc' } } },
+          })
+          for (const p of priced) {
+            await tx.saleItems.update({
+              where: { id: p.item.id },
+              data: { returnedQuantityMilli: { increment: p.wanted.quantityMilli } },
+            })
+          }
+
+          // Same lock order as the sales: by variant.
+          const back = priced
+            .filter(p => p.wanted.restock)
+            .sort((a, b) =>
+              a.item.variantId < b.item.variantId
+                ? -1
+                : a.item.variantId > b.item.variantId
+                  ? 1
+                  : 0,
+            )
+          for (const p of back) {
+            const returnItem = saleReturn.items.find(
+              r => r.saleItemId === p.item.id,
+            )
+            await applyMovement(
+              tx,
+              organizationId,
+              p.item.variantId,
+              'RETURN',
+              p.wanted.quantityMilli,
+              {
+                allowNegative: true,
+                userId: ctx.userId,
+                returnItemId: returnItem?.id,
+                unitCostCents: p.item.unitCostCents,
+                reason: input.reason,
+              },
+            )
+          }
+
+          if (input.refundMethod === 'CASH' && totalCents > 0) {
+            const sessionId = await this.refundSessionOf(tx, ctx, sale)
+            await lockSession(tx, organizationId, sessionId, 'share')
+            await tx.cashMovements.create({
+              data: {
+                organizationId,
+                cashSessionId: sessionId,
+                type: 'REFUND',
+                amountCents: -totalCents,
+                reason: input.reason,
+                userId: ctx.userId,
+                approvedById: approverId,
+                saleId,
+                returnId: saleReturn.id,
+              },
+            })
+            return tx.returns.update({
+              where: { id: saleReturn.id },
+              data: { cashSessionId: sessionId },
+              include: { items: { orderBy: { id: 'asc' } } },
+            })
+          }
+          return saleReturn
+        },
+        { timeout: 30_000 },
+      )
+      return { saleReturn: created, replayed: false }
+    } catch (error) {
+      // A concurrent retry with the same id committed first.
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        const winner = await this.replayOfReturn(
+          ctx,
+          saleId,
+          input.clientRequestId,
+        )
+        if (winner) return { saleReturn: winner, replayed: true }
+      }
+      throw error
+    }
+  }
+
+  /** The drawer of the sale's shift if still open, otherwise the caller's own. */
+  private async refundSessionOf(
+    tx: Prisma.TransactionClient,
+    ctx: StoreContext,
+    sale: { cashSessionId: string },
+  ): Promise<string> {
+    const original = await tx.cashSessions.findUniqueOrThrow({
+      where: { id: sale.cashSessionId },
+    })
+    if (original.status === 'OPEN') return original.id
+    const mine = await tx.cashSessions.findFirst({
+      where: {
+        organizationId: ctx.organizationId,
+        openedById: ctx.userId,
+        status: 'OPEN',
+      },
+      select: { id: true },
+    })
+    if (!mine) {
+      throw new DomainError(409, 'sale:noSessionForRefund', {
+        code: 'sale_no_session_for_refund',
+      })
+    }
+    return mine.id
+  }
+
+  /** The stored return of a replayed id: only to who made it, or to a manager. */
+  private async replayOfReturn(
+    ctx: StoreContext,
+    saleId: string,
+    clientRequestId: string,
+  ) {
+    const stored = await prisma.returns.findUnique({
+      where: {
+        organizationId_clientRequestId: {
+          organizationId: ctx.organizationId,
+          clientRequestId,
+        },
+      },
+      include: { items: { orderBy: { id: 'asc' } } },
+    })
+    if (!stored) return null
+    if (
+      stored.saleId !== saleId ||
+      (ctx.role === 'cashier' && stored.createdById !== ctx.userId)
+    ) {
+      throw new DomainError(409, 'sale:returnRequestIdReused', {
+        code: 'return_request_id_reused',
+      })
+    }
+    return stored
   }
 
   async receipt(ctx: StoreContext, saleId: string) {

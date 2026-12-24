@@ -381,7 +381,7 @@ export class FinanceService {
   ): Promise<number> {
     const local = localTimeSql(Prisma.sql`s."occurredAt"`, timezone)
     const recent = addDays(from, -MAX_SETTLEMENT_DAYS)
-    const [entries, settled, pending] = await Promise.all([
+    const [entries, settled, pending, returned] = await Promise.all([
       prisma.$queryRaw<{ amount: bigint | null }[]>`
         SELECT SUM(CASE WHEN e."direction"::text = 'RECEIVABLE' THEN 1 ELSE -1 END
                    * COALESCE(e."paidAmountCents", e."amountCents")) AS "amount"
@@ -413,9 +413,16 @@ export class FinanceService {
            AND s."occurredAt" >= ${startOfDaySql(recent, timezone)}
            AND s."occurredAt" < ${startOfDaySql(from, timezone)}
          GROUP BY 1, 2, 3`,
+      // Money given back to customers (cash, Pix or card) before the range.
+      prisma.$queryRaw<{ amount: bigint | null }[]>`
+        SELECT SUM(rt."totalCents") AS "amount" FROM "returns" rt
+         WHERE rt."organizationId" = ${organizationId}::uuid
+           AND rt."createdAt" < ${startOfDaySql(from, timezone)}`,
     ])
     let total =
-      Number(entries[0]?.amount ?? 0) + Number(settled[0]?.amount ?? 0)
+      Number(entries[0]?.amount ?? 0) +
+      Number(settled[0]?.amount ?? 0) -
+      Number(returned[0]?.amount ?? 0)
     for (const row of pending) {
       const settles = addDays(row.day, settlementDays(rules, row))
       if (settles < from && settles <= today) total += Number(row.amount)
@@ -439,6 +446,7 @@ export class FinanceService {
    *   range is left out, one paid in it but due outside goes on the paid day,
    *   and an open one overdue before the range goes on the first day. Paid
    *   entries count what was really paid;
+   * - returns: money given back goes out on the day of the return, in both;
    * - realized: entries by payment date, plus sale money whose settlement date
    *   has already arrived.
    * Cash and Pix settle on the day of the sale; a card settles
@@ -449,7 +457,7 @@ export class FinanceService {
     const today = localDate(new Date(), timezone)
     const rules = await this.listCardFeeRules(organizationId)
     const local = localTimeSql(Prisma.sql`s."occurredAt"`, timezone)
-    const [due, paid, sales] = await Promise.all([
+    const [due, paid, sales, returned] = await Promise.all([
       // By due date. Not what was paid before the range (already in the
       // opening balance). An open entry overdue before the range lands on its
       // first day. A paid one counts what was really paid, like the balance.
@@ -504,6 +512,15 @@ export class FinanceService {
            AND s."occurredAt" >= ${startOfDaySql(addDays(from, -MAX_SETTLEMENT_DAYS), timezone)}
            AND s."occurredAt" < ${startOfDaySql(addDays(to, 1), timezone)}
          GROUP BY 1, 2, 3`,
+      // Money given back on the day of the return, whatever the sale day.
+      prisma.$queryRaw<{ day: string; amount: bigint }[]>`
+        SELECT to_char(${localTimeSql(Prisma.sql`rt."createdAt"`, timezone)}, 'YYYY-MM-DD') AS "day",
+               SUM(rt."totalCents") AS "amount"
+          FROM "returns" rt
+         WHERE rt."organizationId" = ${organizationId}::uuid
+           AND rt."createdAt" >= ${startOfDaySql(from, timezone)}
+           AND rt."createdAt" < ${startOfDaySql(addDays(to, 1), timezone)}
+         GROUP BY 1`,
     ])
 
     const days = new Map<
@@ -545,6 +562,12 @@ export class FinanceService {
         day.realizedOutCents += Number(row.amount)
         day.forecastOutCents += dueOutside
       }
+    }
+    for (const row of returned) {
+      const day = days.get(row.day)
+      if (!day) continue
+      day.forecastOutCents += Number(row.amount)
+      day.realizedOutCents += Number(row.amount)
     }
     for (const row of sales) {
       const settles = addDays(row.day, settlementDays(rules, row))
@@ -631,6 +654,7 @@ export class FinanceService {
     return {
       month,
       revenueCents: sales.revenueCents,
+      returnsCents: sales.returnsCents,
       cardFeeCents: sales.cardFeeCents,
       netRevenueCents,
       cogsCents: sales.cogsCents,

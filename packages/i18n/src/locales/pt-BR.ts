@@ -305,6 +305,7 @@ export const ptBR = {
     actions: {
       sale_cancel: 'Cancelou uma venda',
       sale_review: 'Conferiu uma venda',
+      sale_return: 'Fez uma devolução de venda',
       cash_session_open: 'Abriu o caixa',
       cash_session_close: 'Fechou o caixa',
       cash_movement_supply: 'Fez um suprimento de caixa',
@@ -549,6 +550,11 @@ export const ptBR = {
     reviewForbidden: 'Só o dono ou o gerente conferem vendas.',
     reviewOwnSale: 'Outra pessoa precisa conferir uma venda sua.',
     requestIdReused: 'Esta venda já foi registrada por outro operador.',
+    returnNotCompleted: 'Só uma venda concluída pode ter devolução.',
+    returnMethodNotUsed: 'Essa forma de devolução não foi usada no pagamento da venda.',
+    returnItemNotFound: 'Esse item não faz parte da venda.',
+    returnExceedsSold: 'A quantidade devolvida passa do que ainda pode voltar.',
+    returnRequestIdReused: 'Esta devolução já foi registrada por outra pessoa.',
   },
   finance: {
     entryNotFound: 'Lançamento não encontrado',

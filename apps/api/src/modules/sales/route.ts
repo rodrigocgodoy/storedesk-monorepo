@@ -11,6 +11,8 @@ import {
 import {
   cancelSaleBodySchema,
   cancelSaleResponseSchema,
+  createReturnBodySchema,
+  createReturnResponseSchema,
   createSaleBodySchema,
   listSalesQuerySchema,
   listSalesResponseSchema,
@@ -21,6 +23,27 @@ import {
   saleSchema,
 } from './schemas.js'
 import type { SaleDetail } from './service.js'
+
+type ReturnRow = Omit<SaleDetail['returns'][number], never>
+
+const saleReturn = (r: ReturnRow) => ({
+  id: r.id,
+  saleId: r.saleId,
+  refundMethod: r.refundMethod,
+  totalCents: r.totalCents,
+  reason: r.reason,
+  createdById: r.createdById,
+  approvedById: r.approvedById,
+  cashSessionId: r.cashSessionId,
+  createdAt: r.createdAt.toISOString(),
+  items: r.items.map(i => ({
+    id: i.id,
+    saleItemId: i.saleItemId,
+    quantityMilli: i.quantityMilli,
+    amountCents: i.amountCents,
+    restock: i.restock,
+  })),
+})
 
 const errors = {
   400: saleErrorSchema,
@@ -43,7 +66,7 @@ const peopleOf = (s: { cashierId: string; reviewedById: string | null }) => [
 ]
 
 function reviewFields(
-  s: Omit<SaleDetail, 'items' | 'payments' | 'cashSession'>,
+  s: Omit<SaleDetail, 'items' | 'payments' | 'cashSession' | 'returns'>,
   names: Map<string, string>,
 ) {
   return {
@@ -58,7 +81,7 @@ function reviewFields(
 
 function summary(
   ctx: StoreContext,
-  s: Omit<SaleDetail, 'items' | 'payments' | 'cashSession'> & {
+  s: Omit<SaleDetail, 'items' | 'payments' | 'cashSession' | 'returns'> & {
     payments: Pick<SaleDetail['payments'][number], 'method'>[]
     cashSession: { register: { code: string } }
   },
@@ -121,6 +144,7 @@ function detail(ctx: StoreContext, s: SaleDetail, names: Map<string, string>) {
       authorizationCode: p.authorizationCode,
       ...(cost ? { feeCents: p.feeCents } : {}),
     })),
+    returns: s.returns.map(saleReturn),
   }
 }
 
@@ -270,6 +294,69 @@ export const salesRoute = tp(async scope => {
       })
       const names = await sales.names(peopleOf(sale))
       return reply.status(200).send({ ...detail(ctx, sale, names), refunds })
+    },
+  )
+
+  scope.post(
+    '/sales/:saleId/returns',
+    {
+      preValidation: storeGuard(scope, { sale: ['read'] }),
+      schema: {
+        tags: ['Sales'],
+        operationId: 'createSaleReturn',
+        summary:
+          'Take goods of a sale back, whole or in part: stock returns, cash leaves the drawer (a cashier needs a manager PIN). Idempotent by clientRequestId (201 first time, 200 on replay)',
+        params: saleParamsSchema,
+        body: createReturnBodySchema,
+        response: {
+          200: createReturnResponseSchema,
+          201: createReturnResponseSchema,
+          ...errors,
+          409: saleErrorSchema,
+          422: saleErrorSchema,
+          429: saleErrorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const ctx = await requireStore(scope, request, reply, {
+        sale: ['read'],
+      })
+      if (!ctx) return reply
+      const { saleReturn: created, replayed } = await sales.createReturn(
+        ctx,
+        request.params.saleId,
+        request.body,
+      )
+      const sale = await sales.getDetail(ctx, request.params.saleId)
+      if (!replayed) {
+        await audit.record({
+          action: AUDIT_ACTIONS.saleReturn,
+          actorId: ctx.userId,
+          organizationId: ctx.organizationId,
+          targetType: 'sale',
+          targetId: sale.id,
+          metadata: {
+            name: sale.code,
+            returnId: created.id,
+            totalCents: created.totalCents,
+            refundMethod: created.refundMethod,
+            reason: created.reason,
+            items: created.items.length,
+            approvedById: created.approvedById,
+          },
+          ...requestMeta(request),
+        })
+      }
+      const names = await sales.names(peopleOf(sale))
+      return reply.status(replayed ? 200 : 201).send({
+        ...saleReturn(created),
+        handledBy:
+          created.refundMethod === 'CASH'
+            ? ('CASH_DRAWER' as const)
+            : ('MANUAL' as const),
+        sale: detail(ctx, sale, names),
+      })
     },
   )
 
