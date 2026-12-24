@@ -16,7 +16,8 @@
     "admin:create": "tsx src/scripts/create-admin.ts",
     "seed:demo-users": "tsx src/scripts/seed-demo-users.ts",
     "seed:demo-activity": "tsx src/scripts/seed-demo-activity.ts",
-    "check:barcode-lookup": "tsx src/scripts/check-barcode-lookup.ts"
+    "check:barcode-lookup": "tsx src/scripts/check-barcode-lookup.ts",
+    "ai:fill-demo-cache": "tsx src/scripts/fill-ai-demo-cache.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1061.0",
@@ -29,6 +30,7 @@
     "@fastify/rate-limit": "^10.3.0",
     "@fastify/sensible": "^6.0.4",
     "@fastify/swagger": "^9.6.1",
+    "@repo/ai": "workspace:*",
     "@repo/database": "workspace:*",
     "@repo/emails": "workspace:*",
     "@repo/env": "workspace:*",

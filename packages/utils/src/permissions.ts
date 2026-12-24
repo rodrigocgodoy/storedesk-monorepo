@@ -28,6 +28,8 @@ export const statement = {
   // Back-office money: accounts payable/receivable, cash flow, profit and loss.
   finance: ['read', 'manage'],
   report: ['read'],
+  // AI assistant (ask, read invoices, summaries): owner and manager only.
+  ai: ['use'],
   cardFee: ['manage'],
 } as const
 
@@ -60,6 +62,7 @@ export const manager = ac.newRole({
   approvalPin: ['manage'],
   finance: ['read', 'manage'],
   report: ['read'],
+  ai: ['use'],
 })
 
 /** Owner: everything. */
@@ -75,6 +78,7 @@ export const owner = ac.newRole({
   approvalPin: ['manage'],
   finance: ['read', 'manage'],
   report: ['read'],
+  ai: ['use'],
   cardFee: ['manage'],
   // The trail names who did what: the owner reads it, nobody else.
   audit: ['read'],

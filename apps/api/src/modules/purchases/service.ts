@@ -21,6 +21,8 @@ export type CreatePurchaseInput = {
   receivedAt?: string
   notes?: string | null
   items: PurchaseItemInput[]
+  /** Set only by the AI draft confirmation (unique: one purchase per draft). */
+  aiDraftId?: string
 }
 
 const detailInclude = {
@@ -148,6 +150,7 @@ export class PurchaseService {
           invoiceNumber: input.invoiceNumber ?? null,
           notes: input.notes ?? null,
           status: 'RECEIVED',
+          aiDraftId: input.aiDraftId ?? null,
           orderedAt: null,
           receivedAt,
           receivedById: userId,

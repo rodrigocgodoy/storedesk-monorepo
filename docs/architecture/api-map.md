@@ -174,17 +174,25 @@ Only module allowed to insert `stock_movements` (ADR 0001); others call its serv
 | `getStoreSettings` | GET `/store-settings` | O M C (C: receipt fields only) |
 | `updateStoreSettings` | PATCH `/store-settings` | O |
 
-### `ai/` — M5 · Vision (see the AI spec)
+### `ai/` — M5 · Vision · Peter (screens)
+
+Cashier gets 403 on everything except the public demo. Without
+`ANTHROPIC_API_KEY` the AI routes answer 503 `ai:disabled` (closing summary and
+restock still return their fixed, computed content). Details: [ai.md](./ai.md).
 
 | operationId | Method and path | Roles |
 |---|---|---|
-| `askStore` | POST `/ai/conversations/:conversationId/messages` | O M |
+| `getAiStatus` | GET `/ai/status` | O M |
+| `askStore` | POST `/ai/chat` | O M |
 | `createAiExtraction` | POST `/ai/extractions` | O M |
 | `getAiDraft` | GET `/ai/drafts/:draftId` | O M |
 | `confirmAiDraft` | POST `/ai/drafts/:draftId/confirm` | O M |
 | `discardAiDraft` | POST `/ai/drafts/:draftId/discard` | O M |
-| `createRestockPlan` | POST `/ai/restock-plans` | O M |
-| `getCashSessionSummaryDraft` | GET `/ai/cash-sessions/:sessionId/summary` | O M |
+| `createClosingSummary` | POST `/ai/closing-summary` | O M |
+| `saveClosingSummary` | POST `/ai/closing-summary/save` | O M |
+| `createRestockSuggestion` | POST `/ai/restock` | O M |
+| `getAiDemoQuestions` | GET `/ai/demo/questions` | public |
+| `askAiDemo` | POST `/ai/demo/ask` | public |
 
 ### Existing boilerplate modules (unchanged)
 

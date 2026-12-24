@@ -1,4 +1,6 @@
 import type { FastifyInstance } from 'fastify'
+import { AiDraftService } from '@/modules/ai/drafts.js'
+import { AiService } from '@/modules/ai/service.js'
 import { ApiKeyService } from '@/modules/api-keys/service.js'
 import { ApprovalService } from '@/modules/approvals/service.js'
 import { AuditService } from '@/modules/audit/service.js'
@@ -40,6 +42,8 @@ declare module 'fastify' {
       cashSessions: CashSessionService
       sales: SaleService
       finance: FinanceService
+      ai: AiService
+      aiDrafts: AiDraftService
     }
   }
 }
@@ -52,25 +56,39 @@ export function createServices(): FastifyInstance['services'] {
   const subscription = new SubscriptionService()
   const stock = new StockService()
   const approvals = new ApprovalService()
+  const entitlements = new EntitlementsService(subscription)
+  const audit = new AuditService()
+  const catalog = new CatalogService()
+  const purchases = new PurchaseService()
+  const finance = new FinanceService()
+  const ai = new AiService({
+    entitlements,
+    audit,
+    catalog,
+    purchases,
+    finance,
+  })
   return {
     auth: new BetterAuthService(),
     payment: new PaymentService(),
     subscription,
     // Reusa a mesma instância de SubscriptionService (resolve o plano ativo).
-    entitlements: new EntitlementsService(subscription),
-    audit: new AuditService(),
+    entitlements,
+    audit,
     apiKeys: new ApiKeyService(),
     me: new MeService(),
     notifications: new NotificationService(),
     storage: new StorageService(),
-    catalog: new CatalogService(),
+    catalog,
     barcodes: new BarcodeService(),
     suppliers: new SupplierService(),
     stock,
-    purchases: new PurchaseService(),
+    purchases,
     approvals,
     cashSessions: new CashSessionService(approvals),
     sales: new SaleService(approvals, stock),
-    finance: new FinanceService(),
+    finance,
+    ai,
+    aiDrafts: new AiDraftService(ai, catalog, purchases, audit),
   }
 }

@@ -1285,6 +1285,48 @@ model AiDrafts {
 /// Approval PIN of an owner or manager (ADR 0010). Only a salted scrypt hash is
 /// stored; the PIN itself is never logged or returned.
 
+/// One model call of the AI features: tokens and the estimated cost, for the
+/// monthly report and the spend cap. Never stores the question, the answer or
+/// the file (privacy: SPEC 4.4).
+model AiCalls {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String   @db.Uuid
+  userId           String?  @db.Uuid
+  /// chat | extraction | summary | restock | demo
+  feature          String
+  /// the model that answered
+  model            String
+  inputTokens      Int      @default(0)
+  outputTokens     Int      @default(0)
+  cacheReadTokens  Int      @default(0)
+  cacheWriteTokens Int      @default(0)
+  /// estimated cost in millionths of a US dollar
+  costMicroUsd     Int      @default(0)
+  /// ok | refused | invalid | failed
+  outcome          String
+  durationMs       Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+  @@map("ai_calls")
+}
+
+/// Short server-side history of "Ask your store" (last exchanges only; the
+/// client never sends history). Kept 30 days.
+model AiChatMessages {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @db.Uuid
+  userId         String   @db.Uuid
+  conversationId String   @db.Uuid
+  /// user | assistant
+  role           String
+  content        String
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, userId, conversationId, createdAt], map: "ai_chat_messages_lookup_idx")
+  @@map("ai_chat_messages")
+}
+
 model ApprovalPins {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String   @db.Uuid

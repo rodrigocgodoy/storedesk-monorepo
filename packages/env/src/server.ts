@@ -123,6 +123,21 @@ export const serverEnvSchema = z.object({
   S3_BUCKET: z.string().default(''),
   S3_REGION: z.string().default('auto'),
   S3_PUBLIC_URL: z.string().default(''),
+
+  // IA (Storedesk) — opcional. Sem `ANTHROPIC_API_KEY` a IA fica desligada com
+  // mensagem clara e o resto do sistema segue normal. Modelo por função vem
+  // daqui (padrão: Haiku 5.5). Veja docs/architecture/ai.md.
+  ANTHROPIC_API_KEY: z.string().default(''),
+  AI_MODEL_CHAT: z.string().default('claude-haiku-5-5'),
+  AI_MODEL_EXTRACTION: z.string().default('claude-haiku-5-5'),
+  AI_MODEL_SUMMARY: z.string().default('claude-haiku-5-5'),
+  AI_MODEL_RESTOCK: z.string().default('claude-haiku-5-5'),
+  // Teto de gasto por loja por mês (US$). O plano pode ser mais baixo.
+  AI_STORE_MONTHLY_BUDGET_USD: z.coerce.number().positive().default(2),
+  // Demo pública: loja de demonstração, teto diário (US$) e perguntas grátis.
+  AI_DEMO_ORG_ID: z.string().default(''),
+  AI_DEMO_DAILY_BUDGET_USD: z.coerce.number().positive().default(0.25),
+  AI_DEMO_FREE_QUESTIONS: z.coerce.number().int().min(0).default(5),
   // Tamanho máximo de upload de avatar (bytes). Default 2 MB.
   AVATAR_MAX_BYTES: z.coerce.number().int().positive().default(2_097_152),
   // Foto de produto/variação (owner/manager). Limite aplicado na policy do POST pré-assinado.
