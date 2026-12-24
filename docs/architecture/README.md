@@ -15,6 +15,7 @@ needs to break one, change the record first.
 | [0007](./0007-ai-data-access.md) | AI reads through a read-only role and writes only drafts | Accepted |
 | [0008](./0008-barcode-lookup.md) | Barcode suggestion from public bases (ODbL) and in-house EAN-13 | Accepted |
 | [0009](./0009-purchase-receiving-and-cost.md) | Receiving purchases and weighted average cost | Accepted |
+| [0010](./0010-sales-cash-and-approval.md) | Cashier sales, cash session guards and manager approval | Accepted |
 
 Other documents:
 

@@ -101,7 +101,7 @@ Only module allowed to insert `stock_movements` (ADR 0001); others call its serv
 | `createRegister` | POST `/registers` | O |
 | `updateRegister` | PATCH `/registers/:registerId` | O |
 | `openCashSession` | POST `/cash-sessions` | O M C |
-| `getCurrentCashSession` | GET `/registers/:registerId/current-session` | O M C (C: no expected amount) |
+| `getCurrentCashSession` | GET `/cash-sessions/current` (operator's own session) | O M C (C: no expected amount) |
 | `addCashMovement` | POST `/cash-sessions/:sessionId/movements` (sangria/suprimento, idempotent) | O M C |
 | `closeCashSession` | POST `/cash-sessions/:sessionId/close` (blind count) | O M C (response hides the difference from C) |
 | `listCashSessions` | GET `/cash-sessions` | O M |
@@ -116,7 +116,8 @@ Only module allowed to insert `stock_movements` (ADR 0001); others call its serv
 | `listSales` | GET `/sales` | O M; C only own session |
 | `getSale` | GET `/sales/:saleId` | O M; C only own session |
 | `cancelSale` | POST `/sales/:saleId/cancel` | O M (C with manager approval) |
-| `getPublicReceipt` | GET `/receipts/:receiptToken` (no session, rate limited) | public |
+| `getSaleReceipt` | GET `/sales/:saleId/receipt` (authenticated receipt data, ADR 0010) | O M C |
+| `getPublicReceipt` (not built) | GET `/receipts/:receiptToken` (no session, rate limited) | public |
 | `createReturn` | POST `/sales/:saleId/returns` (idempotent) | O M (C with manager approval) |
 | `listReturns` | GET `/returns` | O M |
 
@@ -125,7 +126,8 @@ Only module allowed to insert `stock_movements` (ADR 0001); others call its serv
 | operationId | Method and path | Roles |
 |---|---|---|
 | `getPosCatalog` | GET `/pos/catalog?since=` (snapshot for offline use, no cost) | O M C |
-| `approveWithManager` | POST `/pos/manager-approvals` (PIN check, returns a short-lived approval token) | O M C (the approver must be O/M) |
+| `checkApprovalPin` | POST `/approvals/check`; `setApprovalPin` PUT `/approval-pin`; `getApprovalPinStatus` GET `/approval-pin` (built instead of the token flow, ADR 0010) | O M C |
+| `approveWithManager` (not built) | POST `/pos/manager-approvals` (PIN check, returns a short-lived approval token) | O M C (the approver must be O/M) |
 
 ### `customers/` — M3 · Bruce · Peter
 
