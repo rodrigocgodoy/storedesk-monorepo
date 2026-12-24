@@ -25,6 +25,9 @@ export default mergeConfig(
       // os dados de outro no meio do teste. Sem banco (só unitários), mantém o
       // paralelismo.
       fileParallelism: !testDbUrl && !testRedisUrl && !testS3Endpoint,
+      // Integration tests drive a real database: on a loaded machine one
+      // scenario can pass 5 s without anything being wrong (same as app/pos).
+      testTimeout: 20_000,
       // Env hermético: não depende do .env real. A API não conecta no banco ao
       // subir (Pool é lazy); só rotas que consultam o DB precisariam dele.
       env: {
