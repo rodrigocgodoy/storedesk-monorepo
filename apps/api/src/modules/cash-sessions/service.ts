@@ -1,10 +1,14 @@
 import type { CashSessions, Registers } from '@repo/database'
 import { Prisma, prisma } from '@repo/database'
+import type { ApprovalService } from '@/modules/approvals/service.js'
 import { DomainError, notFound } from '@/utils/domain-error.js'
 import { pageMeta } from '@/utils/pagination.js'
 import { roleCan, type StoreContext } from '@/utils/store.js'
 
 type Tx = Prisma.TransactionClient
+
+/** Refusals after which a session's withdrawals need a manager (ADR 0010). */
+const MAX_REFUSED_WITHDRAWALS = 3
 
 const DEFAULT_REGISTER = { code: 'C1', name: 'Caixa 1' }
 
@@ -37,6 +41,8 @@ export async function lockSession(
 
 /** Cash sessions and registers of one store (ADR 0006, ADR 0010). */
 export class CashSessionService {
+  constructor(private readonly approvals: ApprovalService) {}
+
   // ── Registers ─────────────────────────────────────────────────────────────
 
   listRegisters(organizationId: string): Promise<Registers[]> {
@@ -231,9 +237,10 @@ export class CashSessionService {
       amountCents: number
       reason: string
       clientRequestId?: string
+      approval?: { pin: string }
     },
   ) {
-    await this.findForWork(ctx, sessionId)
+    const current = await this.findForWork(ctx, sessionId)
     const find = () =>
       input.clientRequestId
         ? prisma.cashMovements.findUnique({
@@ -253,6 +260,14 @@ export class CashSessionService {
       }
       return { movement: replay, replayed: true }
     }
+    // Checked before the transaction: scrypt is CPU work.
+    const approvedById =
+      input.type === 'WITHDRAWAL' &&
+      current.status === 'OPEN' &&
+      current.refusedWithdrawalCount >= MAX_REFUSED_WITHDRAWALS
+        ? (await this.approvals.resolve(ctx, input.approval?.pin, 'withdrawal'))
+            .approverId
+        : null
     try {
       const movement = await prisma.$transaction(async tx => {
         // A withdrawal takes the session alone, so two of them cannot both
@@ -280,15 +295,26 @@ export class CashSessionService {
                 },
               })
             : null
-          const drawer = await tx.cashMovements.aggregate({
-            where: { cashSessionId: sessionId },
-            _sum: { amountCents: true },
-          })
-          // No amount in the error: the cashier must not learn the expected.
-          if (!done && input.amountCents > (drawer._sum.amountCents ?? 0)) {
-            throw new DomainError(422, 'cashSession:withdrawalAboveDrawer', {
-              code: 'cash_withdrawal_above_drawer',
+          if (!done) {
+            // The count may have reached the limit while we waited for the lock.
+            if (
+              session.refusedWithdrawalCount >= MAX_REFUSED_WITHDRAWALS &&
+              !approvedById
+            ) {
+              await this.approvals.resolve(ctx, undefined, 'withdrawal')
+            }
+            const drawer = await tx.cashMovements.aggregate({
+              where: { cashSessionId: sessionId },
+              _sum: { amountCents: true },
             })
+            if (input.amountCents > (drawer._sum.amountCents ?? 0)) {
+              // Returned, not thrown: the count must survive the refusal.
+              await tx.cashSessions.update({
+                where: { id: sessionId },
+                data: { refusedWithdrawalCount: { increment: 1 } },
+              })
+              return null
+            }
           }
         }
         return tx.cashMovements.create({
@@ -302,10 +328,17 @@ export class CashSessionService {
                 : input.amountCents,
             reason: input.reason,
             userId: ctx.userId,
+            approvedById,
             clientRequestId: input.clientRequestId,
           },
         })
       })
+      // No amount in the error: the cashier must not learn the expected.
+      if (!movement) {
+        throw new DomainError(422, 'cashSession:withdrawalAboveDrawer', {
+          code: 'cash_withdrawal_above_drawer',
+        })
+      }
       return { movement, replayed: false }
     } catch (error) {
       if (

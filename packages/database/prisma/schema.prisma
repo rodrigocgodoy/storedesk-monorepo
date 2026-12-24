@@ -630,6 +630,9 @@ model ProductVariants {
   costCents           Int                   @default(0)
   /// alert when the balance falls to or below this quantity
   minStockMilli       Int                   @default(0)
+  /// registered at the counter and never counted: sells without a stock limit
+  /// until a purchase, adjustment or count gives it a balance (ADR 0001)
+  stockPending        Boolean               @default(false)
   /// optional photo of this size/colour; falls back to the product image
   imageKey            String?
   isActive            Boolean               @default(true)
@@ -937,6 +940,9 @@ model CashSessions {
   /// countedCents − expectedCents (negative = missing cash)
   differenceCents    Int?
   closingNotes       String?
+  /// withdrawals refused for going above the drawer; from 3 on, any new
+  /// withdrawal of this session needs a manager (ADR 0010)
+  refusedWithdrawalCount Int           @default(0)
   /// AI (or fixed template) closing summary, attached only when an owner or
   /// manager clicks "save"; shape = ClosingSummary in @repo/ai
   closingSummary     Json?

@@ -1,4 +1,5 @@
 import { prisma } from '@repo/database'
+import { verifyPassword } from 'better-auth/crypto'
 import { DomainError } from '@/utils/domain-error.js'
 import { parseStoreRole, type StoreContext } from '@/utils/store.js'
 import { hashPin, verifyPin } from './pin.js'
@@ -7,6 +8,8 @@ import { hashPin, verifyPin } from './pin.js'
 const WINDOW_MS = 15 * 60_000
 const LIMIT_PER_USER = 5
 const LIMIT_PER_STORE = 20
+/** With the store over its limit, one typo does not lock an operator out. */
+const LIMIT_PER_USER_UNDER_PRESSURE = 2
 
 /** Failures only, in memory and per process (same caveat as the barcode limiter). */
 class FailureWindow {
@@ -23,10 +26,6 @@ class FailureWindow {
     const list = this.recent(key, now)
     if (list.length < limit) return 0
     return Math.max(1, Math.ceil((WINDOW_MS - (now - (list[0] ?? now))) / 1000))
-  }
-
-  has(key: string, now: number): boolean {
-    return this.recent(key, now).length > 0
   }
 
   forget(key: string): void {
@@ -75,6 +74,60 @@ export class ApprovalService {
     })
   }
 
+  /**
+   * Changing an existing PIN needs the current PIN or the account password, so
+   * a session left open cannot be used to take over the approval. The first PIN
+   * needs neither. Wrong answers are limited like wrong PINs.
+   */
+  async confirmChange(
+    organizationId: string,
+    userId: string,
+    proof: { currentPin?: string; password?: string },
+    now = Date.now(),
+  ): Promise<void> {
+    const row = await prisma.approvalPins.findUnique({
+      where: { organizationId_userId: { organizationId, userId } },
+      select: { pinHash: true },
+    })
+    if (!row) return
+    if (!proof.currentPin && !proof.password) {
+      throw new DomainError(403, 'approval:confirmationRequired', {
+        code: 'approval_pin_confirmation_required',
+      })
+    }
+    const key = `c:${organizationId}:${userId}`
+    const wait = this.failures.blockedFor(key, LIMIT_PER_USER, now)
+    if (wait > 0) {
+      throw new DomainError(429, 'approval:tooManyAttempts', {
+        code: 'approval_rate_limited',
+        retryAfterSeconds: wait,
+      })
+    }
+    // Counted before the slow check, so parallel guesses cannot slip through.
+    this.failures.add(key, now)
+    const confirmed = proof.currentPin
+      ? await verifyPin(proof.currentPin, row.pinHash)
+      : await this.isAccountPassword(userId, proof.password ?? '')
+    if (!confirmed) {
+      throw new DomainError(403, 'approval:confirmationInvalid', {
+        code: 'approval_pin_confirmation_invalid',
+      })
+    }
+    this.failures.forget(key)
+  }
+
+  private async isAccountPassword(
+    userId: string,
+    password: string,
+  ): Promise<boolean> {
+    const account = await prisma.accounts.findFirst({
+      where: { userId, providerId: 'credential' },
+      select: { password: true },
+    })
+    if (!account?.password) return false
+    return verifyPassword({ hash: account.password, password })
+  }
+
   async hasPin(organizationId: string, userId: string): Promise<boolean> {
     const row = await prisma.approvalPins.findUnique({
       where: { organizationId_userId: { organizationId, userId } },
@@ -86,8 +139,8 @@ export class ApprovalService {
   /**
    * Finds the owner or manager of this store whose PIN is `pin`. Wrong PINs are
    * counted per requester and per store; over the limit the answer is 429 and
-   * the PIN is not even checked. The store limit only holds back requesters who
-   * have a wrong attempt of their own, and a right PIN clears the requester's
+   * the PIN is not even checked. The store limit only holds back requesters with
+   * two wrong attempts of their own, and a right PIN clears the requester's
    * count. When several approvers share the PIN, an owner wins, then the oldest
    * PIN. The PIN is never logged or returned.
    */
@@ -101,9 +154,11 @@ export class ApprovalService {
     const storeKey = `s:${organizationId}`
     const wait = Math.max(
       this.failures.blockedFor(userKey, LIMIT_PER_USER, now),
-      this.failures.has(userKey, now)
-        ? this.failures.blockedFor(storeKey, LIMIT_PER_STORE, now)
-        : 0,
+      // Over the store limit: whichever of the two windows frees up first.
+      Math.min(
+        this.failures.blockedFor(storeKey, LIMIT_PER_STORE, now),
+        this.failures.blockedFor(userKey, LIMIT_PER_USER_UNDER_PRESSURE, now),
+      ),
     )
     if (wait > 0) {
       throw new DomainError(429, 'approval:tooManyAttempts', {
@@ -156,7 +211,7 @@ export class ApprovalService {
   async resolve(
     ctx: StoreContext,
     pin: string | undefined,
-    reason: 'discount' | 'stock' | 'cancel',
+    reason: 'discount' | 'stock' | 'cancel' | 'withdrawal',
   ): Promise<Approval> {
     if (ctx.role !== 'cashier') return { approverId: ctx.userId }
     if (!pin) {

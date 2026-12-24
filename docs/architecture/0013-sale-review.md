@@ -39,3 +39,6 @@ item and date controls could be skipped by sending `origin: OFFLINE_SYNC`.
 - Price is compared with the catalog at sync time: a price changed after the
   sale also flags it.
 - Older sales are not re-checked for discount, price, item or date.
+
+A manager cannot review a sale they made themselves (403 `sale_review_own`);
+the owner can.

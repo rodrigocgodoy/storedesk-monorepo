@@ -296,8 +296,10 @@ export const cashSessionsRoute = tp(async scope => {
           200: movementResponseSchema,
           201: movementResponseSchema,
           ...errors,
+          403: cashErrorSchema,
           409: cashErrorSchema,
           422: cashErrorSchema,
+          429: cashErrorSchema,
         },
       },
     },
@@ -308,10 +310,11 @@ export const cashSessionsRoute = tp(async scope => {
       if (!ctx) return reply
       const { sessionId } = request.params
       const { type, amountCents, reason } = request.body
-      const record = (action: string) =>
+      const record = (action: string, extra: Record<string, unknown> = {}) =>
         trail(request, ctx, action, 'cash_session', sessionId, {
           amountCents,
           reason,
+          ...extra,
         })
       let result: Awaited<ReturnType<typeof cashSessions.addMovement>>
       try {
@@ -320,9 +323,13 @@ export const cashSessionsRoute = tp(async scope => {
         // Refusals are kept too: retrying amounts would probe the drawer.
         if (
           error instanceof DomainError &&
-          error.data?.code === 'cash_withdrawal_above_drawer'
+          type === 'WITHDRAWAL' &&
+          (error.data?.code === 'cash_withdrawal_above_drawer' ||
+            String(error.data?.code).startsWith('approval_'))
         ) {
-          await record(AUDIT_ACTIONS.cashWithdrawalRefused)
+          await record(AUDIT_ACTIONS.cashWithdrawalRefused, {
+            code: error.data?.code,
+          })
         }
         throw error
       }
@@ -332,6 +339,7 @@ export const cashSessionsRoute = tp(async scope => {
           type === 'WITHDRAWAL'
             ? AUDIT_ACTIONS.cashWithdrawal
             : AUDIT_ACTIONS.cashSupply,
+          movement.approvedById ? { approvedById: movement.approvedById } : {},
         )
       }
       return reply

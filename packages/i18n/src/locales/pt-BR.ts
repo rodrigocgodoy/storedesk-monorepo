@@ -489,6 +489,9 @@ export const ptBR = {
   approval: {
     required: 'Um gerente precisa aprovar. Peça a senha do gerente.',
     invalidPin: 'Senha incorreta.',
+    confirmationRequired:
+      'Informe a senha de aprovação atual ou a senha da conta.',
+    confirmationInvalid: 'Senha atual incorreta.',
     tooManyAttempts: 'Muitas senhas erradas. Tente de novo em alguns minutos.',
   },
   cashSession: {
@@ -527,6 +530,8 @@ export const ptBR = {
     alreadyReviewed: 'Esta venda já foi conferida.',
     nothingToReview: 'Esta venda não tem nada para conferir.',
     reviewForbidden: 'Só o dono ou o gerente conferem vendas.',
+    reviewOwnSale: 'Outra pessoa precisa conferir uma venda sua.',
+    requestIdReused: 'Esta venda já foi registrada por outro operador.',
   },
   finance: {
     entryNotFound: 'Lançamento não encontrado',
@@ -538,6 +543,7 @@ export const ptBR = {
     categoryNameTaken: 'Já existe uma categoria com este nome',
     systemCategory: 'Categorias padrão não podem ser arquivadas',
     feeRuleOverlap: 'Esta faixa de parcelas se sobrepõe a outra regra',
+    feeRuleNotFound: 'Regra de taxa não encontrada.',
     installmentsOnlyCredit:
       'Somente regras de cartão de crédito podem ter parcelas',
     futurePayment: 'A data de pagamento não pode ser no futuro',

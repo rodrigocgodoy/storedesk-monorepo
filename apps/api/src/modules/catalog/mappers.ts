@@ -47,6 +47,7 @@ export function toVariant(row: VariantRow, withCost: boolean) {
     priceCents: row.priceCents,
     minStockMilli: row.minStockMilli,
     quantityMilli: row.stockLevel?.quantityMilli ?? 0,
+    stockPending: row.stockPending,
     imageKey: row.imageKey,
     imageUrl: imageUrl(row.imageKey),
     isActive: row.isActive,

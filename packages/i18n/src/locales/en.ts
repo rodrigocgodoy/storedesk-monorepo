@@ -481,6 +481,9 @@ export const en = {
   approval: {
     required: 'A manager must approve this. Ask for the manager PIN.',
     invalidPin: 'Wrong PIN.',
+    confirmationRequired:
+      'Enter your current approval PIN or your account password.',
+    confirmationInvalid: 'The current PIN or password is wrong.',
     tooManyAttempts: 'Too many wrong PINs. Try again in a few minutes.',
   },
   cashSession: {
@@ -518,6 +521,8 @@ export const en = {
     alreadyReviewed: 'This sale was already reviewed.',
     nothingToReview: 'There is nothing to review in this sale.',
     reviewForbidden: 'Only the owner or a manager can review sales.',
+    reviewOwnSale: 'Someone else must review a sale you made.',
+    requestIdReused: 'This sale was already registered by another operator.',
   },
   finance: {
     entryNotFound: 'Financial entry not found',
@@ -529,6 +534,7 @@ export const en = {
     categoryNameTaken: 'A category with this name already exists',
     systemCategory: 'Default categories cannot be archived',
     feeRuleOverlap: 'This installment range overlaps another rule',
+    feeRuleNotFound: 'Fee rule not found.',
     installmentsOnlyCredit: 'Only credit card rules may have installments',
     futurePayment: 'The payment date cannot be in the future',
     supplierNotFound: 'Supplier not found',

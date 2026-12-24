@@ -1,4 +1,4 @@
-import { Prisma, prisma } from '@repo/database'
+import { type CardFeeRules, Prisma, prisma } from '@repo/database'
 import { getSalesTotals, marginBps } from '@/modules/reports/service.js'
 import { DomainError, notFound } from '@/utils/domain-error.js'
 import { pageMeta } from '@/utils/pagination.js'
@@ -57,6 +57,18 @@ export type EntryInput = {
 
 const kindFor = (direction: Direction): CategoryKind =>
   direction === 'PAYABLE' ? 'EXPENSE' : 'INCOME'
+
+/** Days until a sale payment reaches the store (0 without a rule). */
+const settlementDays = (
+  rules: CardFeeRules[],
+  payment: { method: PaymentMethod; installments: number },
+) =>
+  rules.find(
+    r =>
+      r.method === payment.method &&
+      r.installmentsFrom <= payment.installments &&
+      payment.installments <= r.installmentsTo,
+  )?.settlementDays ?? 0
 
 const isUniqueViolation = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -356,6 +368,69 @@ export class FinanceService {
     })
   }
 
+  /**
+   * Money realized before `from`: paid entries by payment date plus sale money
+   * settled before `from` (and not after today). There is no bank balance in
+   * the system, so this is the running total of what was recorded.
+   */
+  private async realizedBefore(
+    organizationId: string,
+    from: string,
+    today: string,
+    timezone: string,
+    rules: CardFeeRules[],
+  ): Promise<number> {
+    const local = localTimeSql(Prisma.sql`s."occurredAt"`, timezone)
+    const recent = addDays(from, -MAX_SETTLEMENT_DAYS)
+    const [entries, settled, pending] = await Promise.all([
+      prisma.$queryRaw<{ amount: bigint | null }[]>`
+        SELECT SUM(CASE WHEN e."direction"::text = 'RECEIVABLE' THEN 1 ELSE -1 END
+                   * COALESCE(e."paidAmountCents", e."amountCents")) AS "amount"
+          FROM "financial_entries" e
+         WHERE e."organizationId" = ${organizationId}::uuid
+           AND e."status" = 'PAID'
+           AND e."salePaymentId" IS NULL
+           AND e."paidAt" < ${startOfDaySql(from, timezone)}`,
+      // Older than the longest settlement time: settled whatever the rule.
+      prisma.$queryRaw<{ amount: bigint | null }[]>`
+        SELECT SUM(p."amountCents" - p."feeCents") AS "amount"
+          FROM "sale_payments" p JOIN "sales" s ON s."id" = p."saleId"
+         WHERE s."organizationId" = ${organizationId}::uuid
+           AND s."status" = 'COMPLETED'
+           AND s."occurredAt" < ${startOfDaySql(recent, timezone)}`,
+      prisma.$queryRaw<
+        {
+          day: string
+          method: PaymentMethod
+          installments: number
+          amount: bigint
+        }[]
+      >`SELECT to_char(${local}, 'YYYY-MM-DD') AS "day",
+               p."method"::text AS "method", p."installments",
+               SUM(p."amountCents" - p."feeCents") AS "amount"
+          FROM "sale_payments" p JOIN "sales" s ON s."id" = p."saleId"
+         WHERE s."organizationId" = ${organizationId}::uuid
+           AND s."status" = 'COMPLETED'
+           AND s."occurredAt" >= ${startOfDaySql(recent, timezone)}
+           AND s."occurredAt" < ${startOfDaySql(from, timezone)}
+         GROUP BY 1, 2, 3`,
+    ])
+    let total =
+      Number(entries[0]?.amount ?? 0) + Number(settled[0]?.amount ?? 0)
+    for (const row of pending) {
+      const settles = addDays(row.day, settlementDays(rules, row))
+      if (settles < from && settles <= today) total += Number(row.amount)
+    }
+    return total
+  }
+
+  async deleteCardFeeRule(organizationId: string, ruleId: string) {
+    const { count } = await prisma.cardFeeRules.deleteMany({
+      where: { id: ruleId, organizationId },
+    })
+    if (count === 0) throw notFound('finance:feeRuleNotFound')
+  }
+
   // ── Cash flow ─────────────────────────────────────────────────────────────
 
   /**
@@ -446,18 +521,20 @@ export class FinanceService {
       } else day.realizedOutCents += Number(row.amount)
     }
     for (const row of sales) {
-      const rule = rules.find(
-        r =>
-          r.method === row.method &&
-          r.installmentsFrom <= row.installments &&
-          row.installments <= r.installmentsTo,
-      )
-      const settles = addDays(row.day, rule?.settlementDays ?? 0)
+      const settles = addDays(row.day, settlementDays(rules, row))
       const day = days.get(settles)
       if (!day) continue
       day.forecastInCents += Number(row.amount)
       if (settles <= today) day.realizedInCents += Number(row.amount)
     }
+
+    const openingBalanceCents = await this.realizedBefore(
+      organizationId,
+      from,
+      today,
+      timezone,
+      rules,
+    )
 
     const list = [...days.values()]
     const total = (key: Exclude<keyof (typeof list)[number], 'date'>) =>
@@ -465,6 +542,7 @@ export class FinanceService {
     return {
       from,
       to,
+      openingBalanceCents,
       days: list,
       totals: {
         forecastInCents: total('forecastInCents'),

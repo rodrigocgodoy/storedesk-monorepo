@@ -51,6 +51,8 @@ export const variantPublicSchema = z.object({
   priceCents: z.number().int(),
   minStockMilli: z.number().int(),
   quantityMilli: z.number().int(),
+  /** Stock never counted (quick registration): sell without a stock limit. */
+  stockPending: z.boolean(),
   imageKey: z.string().nullable(),
   imageUrl: z.string().nullable(),
   isActive: z.boolean(),
@@ -208,6 +210,8 @@ const lookupBase = z.object({
   attributes: attributesSchema.nullable(),
   priceCents: z.number().int(),
   quantityMilli: z.number().int(),
+  /** Stock never counted (quick registration): sell without a stock limit. */
+  stockPending: z.boolean(),
 })
 
 export const variantLookupPublicSchema = lookupBase

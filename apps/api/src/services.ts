@@ -69,7 +69,7 @@ export function createServices(): FastifyInstance['services'] {
     stock,
     purchases: new PurchaseService(),
     approvals,
-    cashSessions: new CashSessionService(),
+    cashSessions: new CashSessionService(approvals),
     sales: new SaleService(approvals, stock),
     finance: new FinanceService(),
   }
