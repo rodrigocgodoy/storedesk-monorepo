@@ -168,6 +168,23 @@ describeS3('product photos against a real S3 (MinIO)', () => {
     expect(Buffer.from(await served.arrayBuffer()).equals(PNG)).toBe(true)
   })
 
+  it('removing a saved photo deletes the file from the bucket', async () => {
+    const presign = (
+      await as(app, store.owner).post(`/products/${product.id}/image-upload`, {
+        contentType: 'image/png',
+      })
+    ).json() as Json
+    await postToBucket(presign, PNG, 'image/png')
+    const url = `${endpoint}/${BUCKET}/${presign.key}`
+    const put = (key: string | null) =>
+      as(app, store.owner).put(`/products/${product.id}/image`, { key })
+    expect((await put(presign.key)).statusCode).toBe(200)
+    expect((await fetch(url)).status).toBe(200)
+
+    expect((await put(null)).statusCode).toBe(200)
+    expect((await fetch(url)).status).toBe(404)
+  })
+
   it('M1: a file that is not an image is refused by content and removed', async () => {
     const presign = (
       await as(app, store.owner).post(`/products/${product.id}/image-upload`, {

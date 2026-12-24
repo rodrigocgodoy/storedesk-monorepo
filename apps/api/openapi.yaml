@@ -21565,6 +21565,16 @@
                         }
                       ]
                     },
+                    "receivedByName": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "invoiceNumber": {
                       "anyOf": [
                         {
@@ -21702,6 +21712,7 @@
                     "status",
                     "supplierId",
                     "supplierName",
+                    "receivedByName",
                     "invoiceNumber",
                     "notes",
                     "receivedAt",
@@ -22112,6 +22123,16 @@
                               }
                             ]
                           },
+                          "receivedByName": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "invoiceNumber": {
                             "anyOf": [
                               {
@@ -22161,6 +22182,7 @@
                           "status",
                           "supplierId",
                           "supplierName",
+                          "receivedByName",
                           "invoiceNumber",
                           "notes",
                           "receivedAt",
@@ -22492,6 +22514,16 @@
                         }
                       ]
                     },
+                    "receivedByName": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "invoiceNumber": {
                       "anyOf": [
                         {
@@ -22600,6 +22632,7 @@
                     "status",
                     "supplierId",
                     "supplierName",
+                    "receivedByName",
                     "invoiceNumber",
                     "notes",
                     "receivedAt",

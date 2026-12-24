@@ -541,3 +541,34 @@ describe('suppliers', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Só o dono e o gerente')
   })
 })
+
+describe('purchases list', () => {
+  it('shows who registered each purchase', async () => {
+    const { PurchasesTable } = await import(
+      '@/components/stock/purchases-table'
+    )
+    await render(
+      <PurchasesTable
+        purchases={[
+          {
+            id: 'p1',
+            status: 'RECEIVED',
+            supplierId: null,
+            supplierName: null,
+            receivedByName: 'Mara Gerente',
+            invoiceNumber: null,
+            notes: null,
+            receivedAt: '2026-12-01T12:00:00.000Z',
+            totalCents: 1000,
+            itemsCount: 1,
+            createdAt: '2026-12-01T12:00:00.000Z',
+          },
+        ]}
+      />,
+    )
+    expect(
+      screen.getByRole('columnheader', { name: 'Registrada por' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Mara Gerente')).toBeInTheDocument()
+  })
+})

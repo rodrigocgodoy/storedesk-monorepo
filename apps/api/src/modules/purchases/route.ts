@@ -21,14 +21,18 @@ type Summary = {
   receivedAt: Date | null
   totalCents: number
   createdAt: Date
+  receivedById: string | null
 }
 
-function toSummary(p: Summary, itemsCount: number) {
+type Names = Map<string, string>
+
+function toSummary(p: Summary, itemsCount: number, names: Names) {
   return {
     id: p.id,
     status: p.status,
     supplierId: p.supplierId,
     supplierName: p.supplier?.name ?? null,
+    receivedByName: names.get(p.receivedById ?? '') ?? null,
     invoiceNumber: p.invoiceNumber,
     notes: p.notes,
     receivedAt: p.receivedAt?.toISOString() ?? null,
@@ -38,9 +42,9 @@ function toSummary(p: Summary, itemsCount: number) {
   }
 }
 
-function toPurchase(p: PurchaseDetail) {
+function toPurchase(p: PurchaseDetail, names: Names) {
   return {
-    ...toSummary(p, p.items.length),
+    ...toSummary(p, p.items.length, names),
     items: p.items.map(i => ({
       id: i.id,
       variantId: i.variantId,
@@ -95,7 +99,10 @@ export const purchasesRoute = tp(async scope => {
         ctx.userId,
         request.body,
       )
-      return reply.status(201).send({ ...toPurchase(purchase), costChanges })
+      const names = await purchases.authorNames([purchase.receivedById])
+      return reply
+        .status(201)
+        .send({ ...toPurchase(purchase, names), costChanges })
     },
   )
 
@@ -120,8 +127,9 @@ export const purchasesRoute = tp(async scope => {
         ctx.organizationId,
         request.query,
       )
+      const names = await purchases.authorNames(items.map(p => p.receivedById))
       return reply.status(200).send({
-        items: items.map(p => toSummary(p, p._count.items)),
+        items: items.map(p => toSummary(p, p._count.items, names)),
         total,
         page: request.query.page,
         pageSize: request.query.pageSize,
@@ -150,7 +158,8 @@ export const purchasesRoute = tp(async scope => {
         ctx.organizationId,
         request.params.purchaseId,
       )
-      return reply.status(200).send(toPurchase(purchase))
+      const names = await purchases.authorNames([purchase.receivedById])
+      return reply.status(200).send(toPurchase(purchase, names))
     },
   )
 })

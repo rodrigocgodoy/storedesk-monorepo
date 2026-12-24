@@ -483,6 +483,17 @@ export const catalogRoute = tp(async scope => {
     503: catalogErrorSchema,
   }
 
+  /** After a photo is removed or replaced, drops the file nobody uses. */
+  async function releaseImage(
+    organizationId: string,
+    previous: string | null,
+    next: string | null,
+  ) {
+    if (!previous || previous === next || !isStorageEnabled) return
+    if (await catalog.isImageKeyInUse(organizationId, previous)) return
+    await storage.deleteProductImage(organizationId, previous)
+  }
+
   scope.post(
     '/products/:productId/image-upload',
     {
@@ -547,11 +558,16 @@ export const catalogRoute = tp(async scope => {
         throw new DomainError(400, 'catalog:imageKeyInvalid')
       }
       if (key) await storage.assertProductImageContent(key)
+      const previous = await catalog.productImageKey(
+        ctx.organizationId,
+        request.params.productId,
+      )
       const product = await catalog.setProductImage(
         ctx.organizationId,
         request.params.productId,
         key,
       )
+      await releaseImage(ctx.organizationId, previous, key)
       return reply.status(200).send(toProduct(product, true))
     },
   )
@@ -585,11 +601,16 @@ export const catalogRoute = tp(async scope => {
         }
         await storage.assertProductImageContent(key)
       }
+      const previous = await catalog.variantImageKey(
+        ctx.organizationId,
+        request.params.variantId,
+      )
       const product = await catalog.setVariantImage(
         ctx.organizationId,
         request.params.variantId,
         key,
       )
+      await releaseImage(ctx.organizationId, previous, key)
       return reply.status(200).send(toProduct(product, true))
     },
   )

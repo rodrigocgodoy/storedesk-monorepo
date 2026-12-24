@@ -373,7 +373,7 @@ describeDb('QA M2 fixes', () => {
       }
       const manager = await joined('manager', 'mara@test.dev')
       const cashier = await joined('cashier', 'caio@test.dev')
-      return { post, get, org, manager, cashier }
+      return { post, get, org, owner, manager, cashier }
     }
 
     it('L11: cashier and manager cannot list members or invitations', async () => {
@@ -407,6 +407,30 @@ describeDb('QA M2 fixes', () => {
       )
       expect(res.statusCode).toBe(403)
       expect(await prisma.member.count({ where: { id: target.id } })).toBe(1)
+    })
+
+    it('M2-2: only the owner sees members and invitations of the store', async () => {
+      const t = await team()
+      await t.post(t.owner.cookie, '/organization/invite-member', {
+        email: 'nova@test.dev',
+        role: 'cashier',
+        organizationId: t.org.id,
+      })
+      const path = `/organization/get-full-organization?organizationId=${t.org.id}`
+      for (const who of [t.manager, t.cashier]) {
+        const res = await t.get(who.cookie, path)
+        expect(res.statusCode).toBe(200)
+        expect(res.json()).toMatchObject({
+          id: t.org.id,
+          name: 'Olga Shop',
+          members: [],
+          invitations: [],
+        })
+        expect(res.body).not.toContain('@test.dev')
+      }
+      const full = (await t.get(t.owner.cookie, path)).json() as Json
+      expect(full.members).toHaveLength(3)
+      expect(full.invitations).toHaveLength(1)
     })
   })
 })

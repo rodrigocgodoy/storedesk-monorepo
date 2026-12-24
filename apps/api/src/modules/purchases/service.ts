@@ -227,6 +227,17 @@ export class PurchaseService {
     })
   }
 
+  /** Display names of the users who registered receipts, by user id. */
+  async authorNames(userIds: (string | null)[]): Promise<Map<string, string>> {
+    const ids = [...new Set(userIds.filter((id): id is string => !!id))]
+    if (ids.length === 0) return new Map()
+    const users = await prisma.users.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, name: true },
+    })
+    return new Map(users.map(u => [u.id, u.name]))
+  }
+
   async list(
     organizationId: string,
     input: {

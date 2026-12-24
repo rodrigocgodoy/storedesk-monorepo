@@ -20,8 +20,11 @@ import {
 } from './product-values'
 import { uploadPhoto } from './upload-photo'
 
-/** Photos waiting for the save, by "main", "color:<name>" or "row:<key>". */
-export type PendingPhotos = Record<string, File>
+/**
+ * Photo changes waiting for the save, by "main", "color:<name>" or "row:<key>".
+ * A file is a new photo; `null` removes the stored one.
+ */
+export type PendingPhotos = Record<string, File | null>
 
 function variantBody(values: ProductValues, row: VariantRow) {
   const cost = row.costCents ?? values.costCents
@@ -140,7 +143,13 @@ export async function savePhotos(
   const fail = (error: unknown) => {
     firstError ??= error
   }
-  if (photos.main) {
+  if (photos.main === null) {
+    try {
+      await setProductImage(productId, { key: null })
+    } catch (error) {
+      fail(error)
+    }
+  } else if (photos.main) {
     try {
       const key = await uploadPhoto(productId, photos.main)
       await setProductImage(productId, { key })
@@ -150,10 +159,16 @@ export async function savePhotos(
   }
   const uploaded = new Map<File, string | Error>()
   for (const row of rows) {
-    const file = photos[`row:${row.key}`] ?? photos[`color:${row.color}`]
+    const rowSlot = `row:${row.key}`
+    const file =
+      rowSlot in photos ? photos[rowSlot] : photos[`color:${row.color}`]
     const variantId = variantIds.get(row.key)
-    if (!file || !variantId) continue
+    if (file === undefined || !variantId) continue
     try {
+      if (file === null) {
+        await setVariantImage(variantId, { key: null })
+        continue
+      }
       let key = uploaded.get(file)
       if (key instanceof Error) throw key
       if (!key) {

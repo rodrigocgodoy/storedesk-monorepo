@@ -1065,6 +1065,7 @@ export const es = {
         hint: 'PNG, JPG o WebP, mejor con fondo claro. Un color sin foto usa la principal.',
         choose: 'Elegir foto: {{label}}',
         remove: 'Quitar foto elegida: {{label}}',
+        removeSaved: 'Quitar la foto guardada: {{label}}',
         noStorage:
           'El almacenamiento de fotos no está configurado. Los datos se guardaron sin las fotos.',
         type: 'Usa una foto PNG, JPG o WebP.',

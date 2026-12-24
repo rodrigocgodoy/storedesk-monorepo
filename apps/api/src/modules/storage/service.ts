@@ -138,6 +138,23 @@ export class StorageService {
   }
 
   /**
+   * Deletes a product photo nothing points at anymore. Only keys of this store
+   * are touched. Best-effort: the data is already saved, so a storage failure
+   * leaves an orphan file instead of failing the request.
+   */
+  async deleteProductImage(organizationId: string, key: string): Promise<void> {
+    if (!key.startsWith(`stores/${organizationId}/products/`)) return
+    try {
+      await getS3Client().send(
+        new DeleteObjectCommand({ Bucket: env.S3_BUCKET, Key: key }),
+      )
+    } catch (error) {
+      // biome-ignore lint/suspicious/noConsole: orphan file, not a user error
+      console.error('[storage] could not delete product photo', key, error)
+    }
+  }
+
+  /**
    * The storage policy pins the declared type, but that is only a header the
    * browser sends. Before a key is attached to a product, read its first bytes
    * and check they are really a PNG, JPEG or WebP matching the key's extension.

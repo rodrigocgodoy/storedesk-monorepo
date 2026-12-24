@@ -5,6 +5,7 @@ import helmet from '@fastify/helmet'
 import rateLimit from '@fastify/rate-limit'
 import FastifySensible from '@fastify/sensible'
 import fastifySwagger from '@fastify/swagger'
+import { prisma } from '@repo/database'
 import { defaultLocale, type Locale } from '@repo/i18n'
 import fastifyScalar from '@scalar/fastify-api-reference'
 import * as Sentry from '@sentry/node'
@@ -23,6 +24,7 @@ import { tp } from '@/utils/fastify.js'
 import { registerHealthRoutes } from '@/utils/health.js'
 import { type AppTFunction, getT, resolveLanguage } from '@/utils/i18n.js'
 import { rateLimitOptions, rateLimitRedis } from '@/utils/rate-limit.js'
+import { createSessionCheck } from '@/utils/session-check.js'
 import { registerTracing } from '@/utils/tracing.js'
 
 declare module 'fastify' {
@@ -178,6 +180,16 @@ export const backendPlugin = tp(async app => {
     ...rateLimitOptions({
       max: env.RATE_LIMIT_MAX,
       sessionMax: env.RATE_LIMIT_SESSION_MAX,
+      isLiveSession: createSessionCheck({
+        secret: env.BETTER_AUTH_SECRET,
+        findExpiry: async token =>
+          (
+            await prisma.sessions.findUnique({
+              where: { token },
+              select: { expiresAt: true },
+            })
+          )?.expiresAt ?? null,
+      }),
     }),
     ...(rateLimitRedis ? { redis: rateLimitRedis } : {}),
   })

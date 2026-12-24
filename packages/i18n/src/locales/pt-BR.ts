@@ -1062,6 +1062,7 @@ export const ptBR = {
         hint: 'PNG, JPG ou WebP, de preferência com fundo claro. Cor sem foto usa a principal.',
         choose: 'Escolher foto: {{label}}',
         remove: 'Remover foto escolhida: {{label}}',
+        removeSaved: 'Remover foto salva: {{label}}',
         noStorage:
           'O armazenamento de fotos não está configurado. Os dados foram salvos sem as fotos.',
         type: 'Use uma foto PNG, JPG ou WebP.',
