@@ -14,7 +14,7 @@ export interface ApiProblem {
   }[]
   /** Who has the register, sent with `cash_register_busy`. */
   holder: { name: string; openedAt: string; registerCode: string } | null
-  /** No answer at all: offline, DNS, timeout. */
+  /** No answer (offline, DNS, timeout) or a gateway saying the API is down. */
   network: boolean
 }
 
@@ -61,6 +61,6 @@ export function parseApiError(error: unknown): ApiProblem {
       openedAt && registerCode
         ? { name: str(held?.name) ?? '', openedAt, registerCode }
         : null,
-    network: response === null,
+    network: response === null || isUnreachable(num(response.status) ?? 0),
   }
 }

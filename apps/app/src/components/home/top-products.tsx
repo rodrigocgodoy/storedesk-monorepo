@@ -9,7 +9,7 @@ import {
 } from '@repo/ui/components/table'
 import { cn } from '@repo/ui/lib/utils'
 import { useTranslation } from 'react-i18next'
-import { Panel, TD, TH, TR } from '@/components/page'
+import { Panel, TD, TH, Thumb, TR } from '@/components/page'
 import { formatCents, formatQuantity } from '@/lib/money'
 
 export function TopProducts({
@@ -38,13 +38,19 @@ export function TopProducts({
             <TableHead className={cn(TH, 'text-right')}>
               {t('home.grossProfit')}
             </TableHead>
+            <TableHead className={cn(TH, 'text-right')}>
+              {t('home.columns.stock')}
+            </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {products.map(product => (
             <TableRow key={product.productId} className={TR}>
               <TableCell className={cn(TD, 'whitespace-normal')}>
-                {product.productName}
+                <span className="flex items-center gap-2.5">
+                  <Thumb src={product.imageUrl} className="size-8" />
+                  {product.productName}
+                </span>
               </TableCell>
               <TableCell className={cn(TD, 'text-right tabular-nums')}>
                 {formatQuantity(product.quantityMilli)}
@@ -55,6 +61,10 @@ export function TopProducts({
               </TableCell>
               <TableCell className={cn(TD, 'text-right tabular-nums')}>
                 {formatCents(product.grossProfitCents)}
+              </TableCell>
+              <TableCell className={cn(TD, 'text-right tabular-nums')}>
+                {formatQuantity(product.stockQuantityMilli)}
+                {product.unit === 'KG' && ' kg'}
               </TableCell>
             </TableRow>
           ))}

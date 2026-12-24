@@ -19,6 +19,7 @@ import {
   TableSkeleton,
   TD,
   TH,
+  Thumb,
   TR,
 } from '@/components/page'
 import { localDay } from '@/lib/finance'
@@ -111,12 +112,20 @@ export function ProductProfit({
                       {t(`finance.products.columns.${column}`)}
                     </TableHead>
                   ))}
+                  <TableHead className={cn(TH, 'text-right')}>
+                    {t('home.columns.stock')}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.items.map(item => (
                   <TableRow key={item.productId} className={TR}>
-                    <TableCell className={TD}>{item.productName}</TableCell>
+                    <TableCell className={cn(TD, 'whitespace-normal')}>
+                      <span className="flex items-center gap-2.5">
+                        <Thumb src={item.imageUrl} className="size-8" />
+                        {item.productName}
+                      </span>
+                    </TableCell>
                     <TableCell className={cn(TD, 'text-right')}>
                       {formatQuantity(item.quantityMilli)}
                       {item.unit === 'KG' && ' kg'}
@@ -142,6 +151,10 @@ export function ProductProfit({
                       {item.marginBps === null
                         ? '—'
                         : `${(item.marginBps / 100).toLocaleString()}%`}
+                    </TableCell>
+                    <TableCell className={cn(TD, 'text-right tabular-nums')}>
+                      {formatQuantity(item.stockQuantityMilli)}
+                      {item.unit === 'KG' && ' kg'}
                     </TableCell>
                   </TableRow>
                 ))}

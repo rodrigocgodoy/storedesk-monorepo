@@ -40,6 +40,15 @@ const day = {
   grossProfitCents: 42500,
   salesCount: 4,
   averageTicketCents: 25000,
+  previous: {
+    from: '2026-12-23',
+    to: '2026-12-23',
+    until: '2026-12-23T15:00:00.000Z',
+    revenueCents: 80000,
+    grossProfitCents: 50000,
+    salesCount: 0,
+    averageTicketCents: 0,
+  },
   salesByHour: [{ hour: 10, salesCount: 4, revenueCents: 100000 }],
   paymentMethods: [{ method: 'PIX', amountCents: 100000, count: 4 }],
   topProducts: [],
@@ -70,6 +79,15 @@ describe('Home', () => {
     await render(<Home />)
 
     expect(screen.getByText('Margem de 42,5%')).toBeInTheDocument()
+    expect(
+      screen.getByText('+25% vs. ontem até este horário'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('-15% vs. ontem até este horário'),
+    ).toBeInTheDocument()
+    expect(screen.getAllByText('Sem vendas no período anterior')).toHaveLength(
+      2,
+    )
     expect(screen.getByText('2 vendas para conferir')).toBeInTheDocument()
     expect(
       screen.getByText(/Balcão fechou faltando R\$\s5,00/),

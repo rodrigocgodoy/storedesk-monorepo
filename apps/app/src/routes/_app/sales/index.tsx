@@ -1,4 +1,4 @@
-import { useListSales } from '@repo/api-client/hooks'
+import { useListRegisters, useListSales } from '@repo/api-client/hooks'
 import { Button } from '@repo/ui/components/button'
 import { Input } from '@repo/ui/components/input'
 import { NativeSelect } from '@repo/ui/components/native-select'
@@ -45,6 +45,11 @@ const searchSchema = z.object({
   q: z.string().optional().catch(undefined),
   status: z.enum(['COMPLETED', 'CANCELLED']).optional().catch(undefined),
   session: z.string().optional().catch(undefined),
+  register: z.string().optional().catch(undefined),
+  method: z
+    .enum(['CASH', 'PIX', 'DEBIT_CARD', 'CREDIT_CARD'])
+    .optional()
+    .catch(undefined),
   from: z.string().optional().catch(undefined),
   to: z.string().optional().catch(undefined),
   page: z.number().int().min(1).optional().catch(undefined),
@@ -91,10 +96,13 @@ function SalesPage() {
     q: search.q,
     status: search.status,
     cashSessionId: search.session,
+    registerId: search.register,
+    paymentMethod: search.method,
     needsReview: reviewing ? 'true' : undefined,
     from: dayBound(search.from, '00:00:00'),
     to: dayBound(search.to, '23:59:59.999'),
   })
+  const registers = useListRegisters()
   const pending = useListSales({ needsReview: 'true', pageSize: 1 })
 
   const items = sales.data?.data.items ?? []
@@ -103,6 +111,8 @@ function SalesPage() {
     search.q ||
     search.status ||
     search.session ||
+    search.register ||
+    search.method ||
     search.from ||
     search.to
   )
@@ -190,6 +200,41 @@ function SalesPage() {
               </NativeSelect>
             </span>
           )}
+          <span className="w-44">
+            <NativeSelect
+              aria-label={t('sales.register')}
+              value={search.register ?? ''}
+              onChange={e => update({ register: e.target.value || undefined })}
+            >
+              <option value="">{t('sales.allRegisters')}</option>
+              {registers.data?.data.items.map(register => (
+                <option key={register.id} value={register.id}>
+                  {register.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </span>
+          <span className="w-44">
+            <NativeSelect
+              aria-label={t('sales.method')}
+              value={search.method ?? ''}
+              onChange={e =>
+                update({
+                  method: (e.target.value ||
+                    undefined) as SalesSearch['method'],
+                })
+              }
+            >
+              <option value="">{t('sales.allMethods')}</option>
+              {(['CASH', 'PIX', 'DEBIT_CARD', 'CREDIT_CARD'] as const).map(
+                method => (
+                  <option key={method} value={method}>
+                    {t(`paymentMethods.${method}`)}
+                  </option>
+                ),
+              )}
+            </NativeSelect>
+          </span>
           {(['from', 'to'] as const).map(bound => (
             <span
               key={bound}

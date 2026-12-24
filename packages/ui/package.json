@@ -7,6 +7,7 @@
     "./globals.css": "./src/styles/globals.css",
     "./storedesk.css": "./src/styles/storedesk.css",
     "./pos.css": "./src/styles/pos.css",
+    "./receipt.css": "./src/styles/receipt.css",
     "./lib/*": "./src/lib/*.ts",
     "./components/*": "./src/components/*.tsx"
   },

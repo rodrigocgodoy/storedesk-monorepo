@@ -67,6 +67,15 @@ describe('opening the cash session', () => {
     )
   })
 
+  it.each([
+    502, 503, 504,
+  ])('asks for internet when a gateway answers %s', async status => {
+    api.openCashSession.mockRejectedValue({ response: { status } })
+    await render(<OpenSession storeId="st" />)
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir caixa' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/internet/i)
+  })
+
   const busy = (holder?: object) => ({
     response: { status: 409, data: { code: 'cash_register_busy', holder } },
   })

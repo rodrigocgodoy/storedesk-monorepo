@@ -158,7 +158,7 @@ function Dashboard() {
             </Panel>
           ) : (
             <>
-              <Summary data={data} />
+              <Summary data={data} period={period} />
               <div className="grid gap-4 min-[1180px]:grid-cols-[1.6fr_1fr]">
                 <HourChart
                   hours={data.salesByHour}
