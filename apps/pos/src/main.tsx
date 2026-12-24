@@ -17,8 +17,8 @@ import { routeTree } from './routeTree.gen'
 
 setupApiClient()
 watchReachability()
-// Production build only: `pnpm dev` never serves from a stale cache.
-if (import.meta.env.PROD) registerServiceWorker()
+// Built app only: `pnpm dev` never serves from a stale cache.
+if (__IS_BUILD__) registerServiceWorker()
 
 const queryClient = new QueryClient({
   // 'always': with the network off, requests must run and fail so the saved

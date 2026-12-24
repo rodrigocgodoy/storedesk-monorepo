@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   // Environment comes from the .env at the monorepo root.
   const env = loadEnv(mode, path.resolve(__dirname, '../../'), '')
 
@@ -62,6 +62,9 @@ export default defineConfig(({ mode }) => {
     envDir: '../../',
     // Only public variables reach the bundle: never the whole .env.
     define: {
+      // True for `vite build` even when the root .env says development, which
+      // turns `import.meta.env.PROD` off.
+      __IS_BUILD__: JSON.stringify(command === 'build'),
       'process.env': Object.fromEntries(
         Object.entries(env).filter(([key]) => key.startsWith('VITE_')),
       ),
