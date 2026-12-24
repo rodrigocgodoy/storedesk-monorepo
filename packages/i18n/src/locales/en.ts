@@ -515,6 +515,21 @@ export const en = {
     hasReturns: 'A sale with returns cannot be cancelled.',
     noSessionForRefund: 'Open a cash session to pay the cash refund.',
   },
+  finance: {
+    entryNotFound: 'Financial entry not found',
+    categoryNotFound: 'Financial category not found',
+    entryNotOpen: 'This entry is no longer open',
+    entryAlreadyCancelled: 'This entry is already cancelled',
+    categoryMismatch: 'The category does not match the direction of the entry',
+    categoryArchived: 'This category is archived',
+    categoryNameTaken: 'A category with this name already exists',
+    systemCategory: 'Default categories cannot be archived',
+    feeRuleOverlap: 'This installment range overlaps another rule',
+    installmentsOnlyCredit: 'Only credit card rules may have installments',
+    futurePayment: 'The payment date cannot be in the future',
+    supplierNotFound: 'Supplier not found',
+    invalidPeriod: 'Invalid period',
+  },
   purchase: {
     variantArchived: 'An item of this purchase is archived. Restore it first.',
     dateTooOld:

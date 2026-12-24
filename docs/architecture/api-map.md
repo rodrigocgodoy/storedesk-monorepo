@@ -162,6 +162,7 @@ Only module allowed to insert `stock_movements` (ADR 0001); others call its serv
 | `getDashboard` | GET `/reports/dashboard` | O M |
 | `getSalesSummary` | GET `/reports/sales-summary` | O M |
 | `getTopProducts` | GET `/reports/top-products` | O M |
+| `getProductProfit` | GET `/reports/product-profit` | O M |
 | `getLowStock` | GET `/reports/low-stock` | O M |
 
 ### `store-settings/` — M2 · Bruce · Peter

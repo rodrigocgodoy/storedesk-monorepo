@@ -1,0 +1,392 @@
+import { Prisma, prisma } from '@repo/database'
+import { roundHalfUp } from '@repo/money/money'
+import {
+  addDays,
+  localDate,
+  localTimeSql,
+  startOfDaySql,
+  storeTimezone,
+} from '@/utils/store-time.js'
+
+/**
+ * Read-only sales reports, shared by the HTTP routes and (later) the AI tools
+ * (ADR 0007, ADR 0012). Every function takes the store id as its first argument
+ * and only reads. Rules, everywhere:
+ *
+ * - only COMPLETED sales count;
+ * - revenue is what the customer paid (after every discount);
+ * - cost is the one recorded on the sale item when it was sold;
+ * - gross profit is revenue − cost (card fees are a separate line).
+ */
+
+/** Calendar days of the store, both inclusive. */
+export type DayRange = { from: string; to: string }
+
+export type DashboardPeriod = 'today' | '7d' | 'month'
+
+type PaymentMethod = 'CASH' | 'PIX' | 'DEBIT_CARD' | 'CREDIT_CARD'
+
+const num = (value: bigint | number | null | undefined) => Number(value ?? 0)
+
+/** Cost of one sale line in cents, half-up like every line amount (ADR 0003). */
+const LINE_COST = Prisma.sql`ROUND(i."unitCostCents"::numeric * i."quantityMilli" / 1000)`
+
+/** `WHERE` of the completed sales of a store inside a range, on alias `s`. */
+function completedSales(
+  organizationId: string,
+  range: DayRange,
+  timezone: string,
+): Prisma.Sql {
+  return Prisma.sql`s."organizationId" = ${organizationId}::uuid
+    AND s."status" = 'COMPLETED'
+    AND s."occurredAt" >= ${startOfDaySql(range.from, timezone)}
+    AND s."occurredAt" < ${startOfDaySql(addDays(range.to, 1), timezone)}`
+}
+
+export function marginBps(profitCents: number, revenueCents: number) {
+  return revenueCents === 0
+    ? null
+    : roundHalfUp(profitCents * 10_000, revenueCents)
+}
+
+export type SalesTotals = {
+  salesCount: number
+  revenueCents: number
+  discountCents: number
+  cogsCents: number
+  grossProfitCents: number
+  cardFeeCents: number
+  averageTicketCents: number
+}
+
+export async function getSalesTotals(
+  organizationId: string,
+  range: DayRange,
+  timezone?: string,
+): Promise<SalesTotals> {
+  const tz = timezone ?? (await storeTimezone(organizationId))
+  const where = completedSales(organizationId, range, tz)
+  const [sales, costs, fees] = await Promise.all([
+    prisma.$queryRaw<
+      { count: bigint; revenue: bigint | null; discount: bigint | null }[]
+    >`SELECT count(*) AS "count", SUM(s."totalCents") AS "revenue",
+             SUM(s."itemDiscountCents" + s."orderDiscountCents") AS "discount"
+        FROM "sales" s WHERE ${where}`,
+    prisma.$queryRaw<{ cost: bigint | null }[]>`
+      SELECT SUM(${LINE_COST})::bigint AS "cost"
+        FROM "sale_items" i JOIN "sales" s ON s."id" = i."saleId"
+       WHERE ${where}`,
+    prisma.$queryRaw<{ fee: bigint | null }[]>`
+      SELECT SUM(p."feeCents") AS "fee"
+        FROM "sale_payments" p JOIN "sales" s ON s."id" = p."saleId"
+       WHERE ${where}`,
+  ])
+  const salesCount = num(sales[0]?.count)
+  const revenueCents = num(sales[0]?.revenue)
+  const cogsCents = num(costs[0]?.cost)
+  return {
+    salesCount,
+    revenueCents,
+    discountCents: num(sales[0]?.discount),
+    cogsCents,
+    grossProfitCents: revenueCents - cogsCents,
+    cardFeeCents: num(fees[0]?.fee),
+    averageTicketCents:
+      salesCount === 0 ? 0 : roundHalfUp(revenueCents, salesCount),
+  }
+}
+
+export async function getPaymentMethods(
+  organizationId: string,
+  range: DayRange,
+  timezone?: string,
+): Promise<{ method: PaymentMethod; amountCents: number; count: number }[]> {
+  const tz = timezone ?? (await storeTimezone(organizationId))
+  const rows = await prisma.$queryRaw<
+    { method: PaymentMethod; amount: bigint; count: bigint }[]
+  >`SELECT p."method"::text AS "method", SUM(p."amountCents") AS "amount",
+           count(*) AS "count"
+      FROM "sale_payments" p JOIN "sales" s ON s."id" = p."saleId"
+     WHERE ${completedSales(organizationId, range, tz)}
+     GROUP BY p."method" ORDER BY SUM(p."amountCents") DESC, p."method"`
+  return rows.map(r => ({
+    method: r.method,
+    amountCents: num(r.amount),
+    count: num(r.count),
+  }))
+}
+
+/** All 24 hours of the store's day, summed over the range. */
+export async function getSalesByHour(
+  organizationId: string,
+  range: DayRange,
+  timezone?: string,
+) {
+  const tz = timezone ?? (await storeTimezone(organizationId))
+  const hour = Prisma.sql`EXTRACT(HOUR FROM ${localTimeSql(Prisma.sql`s."occurredAt"`, tz)})::int`
+  const rows = await prisma.$queryRaw<
+    { hour: number; count: bigint; revenue: bigint }[]
+  >`SELECT ${hour} AS "hour", count(*) AS "count", SUM(s."totalCents") AS "revenue"
+      FROM "sales" s WHERE ${completedSales(organizationId, range, tz)}
+     GROUP BY 1`
+  const byHour = new Map(rows.map(r => [r.hour, r]))
+  return Array.from({ length: 24 }, (_, h) => ({
+    hour: h,
+    salesCount: num(byHour.get(h)?.count),
+    revenueCents: num(byHour.get(h)?.revenue),
+  }))
+}
+
+/** One entry per day of the range, including days without sales. */
+export async function getSalesByDay(
+  organizationId: string,
+  range: DayRange,
+  timezone?: string,
+) {
+  const tz = timezone ?? (await storeTimezone(organizationId))
+  const day = Prisma.sql`to_char(${localTimeSql(Prisma.sql`s."occurredAt"`, tz)}, 'YYYY-MM-DD')`
+  const where = completedSales(organizationId, range, tz)
+  const [sales, costs] = await Promise.all([
+    prisma.$queryRaw<{ day: string; count: bigint; revenue: bigint }[]>`
+      SELECT ${day} AS "day", count(*) AS "count", SUM(s."totalCents") AS "revenue"
+        FROM "sales" s WHERE ${where} GROUP BY 1`,
+    prisma.$queryRaw<{ day: string; cost: bigint }[]>`
+      SELECT ${day} AS "day", SUM(${LINE_COST})::bigint AS "cost"
+        FROM "sale_items" i JOIN "sales" s ON s."id" = i."saleId"
+       WHERE ${where} GROUP BY 1`,
+  ])
+  const salesOf = new Map(sales.map(r => [r.day, r]))
+  const costOf = new Map(costs.map(r => [r.day, num(r.cost)]))
+  const days: {
+    date: string
+    salesCount: number
+    revenueCents: number
+    grossProfitCents: number
+  }[] = []
+  for (let date = range.from; date <= range.to; date = addDays(date, 1)) {
+    const revenueCents = num(salesOf.get(date)?.revenue)
+    days.push({
+      date,
+      salesCount: num(salesOf.get(date)?.count),
+      revenueCents,
+      grossProfitCents: revenueCents - (costOf.get(date) ?? 0),
+    })
+  }
+  return days
+}
+
+export type ProductSales = {
+  productId: string
+  productName: string
+  unit: 'UNIT' | 'KG'
+  quantityMilli: number
+  revenueCents: number
+  cogsCents: number
+  grossProfitCents: number
+  marginBps: number | null
+}
+
+/**
+ * Sales grouped by product (all its variants). `limit`/`offset` page the list;
+ * `total` is the number of products sold in the range.
+ */
+export async function getProductSales(
+  organizationId: string,
+  range: DayRange,
+  options: {
+    sortBy?: 'revenue' | 'quantity' | 'profit'
+    limit: number
+    offset?: number
+    timezone?: string
+  },
+): Promise<{ items: ProductSales[]; total: number }> {
+  const tz = options.timezone ?? (await storeTimezone(organizationId))
+  const order = {
+    revenue: Prisma.sql`"revenue" DESC`,
+    quantity: Prisma.sql`"quantity" DESC`,
+    profit: Prisma.sql`SUM(i."totalCents") - SUM(${LINE_COST}) DESC`,
+  }[options.sortBy ?? 'revenue']
+  const grouped = Prisma.sql`
+    FROM "sale_items" i
+    JOIN "sales" s ON s."id" = i."saleId"
+    JOIN "product_variants" v ON v."id" = i."variantId"
+    JOIN "products" pr ON pr."id" = v."productId"
+   WHERE ${completedSales(organizationId, range, tz)}`
+  const [rows, count] = await Promise.all([
+    prisma.$queryRaw<
+      {
+        productId: string
+        productName: string
+        unit: 'UNIT' | 'KG'
+        quantity: bigint
+        revenue: bigint
+        cost: bigint
+      }[]
+    >`SELECT pr."id" AS "productId", pr."name" AS "productName",
+             pr."unit"::text AS "unit",
+             SUM(i."quantityMilli") AS "quantity",
+             SUM(i."totalCents") AS "revenue",
+             SUM(${LINE_COST})::bigint AS "cost"
+        ${grouped}
+       GROUP BY pr."id", pr."name", pr."unit"
+       ORDER BY ${order}, pr."name", pr."id"
+       LIMIT ${options.limit} OFFSET ${options.offset ?? 0}`,
+    prisma.$queryRaw<{ count: bigint }[]>`
+      SELECT count(DISTINCT pr."id") AS "count" ${grouped}`,
+  ])
+  return {
+    total: num(count[0]?.count),
+    items: rows.map(r => {
+      const revenueCents = num(r.revenue)
+      const cogsCents = num(r.cost)
+      return {
+        productId: r.productId,
+        productName: r.productName,
+        unit: r.unit,
+        quantityMilli: num(r.quantity),
+        revenueCents,
+        cogsCents,
+        grossProfitCents: revenueCents - cogsCents,
+        marginBps: marginBps(revenueCents - cogsCents, revenueCents),
+      }
+    }),
+  }
+}
+
+/**
+ * Active variants at or below their minimum, same rule as the stock screen:
+ * the ones that ran out first, then the largest shortage.
+ */
+export async function getLowStock(organizationId: string, limit: number) {
+  const from = Prisma.sql`
+    FROM "product_variants" v
+    JOIN "products" p ON p."id" = v."productId"
+    LEFT JOIN "stock_levels" l ON l."variantId" = v."id"
+   WHERE v."organizationId" = ${organizationId}::uuid
+     AND v."isActive" = true
+     AND COALESCE(l."quantityMilli", 0) <= v."minStockMilli"`
+  const [items, count] = await Promise.all([
+    prisma.$queryRaw<
+      {
+        variantId: string
+        productId: string
+        productName: string
+        variantName: string
+        sku: string
+        unit: 'UNIT' | 'KG'
+        quantityMilli: number
+        minStockMilli: number
+      }[]
+    >`SELECT v."id" AS "variantId", p."id" AS "productId", p."name" AS "productName",
+             v."name" AS "variantName", v."sku", p."unit"::text AS "unit",
+             COALESCE(l."quantityMilli", 0) AS "quantityMilli", v."minStockMilli"
+        ${from}
+       ORDER BY (COALESCE(l."quantityMilli", 0) <= 0) DESC,
+                (COALESCE(l."quantityMilli", 0) - v."minStockMilli"),
+                p."name", v."sku", v."id"
+       LIMIT ${limit}`,
+    prisma.$queryRaw<{ count: bigint }[]>`SELECT count(*) AS "count" ${from}`,
+  ])
+  return { items, total: num(count[0]?.count) }
+}
+
+/** Open drawers with what each one sold so far (completed sales only). */
+export async function getOpenCashSessions(organizationId: string) {
+  const sessions = await prisma.cashSessions.findMany({
+    where: { organizationId, status: 'OPEN' },
+    include: { register: { select: { code: true, name: true } } },
+    orderBy: { openedAt: 'asc' },
+  })
+  const [totals, users] = await Promise.all([
+    prisma.sales.groupBy({
+      by: ['cashSessionId'],
+      where: {
+        organizationId,
+        status: 'COMPLETED',
+        cashSessionId: { in: sessions.map(s => s.id) },
+      },
+      _sum: { totalCents: true },
+      _count: { _all: true },
+    }),
+    prisma.users.findMany({
+      where: { id: { in: sessions.map(s => s.openedById) } },
+      select: { id: true, name: true },
+    }),
+  ])
+  const totalOf = new Map(totals.map(t => [t.cashSessionId, t]))
+  const nameOf = new Map(users.map(u => [u.id, u.name]))
+  return sessions.map(s => ({
+    id: s.id,
+    registerCode: s.register.code,
+    registerName: s.register.name,
+    openedByName: nameOf.get(s.openedById) ?? '',
+    openedAt: s.openedAt.toISOString(),
+    salesCount: totalOf.get(s.id)?._count._all ?? 0,
+    revenueCents: totalOf.get(s.id)?._sum.totalCents ?? 0,
+  }))
+}
+
+/** Gross profit of each cash session (completed sales only). */
+export async function getSessionsGrossProfit(
+  organizationId: string,
+  sessionIds: string[],
+): Promise<Map<string, number>> {
+  if (sessionIds.length === 0) return new Map()
+  const rows = await prisma.$queryRaw<{ id: string; profit: bigint }[]>`
+    SELECT s."cashSessionId" AS "id",
+           SUM(i."totalCents" - ${LINE_COST})::bigint AS "profit"
+      FROM "sale_items" i JOIN "sales" s ON s."id" = i."saleId"
+     WHERE s."organizationId" = ${organizationId}::uuid
+       AND s."status" = 'COMPLETED'
+       AND s."cashSessionId" IN (${Prisma.join(sessionIds.map(id => Prisma.sql`${id}::uuid`))})
+     GROUP BY s."cashSessionId"`
+  return new Map(rows.map(r => [r.id, num(r.profit)]))
+}
+
+export function periodRange(period: DashboardPeriod, today: string): DayRange {
+  if (period === 'today') return { from: today, to: today }
+  if (period === '7d') return { from: addDays(today, -6), to: today }
+  return { from: `${today.slice(0, 7)}-01`, to: today }
+}
+
+/** Everything the home screen shows, in one call. `now` is injectable for tests. */
+export async function getDashboard(
+  organizationId: string,
+  period: DashboardPeriod,
+  now: Date = new Date(),
+) {
+  const timezone = await storeTimezone(organizationId)
+  const range = periodRange(period, localDate(now, timezone))
+  const [totals, salesByHour, paymentMethods, top, lowStock, openSessions] =
+    await Promise.all([
+      getSalesTotals(organizationId, range, timezone),
+      getSalesByHour(organizationId, range, timezone),
+      getPaymentMethods(organizationId, range, timezone),
+      getProductSales(organizationId, range, { limit: 5, timezone }),
+      getLowStock(organizationId, 5),
+      getOpenCashSessions(organizationId),
+    ])
+  return {
+    period,
+    ...range,
+    revenueCents: totals.revenueCents,
+    grossProfitCents: totals.grossProfitCents,
+    salesCount: totals.salesCount,
+    averageTicketCents: totals.averageTicketCents,
+    salesByHour,
+    paymentMethods,
+    topProducts: top.items,
+    lowStock,
+    openCashSessions: openSessions,
+  }
+}
+
+export async function getSalesSummary(organizationId: string, range: DayRange) {
+  const timezone = await storeTimezone(organizationId)
+  const [totals, byDay, paymentMethods] = await Promise.all([
+    getSalesTotals(organizationId, range, timezone),
+    getSalesByDay(organizationId, range, timezone),
+    getPaymentMethods(organizationId, range, timezone),
+  ])
+  return { ...range, ...totals, byDay, paymentMethods }
+}

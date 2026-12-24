@@ -17,6 +17,7 @@ needs to break one, change the record first.
 | [0009](./0009-purchase-receiving-and-cost.md) | Receiving purchases and weighted average cost | Accepted |
 | [0010](./0010-sales-cash-and-approval.md) | Cashier sales, cash session guards and manager approval | Accepted |
 | [0011](./0011-qa-m2-fixes.md) | M2 QA fixes: stock count, audit trail, rate limit | Accepted |
+| [0012](./0012-finance-and-reports.md) | Finance and reports: what counts, fees, cash flow and month result | Accepted |
 
 Other documents:
 
