@@ -71,6 +71,8 @@ export const ptBR = {
     nameMin: 'Informe seu nome',
     otp: 'Digite o código de 6 dígitos',
     invalidRequest: 'Requisição inválida',
+    invalidDay:
+      'Data inválida. Use uma data que exista no calendário (AAAA-MM-DD).',
     internalError: 'Erro interno do servidor',
   },
   dashboard: {

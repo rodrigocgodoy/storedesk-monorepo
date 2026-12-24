@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { calendarDaySchema } from '@/utils/calendar-day.js'
 import { paginationQuerySchema } from '@/utils/pagination.js'
 import { problemSchema } from '@/utils/problem.js'
 
@@ -32,7 +33,7 @@ export const createPurchaseBodySchema = z.object({
    */
   payable: z
     .object({
-      dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      dueDate: calendarDaySchema,
       amountCents: z.number().int().min(1).max(INT4_MAX).optional(),
     })
     .optional(),

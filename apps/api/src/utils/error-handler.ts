@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod'
+import { DAY_INVALID_KEY } from '@/utils/calendar-day.js'
 import { DomainError } from '@/utils/domain-error.js'
 import { buildProblem, PROBLEM_CONTENT_TYPE } from '@/utils/problem.js'
 
@@ -34,7 +35,10 @@ export function registerErrorHandler(app: FastifyInstance): void {
             ? 'query'
             : 'body',
         ),
-        message: issue.message ?? 'valor inválido',
+        message:
+          issue.message === DAY_INVALID_KEY
+            ? request.t(DAY_INVALID_KEY as never)
+            : (issue.message ?? 'valor inválido'),
       }))
 
       request.log.info({ errors }, 'requisição rejeitada na validação')

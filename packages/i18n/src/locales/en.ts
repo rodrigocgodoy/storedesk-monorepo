@@ -71,6 +71,8 @@ export const en = {
     nameMin: 'Please enter your name',
     otp: 'Enter the 6-digit code',
     invalidRequest: 'Invalid request',
+    invalidDay:
+      'Invalid date. Use a day that exists on the calendar (YYYY-MM-DD).',
     internalError: 'Internal server error',
   },
   dashboard: {
