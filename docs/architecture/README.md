@@ -24,6 +24,7 @@ needs to break one, change the record first.
 Other documents:
 
 - [api-map.md](./api-map.md): API modules, operationIds and required roles.
+- [ai.md](./ai.md): how the AI works, limits, cost and the demo cache.
 - [tech-debt.md](./tech-debt.md): known debt and the milestone it must be paid by.
 
 Schema: `packages/database/prisma/schema.prisma`, section "Storedesk domain models".

@@ -277,6 +277,11 @@ export const ptBR = {
       seats: 'Assentos',
       projects: 'Projetos',
       apiCalls: 'Chamadas de API',
+      aiChat: 'Perguntas à IA',
+      aiExtraction: 'Leituras de foto ou nota',
+      aiSummary: 'Resumos de fechamento',
+      aiRestock: 'Sugestões de reposição',
+      aiSpendMicroUsd: 'Gasto com IA',
     },
     demo: {
       title: 'Demonstração de metering',
@@ -587,6 +592,50 @@ export const ptBR = {
     futurePayment: 'A data de pagamento não pode ser no futuro',
     supplierNotFound: 'Fornecedor não encontrado',
     invalidPeriod: 'Período inválido',
+  },
+  ai: {
+    disabled:
+      'A IA está desligada nesta instalação. O resto do sistema funciona normalmente.',
+    quotaExceeded: 'Você usou toda a cota de IA do seu plano neste mês.',
+    budgetExceeded: 'O limite de gasto com IA da loja neste mês foi atingido.',
+    unavailable:
+      'A IA não conseguiu responder agora. Tente de novo em instantes.',
+    refused: 'A IA recusou esta solicitação.',
+    invalidAnswer: 'A IA devolveu uma resposta inválida. Tente de novo.',
+    conversationNotFound: 'Conversa não encontrada.',
+    draftNotFound: 'Rascunho não encontrado.',
+    draftNotPending: 'Este rascunho já foi confirmado ou descartado.',
+    draftExpired: 'Este rascunho expirou. Envie a foto de novo.',
+    fileTooLarge: 'O arquivo é grande demais (máximo 10 MB).',
+    fileTypeUnsupported: 'Envie uma imagem JPEG, PNG ou WebP.',
+    notRecognized: 'Não reconheci um produto, etiqueta ou nota nesta imagem.',
+    priceRequired: 'Informe o preço de venda dos produtos novos.',
+    lineInvalid: 'Uma das linhas do rascunho está inválida.',
+    cashSessionOpen: 'O resumo só existe para um caixa já fechado.',
+    demoDisabled: 'A demonstração de IA não está ativa.',
+    demoVisitorLimit:
+      'Você usou as perguntas livres de hoje. Tente as sugeridas.',
+    demoBudgetReached:
+      'O limite diário da demonstração foi atingido. Tente as perguntas sugeridas.',
+    demoNotCached: 'Esta resposta de exemplo ainda não foi gerada.',
+    demoUnknownQuestion: 'Pergunta sugerida desconhecida.',
+    summary: {
+      headline: 'Caixa fechado: {{count}} venda(s), total {{total}}.',
+      average: 'Ticket médio de {{value}}.',
+      profit: 'Lucro bruto de {{value}}.',
+      difference: 'Diferença de caixa: {{value}}.',
+      runningOut: '{{name}}',
+    },
+    demo: {
+      q: {
+        today: 'Quanto vendi hoje?',
+        week: 'Como foram as vendas dos últimos 7 dias?',
+        topProducts: 'Quais são os 5 produtos mais vendidos do mês?',
+        lowStock: 'O que está acabando no estoque?',
+        payments: 'Como os clientes pagaram esta semana?',
+        profit: 'Qual foi o lucro bruto do mês?',
+      },
+    },
   },
   purchase: {
     variantArchived:

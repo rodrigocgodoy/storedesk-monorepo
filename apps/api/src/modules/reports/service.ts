@@ -31,10 +31,10 @@ type PaymentMethod = 'CASH' | 'PIX' | 'DEBIT_CARD' | 'CREDIT_CARD'
 const num = (value: bigint | number | null | undefined) => Number(value ?? 0)
 
 /** Cost of one sale line in cents, half-up like every line amount (ADR 0003). */
-const LINE_COST = Prisma.sql`ROUND(i."unitCostCents"::numeric * i."quantityMilli" / 1000)`
+export const LINE_COST = Prisma.sql`ROUND(i."unitCostCents"::numeric * i."quantityMilli" / 1000)`
 
 /** `WHERE` of the completed sales of a store inside a range, on alias `s`. */
-function completedSales(
+export function completedSales(
   organizationId: string,
   range: DayRange,
   timezone: string,

@@ -25,6 +25,8 @@ export type CreatePurchaseInput = {
   items: PurchaseItemInput[]
   clientRequestId?: string
   payable?: { dueDate: string; amountCents?: number }
+  /** Set only by the AI draft confirmation (unique: one purchase per draft). */
+  aiDraftId?: string
 }
 
 type PayableInfo = { id: string; dueDate: string; amountCents: number }
@@ -225,6 +227,7 @@ export class PurchaseService {
           invoiceNumber: input.invoiceNumber ?? null,
           notes: input.notes ?? null,
           status: 'RECEIVED',
+          aiDraftId: input.aiDraftId ?? null,
           orderedAt: null,
           receivedAt,
           receivedById: userId,

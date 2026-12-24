@@ -275,6 +275,11 @@ export const en = {
       seats: 'Seats',
       projects: 'Projects',
       apiCalls: 'API calls',
+      aiChat: 'AI questions',
+      aiExtraction: 'Photo or invoice readings',
+      aiSummary: 'Closing summaries',
+      aiRestock: 'Restock suggestions',
+      aiSpendMicroUsd: 'AI spend',
     },
     demo: {
       title: 'Metering demo',
@@ -576,6 +581,50 @@ export const en = {
     futurePayment: 'The payment date cannot be in the future',
     supplierNotFound: 'Supplier not found',
     invalidPeriod: 'Invalid period',
+  },
+  ai: {
+    disabled:
+      'AI is turned off on this installation. The rest of the system works normally.',
+    quotaExceeded: 'You used all the AI quota of your plan this month.',
+    budgetExceeded: "This store's AI spending limit for the month was reached.",
+    unavailable: 'The AI could not answer right now. Please try again shortly.',
+    refused: 'The AI declined this request.',
+    invalidAnswer: 'The AI returned an invalid answer. Please try again.',
+    conversationNotFound: 'Conversation not found.',
+    draftNotFound: 'Draft not found.',
+    draftNotPending: 'This draft was already confirmed or discarded.',
+    draftExpired: 'This draft expired. Send the photo again.',
+    fileTooLarge: 'The file is too large (10 MB maximum).',
+    fileTypeUnsupported: 'Send a JPEG, PNG or WebP image.',
+    notRecognized:
+      'I could not recognize a product, label or invoice in this image.',
+    priceRequired: 'Enter the sale price of the new products.',
+    lineInvalid: 'One of the draft lines is invalid.',
+    cashSessionOpen: 'The summary only exists for a closed cash session.',
+    demoDisabled: 'The AI demo is not active.',
+    demoVisitorLimit:
+      "You used today's free questions. Try the suggested ones.",
+    demoBudgetReached:
+      "The demo's daily limit was reached. Try the suggested questions.",
+    demoNotCached: 'This example answer has not been generated yet.',
+    demoUnknownQuestion: 'Unknown suggested question.',
+    summary: {
+      headline: 'Cash session closed: {{count}} sale(s), total {{total}}.',
+      average: 'Average ticket of {{value}}.',
+      profit: 'Gross profit of {{value}}.',
+      difference: 'Cash difference: {{value}}.',
+      runningOut: '{{name}}',
+    },
+    demo: {
+      q: {
+        today: 'How much did I sell today?',
+        week: 'How did sales go over the last 7 days?',
+        topProducts: 'What are the 5 best-selling products this month?',
+        lowStock: 'What is running low in stock?',
+        payments: 'How did customers pay this week?',
+        profit: 'What was the gross profit this month?',
+      },
+    },
   },
   purchase: {
     variantArchived: 'An item of this purchase is archived. Restore it first.',

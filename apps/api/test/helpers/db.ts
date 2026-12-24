@@ -67,6 +67,8 @@ const TABLES = [
   'card_fee_rules',
   'approval_pins',
   'ai_drafts',
+  'ai_calls',
+  'ai_chat_messages',
 ]
 
 /** Database names `resetDb` is allowed to wipe. */

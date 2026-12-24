@@ -1,3 +1,4 @@
+import { aiRoute } from '@/modules/ai/route.js'
 import { apiKeysRoute } from '@/modules/api-keys/route.js'
 import { approvalsRoute } from '@/modules/approvals/route.js'
 import { auditRoute } from '@/modules/audit/route.js'
@@ -41,4 +42,5 @@ export const routesPlugin = tp(async app => {
   await app.register(salesRoute)
   await app.register(financeRoute)
   await app.register(reportsRoute)
+  await app.register(aiRoute)
 })

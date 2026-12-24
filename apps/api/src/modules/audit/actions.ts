@@ -16,6 +16,8 @@ export const AUDIT_ACTIONS = {
   registerCreate: 'register.create',
   registerUpdate: 'register.update',
   quickProductCreate: 'product.quick_create',
+  aiDraftConfirm: 'ai_draft.confirm',
+  aiDraftDiscard: 'ai_draft.discard',
 } as const
 
 /**
