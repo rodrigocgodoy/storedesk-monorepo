@@ -72,16 +72,11 @@ Still open after the M2 QA fixes and the offline start:
   `VITE_` variables, like `apps/pos`. No bundle was ever published. The
   boilerplate still has the old line; nothing checks a built bundle for
   server variables in CI yet.
-- Back office screens do not use yet what the API now returns: comparison
-  with the previous period, photo and stock in the best sellers, sales filter
-  by payment and register, author of cash movements. The receipt component
-  lives in `apps/pos` and has to move to `packages/ui` before the back office
-  can show it. The sales list has no payment methods or register code per row.
+- Back office sales list: the rows carry no payment methods or register code
+  (the API does not return them), so the filters have no matching columns.
 - Finance screens (`/finance`): the cash flow shows the balance of the
   period only, because the API returns no opening balance; a card fee rule
-  can be edited but not deleted (no endpoint). Not opened in a browser by
-  anyone yet: English and Spanish, receiving a receivable, renaming and
-  restoring a category, sorting and paging the product profit report.
+  can be edited but not deleted (no endpoint).
 - POS: a sale that stalled, was reloaded, had its cart changed and was then
   paid offline lands in the queue as a problem (`sale_already_recorded`),
   because the first attempt may already be recorded with the old items. The
