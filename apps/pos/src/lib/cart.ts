@@ -14,6 +14,8 @@ export interface CartLine {
   /** Absolute discount on this line, in cents (never above the line amount). */
   discountCents: number
   imageUrl: string | null
+  /** Registered on the spot: born with zero stock, so the sale needs no approval. */
+  quick?: boolean
 }
 
 export interface HeldSale {
