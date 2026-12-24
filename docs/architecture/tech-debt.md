@@ -85,12 +85,6 @@ Still open after the M2 QA fixes and the offline start:
 - Sessions: the Better Auth cookie cache lasts 5 minutes, so a session ended
   on the server (sign-out on another device, a revoked session) keeps working
   on a device that still has the cookie for up to 5 minutes.
-- Cash flow: an open entry due before the range (overdue) is in neither the
-  opening balance nor the forecast; it shows only in the overdue entries list.
-  Where to forecast it (first day, today) is a product decision.
-- Cash flow: the running balance uses the entry amount for what is paid in the
-  range on or around its due date, while the next opening balance uses the
-  amount actually paid (interest, discount).
 - Blind count: after 3 refusals withdrawals need a manager, but a patient
   operator can still narrow the drawer down with many accepted withdrawals
   and supplies between the refusals. Every one is in the audit; alert the

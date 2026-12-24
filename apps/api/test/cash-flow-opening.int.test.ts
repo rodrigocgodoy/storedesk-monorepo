@@ -82,13 +82,41 @@ describeDb('cash flow opening balance (integração)', () => {
     })
   })
 
-  it('leaves an overdue open entry of before the range out', async () => {
+  it('forecasts an overdue open entry on the first day of the range', async () => {
     await bill(-10)
+    const res = await as(app, a.owner).get(
+      `/finance/cash-flow?from=${day(-3)}&to=${day(10)}`,
+    )
+    const body = res.json() as Json
+    expect((body.days as Json[])[0]).toMatchObject({
+      date: day(-3),
+      forecastOutCents: 10_000,
+    })
     expect(await flow(-3, 10)).toEqual({
       opening: 0,
-      forecastOut: 0,
-      closing: 0,
+      forecastOut: 10_000,
+      closing: -10_000,
     })
+  })
+
+  it('forecasts on the first day an entry overdue then paid after the range', async () => {
+    await bill(-10, 0)
+    expect(await flow(-8, -5)).toMatchObject({
+      forecastOut: 10_000,
+      closing: -10_000,
+    })
+  })
+
+  it('uses what was really paid in the running balance', async () => {
+    await bill(5, 0, 10_800) // paid with interest, due and paid in range
+    const inRange = await flow(-3, 10)
+    expect(inRange).toEqual({
+      opening: 0,
+      forecastOut: 10_800,
+      closing: -10_800,
+    })
+    // and the next range opens with the same amount
+    expect((await flow(8, 20)).opening).toBe(-10_800)
   })
 
   it('forecasts on the paid day what was due outside the range', async () => {

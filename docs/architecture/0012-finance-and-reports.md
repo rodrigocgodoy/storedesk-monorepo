@@ -39,7 +39,9 @@ reused by the AI tools (ADR 0007).
   on the day they were paid.
 - With the opening balance, an entry counts once: paid before the range, it is
   not forecast again; paid in the range and due outside it, it is forecast on
-  the payment day. An open entry due before the range is not forecast.
+  the payment day; open and overdue before the range, it is forecast on the
+  first day of the range. A paid entry counts what was really paid (interest,
+  discount), in the forecast and in the opening balance of the next range.
 - Sale money is derived from the payments, net of the fee recorded at the sale,
   on sale day + `settlementDays` of the current rule (0 without rule). No
   financial entry is created for card or Pix sales.

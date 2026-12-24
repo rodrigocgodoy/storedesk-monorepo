@@ -436,8 +436,9 @@ export class FinanceService {
    * Per day of the range:
    * - forecast: entries by due date, plus sale money by its settlement date.
    *   Each entry counts once with the opening balance: one paid before the
-   *   range is left out, one paid in it but due outside goes on the paid day.
-   *   An open entry due before the range is not forecast;
+   *   range is left out, one paid in it but due outside goes on the paid day,
+   *   and an open one overdue before the range goes on the first day. Paid
+   *   entries count what was really paid;
    * - realized: entries by payment date, plus sale money whose settlement date
    *   has already arrived.
    * Cash and Pix settle on the day of the sale; a card settles
@@ -449,19 +450,23 @@ export class FinanceService {
     const rules = await this.listCardFeeRules(organizationId)
     const local = localTimeSql(Prisma.sql`s."occurredAt"`, timezone)
     const [due, paid, sales] = await Promise.all([
-      // By due date, without what was paid before the range: that money is
-      // already in the opening balance.
+      // By due date. Not what was paid before the range (already in the
+      // opening balance). An open entry overdue before the range lands on its
+      // first day. A paid one counts what was really paid, like the balance.
       prisma.$queryRaw<
         { day: string; direction: Direction; amount: bigint }[]
-      >`SELECT to_char(e."dueDate", 'YYYY-MM-DD') AS "day",
+      >`SELECT to_char(GREATEST(e."dueDate", ${from}::date), 'YYYY-MM-DD') AS "day",
                e."direction"::text AS "direction",
-               SUM(e."amountCents") AS "amount"
+               SUM(COALESCE(e."paidAmountCents", e."amountCents")) AS "amount"
           FROM "financial_entries" e
          WHERE e."organizationId" = ${organizationId}::uuid
-           AND (e."status" = 'OPEN'
-             OR (e."status" = 'PAID' AND e."paidAt" >= ${startOfDaySql(from, timezone)}))
            AND e."salePaymentId" IS NULL
-           AND e."dueDate" BETWEEN ${from}::date AND ${to}::date
+           AND e."dueDate" <= ${to}::date
+           AND (e."status" = 'OPEN'
+             OR (e."status" = 'PAID'
+                 AND e."paidAt" >= ${startOfDaySql(from, timezone)}
+                 AND (e."dueDate" >= ${from}::date
+                   OR e."paidAt" >= ${startOfDaySql(addDays(to, 1), timezone)})))
          GROUP BY 1, 2`,
       prisma.$queryRaw<
         {
