@@ -55,6 +55,11 @@ export function registerErrorHandler(app: FastifyInstance): void {
 
     // ── Falhas de negócio esperadas (DomainError) ──────────────────────────
     if (error instanceof DomainError) {
+      // A refusal that says when to come back also says it in the header.
+      const wait = error.data?.retryAfterSeconds
+      if (typeof wait === 'number' && wait > 0) {
+        reply.header('retry-after', String(Math.ceil(wait)))
+      }
       return reply
         .status(error.statusCode)
         .type(PROBLEM_CONTENT_TYPE)

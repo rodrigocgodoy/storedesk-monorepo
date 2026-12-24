@@ -22,6 +22,16 @@ export class SlidingWindow {
     return true
   }
 
+  /** Seconds until a slot frees up for `key` (0 when it is not at the limit). */
+  retryAfterSeconds(key: string, now = Date.now()): number {
+    const recent = (this.hits.get(key) ?? []).filter(
+      t => now - t < this.windowMs,
+    )
+    const oldest = recent[0]
+    if (oldest === undefined) return 0
+    return Math.max(1, Math.ceil((oldest + this.windowMs - now) / 1000))
+  }
+
   private prune(now: number) {
     for (const [key, times] of this.hits) {
       if (times.every(t => now - t >= this.windowMs)) this.hits.delete(key)

@@ -43,7 +43,9 @@ export function toProviderCode(code: string): string {
  */
 export function isRestrictedCirculation(code: string): boolean {
   const ean = code.length === 14 ? code.slice(1) : code
-  if (ean.length === 12) return ean.startsWith('2') || ean.startsWith('02')
+  // UPC-A: only number system 2 (variable weight) is restricted. `02...` is
+  // number system 0, manufacturer 2xxxx: a real product (e.g. 028400090896).
+  if (ean.length === 12) return ean.startsWith('2')
   if (ean.length === 13) {
     return /^(02|04|2)/.test(ean)
   }
