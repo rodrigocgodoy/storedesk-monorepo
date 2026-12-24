@@ -10,7 +10,7 @@ import {
 } from '@/components/shared/approval-dialog'
 import { ConnectionChip } from '@/components/shared/connection-chip'
 import type { PosCashSession } from '@/hooks/use-cash-session'
-import { useOnlineStatus } from '@/hooks/use-online-status'
+import { useConnected } from '@/hooks/use-online-status'
 import type { SaleDraft } from '@/hooks/use-sale-draft'
 import {
   type CartLine,
@@ -107,7 +107,7 @@ export function PaymentScreen({
   onDone,
 }: PaymentScreenProps) {
   const { t } = useTranslation('pos')
-  const online = useOnlineStatus()
+  const online = useConnected()
   const totals = saleTotals(lines, orderDiscountCents)
   const [payments, setPayments] = useState<LocalPayment[]>([])
   const uid = useRef(0)

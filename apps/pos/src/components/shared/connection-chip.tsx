@@ -1,12 +1,13 @@
 import { cn } from '@repo/ui/lib/utils'
 import { useTranslation } from 'react-i18next'
-import { useOnlineStatus } from '@/hooks/use-online-status'
+import { useConnected } from '@/hooks/use-online-status'
 import { useOutboxCount } from '@/hooks/use-outbox'
 import { Crossfade } from './crossfade'
 
 export function ConnectionChip({ onAccent }: { onAccent?: boolean }) {
   const { t } = useTranslation('pos')
-  const online = useOnlineStatus()
+  // Offline when the browser says so, or when the API stopped answering.
+  const online = useConnected()
   const queued = useOutboxCount()
 
   return (
