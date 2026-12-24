@@ -42,6 +42,11 @@ export const es = {
     errors: {
       signInFailed: 'Error al iniciar sesión',
       signUpFailed: 'Error al crear la cuenta',
+      invalidCredentials: 'Correo o contraseña incorrectos.',
+      rateLimited:
+        'Demasiados intentos. Espera un minuto e inténtalo de nuevo.',
+      userExists: 'Ya existe una cuenta con este correo.',
+      unreachable: 'No se pudo hablar con el servidor. Inténtalo de nuevo.',
       resetRequestFailed: 'No se pudo enviar el código',
       resetFailed: 'Código inválido o expirado',
     },
@@ -657,8 +662,9 @@ export const es = {
       emptyHint: 'Toca un producto para empezar la venta.',
       decrease: 'Disminuir {{name}}',
       increase: 'Aumentar {{name}}',
+      quantity: 'Cantidad de {{name}}',
       remove: 'Quitar {{name}}',
-      customer: 'Cliente · Consumidor final',
+      customer: 'Consumidor final',
       discount: 'Descuento',
       nextStep: 'Disponible en la próxima etapa',
       subtotal: 'Subtotal',
@@ -725,6 +731,10 @@ export const es = {
       sale: 'Venta {{code}}',
       cancelled: 'VENTA CANCELADA',
       discount: 'Descuento',
+      pending: 'Pendiente de envío',
+      pendingHint:
+        'Venta aún no enviada al servidor. Este recibo es provisional.',
+      itemFallback: 'Artículo',
       notFiscal: 'Documento sin valor fiscal',
     },
     sales: {
@@ -810,13 +820,10 @@ export const es = {
       confirm: 'Cobrar {{amount}} y terminar',
       addPart: 'Agregar {{amount}}',
       sending: 'Enviando…',
-      retry: 'Intentar de nuevo',
       removePayment: 'Quitar pago',
       installments: 'Cuotas',
       priceChanged:
         'Los precios cambiaron. El carrito muestra los precios nuevos; ingresa el pago otra vez.',
-      noAnswer:
-        'Sin respuesta del servidor. Inténtalo de nuevo: la venta no se duplicará.',
       error: {
         generic:
           'No se pudo terminar la venta. Revisa los datos e inténtalo de nuevo.',
@@ -876,6 +883,25 @@ export const es = {
       title: 'El servidor está ocupado',
       description: 'No pudimos verificar tu sesión ahora. Sigues conectado.',
       retry: 'Reintentar',
+    },
+    error: {
+      title: 'No se pudo cargar esta pantalla',
+      body: 'El servidor no respondió. Revisa internet e inténtalo de nuevo.',
+      retry: 'Intentar de nuevo',
+    },
+    notFound: {
+      title: 'Página no encontrada',
+      body: 'Esa dirección no existe o fue movida.',
+      back: 'Volver al panel',
+    },
+    access: {
+      title: 'Sin permiso',
+      ownerOnly:
+        'Solo el dueño de la tienda puede abrir esta pantalla. Habla con el dueño si necesitas acceso.',
+      managerOnly: 'Solo el dueño y los gerentes pueden abrir esta pantalla.',
+      unavailableTitle: 'Pantalla no disponible',
+      notInDemo: 'Esta pantalla no forma parte de esta versión de Storedesk.',
+      back: 'Volver al panel',
     },
     actions: {
       cancel: 'Cancelar',
@@ -1038,6 +1064,7 @@ export const es = {
         main: 'Principal',
         hint: 'PNG, JPG o WebP, mejor con fondo claro. Un color sin foto usa la principal.',
         choose: 'Elegir foto: {{label}}',
+        remove: 'Quitar foto elegida: {{label}}',
         noStorage:
           'El almacenamiento de fotos no está configurado. Los datos se guardaron sin las fotos.',
         type: 'Usa una foto PNG, JPG o WebP.',
@@ -1138,6 +1165,13 @@ export const es = {
         saved: 'Entrada registrada.',
         noLines: 'Agrega al menos un artículo.',
         noQuantity: 'Escribe la cantidad de cada artículo.',
+        dateRequired: 'Indica la fecha de llegada.',
+        negativeHint:
+          'Solo números positivos. Para quitar stock, usa Ajuste de stock.',
+        discardTitle: '¿Descartar esta entrada?',
+        discardBody:
+          'Ya llenaste artículos o datos. Si cierras ahora, no se guarda nada.',
+        discard: 'Descartar entrada',
         costsTitle: 'Costo actualizado',
         costsSame: 'El costo no cambió.',
         costChange: '{{from}} → {{to}}',
@@ -1154,6 +1188,7 @@ export const es = {
           invoice: 'Factura',
           items: 'Artículos',
           total: 'Total',
+          registeredBy: 'Registrada por',
         },
         detail: {
           title: 'Compra del {{date}}',
@@ -1163,6 +1198,7 @@ export const es = {
           quantity: 'Cant.',
           unitCost: 'Costo unit.',
           total: 'Total',
+          registeredBy: 'Registrada por',
           open: 'Ver',
         },
       },

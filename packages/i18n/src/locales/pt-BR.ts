@@ -42,6 +42,10 @@ export const ptBR = {
     errors: {
       signInFailed: 'Falha ao entrar',
       signUpFailed: 'Falha ao criar conta',
+      invalidCredentials: 'E-mail ou senha incorretos.',
+      rateLimited: 'Muitas tentativas. Espere um minuto e tente de novo.',
+      userExists: 'Já existe uma conta com esse e-mail.',
+      unreachable: 'Não foi possível falar com o servidor. Tente de novo.',
       resetRequestFailed: 'Não foi possível enviar o código',
       resetFailed: 'Código inválido ou expirado',
     },
@@ -654,8 +658,9 @@ export const ptBR = {
       emptyHint: 'Toque em um produto para começar a venda.',
       decrease: 'Diminuir {{name}}',
       increase: 'Aumentar {{name}}',
+      quantity: 'Quantidade de {{name}}',
       remove: 'Remover {{name}}',
-      customer: 'Cliente · Consumidor final',
+      customer: 'Consumidor final',
       discount: 'Desconto',
       nextStep: 'Disponível na próxima etapa',
       subtotal: 'Subtotal',
@@ -725,6 +730,10 @@ export const ptBR = {
       sale: 'Venda {{code}}',
       cancelled: 'VENDA CANCELADA',
       discount: 'Desconto',
+      pending: 'Aguardando envio',
+      pendingHint:
+        'Venda ainda não enviada ao servidor. Este recibo vale como comprovante provisório.',
+      itemFallback: 'Item',
       notFiscal: 'Documento sem valor fiscal',
     },
     sales: {
@@ -810,13 +819,10 @@ export const ptBR = {
       confirm: 'Receber {{amount}} e concluir',
       addPart: 'Lançar {{amount}}',
       sending: 'Enviando…',
-      retry: 'Tentar de novo',
       removePayment: 'Remover pagamento',
       installments: 'Parcelas',
       priceChanged:
         'Os preços mudaram. Conferimos o carrinho com os valores novos; refaça o pagamento.',
-      noAnswer:
-        'Sem resposta do servidor. Tente de novo: a venda não será duplicada.',
       error: {
         generic:
           'Não foi possível concluir a venda. Confira os dados e tente de novo.',
@@ -874,6 +880,25 @@ export const ptBR = {
       description:
         'Não conseguimos verificar sua sessão agora. Você continua conectado.',
       retry: 'Tentar de novo',
+    },
+    error: {
+      title: 'Não foi possível carregar esta tela',
+      body: 'O servidor não respondeu. Confira a internet e tente de novo.',
+      retry: 'Tentar de novo',
+    },
+    notFound: {
+      title: 'Página não encontrada',
+      body: 'Esse endereço não existe ou foi movido.',
+      back: 'Voltar ao painel',
+    },
+    access: {
+      title: 'Sem permissão',
+      ownerOnly:
+        'Só o dono da loja pode abrir esta tela. Fale com o dono se precisar de acesso.',
+      managerOnly: 'Só o dono e o gerente podem abrir esta tela.',
+      unavailableTitle: 'Tela indisponível',
+      notInDemo: 'Esta tela não faz parte desta versão do Storedesk.',
+      back: 'Voltar ao painel',
     },
     actions: {
       cancel: 'Cancelar',
@@ -1036,6 +1061,7 @@ export const ptBR = {
         main: 'Principal',
         hint: 'PNG, JPG ou WebP, de preferência com fundo claro. Cor sem foto usa a principal.',
         choose: 'Escolher foto: {{label}}',
+        remove: 'Remover foto escolhida: {{label}}',
         noStorage:
           'O armazenamento de fotos não está configurado. Os dados foram salvos sem as fotos.',
         type: 'Use uma foto PNG, JPG ou WebP.',
@@ -1135,6 +1161,13 @@ export const ptBR = {
         saved: 'Entrada registrada.',
         noLines: 'Adicione pelo menos um item.',
         noQuantity: 'Informe a quantidade de cada item.',
+        dateRequired: 'Informe a data de chegada.',
+        negativeHint:
+          'Só números positivos. Para tirar estoque, use Ajuste de estoque.',
+        discardTitle: 'Descartar esta entrada?',
+        discardBody:
+          'Você já preencheu itens ou dados. Se fechar agora, nada será salvo.',
+        discard: 'Descartar entrada',
         costsTitle: 'Custo atualizado',
         costsSame: 'O custo não mudou.',
         costChange: '{{from}} → {{to}}',
@@ -1151,6 +1184,7 @@ export const ptBR = {
           invoice: 'Nota',
           items: 'Itens',
           total: 'Total',
+          registeredBy: 'Registrada por',
         },
         detail: {
           title: 'Compra de {{date}}',
@@ -1160,6 +1194,7 @@ export const ptBR = {
           quantity: 'Qtd.',
           unitCost: 'Custo unit.',
           total: 'Total',
+          registeredBy: 'Registrada por',
           open: 'Ver',
         },
       },

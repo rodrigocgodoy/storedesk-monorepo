@@ -66,8 +66,9 @@ export function QuickProductDialog({
         variantName: variant.name,
         unit: data.unit,
         priceCents: variant.priceCents,
-        // Born with zero stock: one unit may go in the cart, and the sale
-        // asks the manager to approve the stock override.
+        // Born with zero stock: one unit may go in the cart. The payment
+        // screen then allows the stock override for the manager on its own.
+        quick: true,
         stockMilli: 1000,
         quantityMilli: 1000,
         discountCents: 0,

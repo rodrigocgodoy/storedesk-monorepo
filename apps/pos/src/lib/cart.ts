@@ -14,6 +14,8 @@ export interface CartLine {
   /** Absolute discount on this line, in cents (never above the line amount). */
   discountCents: number
   imageUrl: string | null
+  /** Registered on the spot: born with zero stock, so the sale needs no approval. */
+  quick?: boolean
 }
 
 export interface HeldSale {
@@ -52,6 +54,25 @@ export const emptyCart: CartState = {
 
 /** One unit, or 100 g for products sold by weight. */
 export const stepOf = (line: CartLine) => (line.unit === 'KG' ? 100 : 1000)
+
+/**
+ * What a cashier types in a quantity field, as thousandths. Whole units for
+ * regular products, up to three decimals ("0,35") for weighed ones. Zero,
+ * empty and anything else give null: the field reverts instead of guessing.
+ */
+export function parseQuantity(
+  text: string,
+  unit: CartLine['unit'],
+): number | null {
+  const clean = text.trim().replace('.', ',')
+  const match = (
+    unit === 'KG' ? /^(\d{1,5})(?:,(\d{1,3}))?$/ : /^(\d{1,5})$/
+  ).exec(clean)
+  if (!match) return null
+  const quantityMilli =
+    Number(match[1]) * 1000 + Number((match[2] ?? '').padEnd(3, '0') || '0')
+  return quantityMilli > 0 ? quantityMilli : null
+}
 
 export function toCartLine(
   product: PosProduct,

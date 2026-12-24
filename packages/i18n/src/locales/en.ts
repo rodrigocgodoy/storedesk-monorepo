@@ -42,6 +42,10 @@ export const en = {
     errors: {
       signInFailed: 'Failed to sign in',
       signUpFailed: 'Failed to create account',
+      invalidCredentials: 'Wrong e-mail or password.',
+      rateLimited: 'Too many attempts. Wait a minute and try again.',
+      userExists: 'An account with this e-mail already exists.',
+      unreachable: 'Could not reach the server. Try again.',
       resetRequestFailed: 'Could not send the code',
       resetFailed: 'Invalid or expired code',
     },
@@ -642,8 +646,9 @@ export const en = {
       emptyHint: 'Tap a product to start the sale.',
       decrease: 'Decrease {{name}}',
       increase: 'Increase {{name}}',
+      quantity: 'Quantity of {{name}}',
       remove: 'Remove {{name}}',
-      customer: 'Customer · Walk-in',
+      customer: 'Walk-in customer',
       discount: 'Discount',
       nextStep: 'Coming in the next milestone',
       subtotal: 'Subtotal',
@@ -712,6 +717,10 @@ export const en = {
       sale: 'Sale {{code}}',
       cancelled: 'SALE CANCELLED',
       discount: 'Discount',
+      pending: 'Pending sync',
+      pendingHint:
+        'Sale not sent to the server yet. This receipt is provisional.',
+      itemFallback: 'Item',
       notFiscal: 'Not a fiscal document',
     },
     sales: {
@@ -795,13 +804,10 @@ export const en = {
       confirm: 'Receive {{amount}} and finish',
       addPart: 'Add {{amount}}',
       sending: 'Sending…',
-      retry: 'Try again',
       removePayment: 'Remove payment',
       installments: 'Installments',
       priceChanged:
         'Prices changed. The cart now shows the new prices; enter the payment again.',
-      noAnswer:
-        'No answer from the server. Try again: the sale will not be duplicated.',
       error: {
         generic: 'Could not finish the sale. Check the data and try again.',
         sale_code_taken: 'Could not generate the sale number. Try again.',
@@ -855,6 +861,25 @@ export const en = {
       description:
         'We could not check your session right now. You are still signed in.',
       retry: 'Try again',
+    },
+    error: {
+      title: 'This screen could not load',
+      body: 'The server did not answer. Check the internet and try again.',
+      retry: 'Try again',
+    },
+    notFound: {
+      title: 'Page not found',
+      body: 'That address does not exist or was moved.',
+      back: 'Back to the dashboard',
+    },
+    access: {
+      title: 'No permission',
+      ownerOnly:
+        'Only the store owner can open this screen. Ask the owner if you need access.',
+      managerOnly: 'Only the owner and managers can open this screen.',
+      unavailableTitle: 'Page unavailable',
+      notInDemo: 'This screen is not part of this version of Storedesk.',
+      back: 'Back to the dashboard',
     },
     actions: {
       cancel: 'Cancel',
@@ -1016,6 +1041,7 @@ export const en = {
         main: 'Main',
         hint: 'PNG, JPG or WebP, ideally on a light background. A color without a photo uses the main one.',
         choose: 'Choose photo: {{label}}',
+        remove: 'Remove chosen photo: {{label}}',
         noStorage:
           'Photo storage is not configured. The data was saved without the photos.',
         type: 'Use a PNG, JPG or WebP photo.',
@@ -1115,6 +1141,13 @@ export const en = {
         saved: 'Stock received.',
         noLines: 'Add at least one item.',
         noQuantity: 'Enter the quantity of every item.',
+        dateRequired: 'Enter the arrival date.',
+        negativeHint:
+          'Positive numbers only. To remove stock, use Stock adjustment.',
+        discardTitle: 'Discard this entry?',
+        discardBody:
+          'You already filled in items or details. If you close now, nothing is saved.',
+        discard: 'Discard entry',
         costsTitle: 'Cost updated',
         costsSame: 'The cost did not change.',
         costChange: '{{from}} → {{to}}',
@@ -1131,6 +1164,7 @@ export const en = {
           invoice: 'Invoice',
           items: 'Items',
           total: 'Total',
+          registeredBy: 'Registered by',
         },
         detail: {
           title: 'Purchase of {{date}}',
@@ -1140,6 +1174,7 @@ export const en = {
           quantity: 'Qty',
           unitCost: 'Unit cost',
           total: 'Total',
+          registeredBy: 'Registered by',
           open: 'View',
         },
       },

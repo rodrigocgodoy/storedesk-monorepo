@@ -15,6 +15,8 @@ interface DecimalInputProps extends InputProps {
   decimals: number
   max: number
   format: (value: number) => string
+  /** Called with the text the field refused (not a number), e.g. "-2". */
+  onReject?: (text: string) => void
 }
 
 /**
@@ -27,6 +29,7 @@ function DecimalInput({
   decimals,
   max,
   format,
+  onReject,
   className,
   onFocus,
   onBlur,
@@ -56,6 +59,7 @@ function DecimalInput({
         // "," alone or a trailing group separator is not a number yet.
         if (parsed === undefined) {
           if (text === ',' && decimals > 0) setDraft('0,')
+          else onReject?.(text)
           return
         }
         if (parsed !== null && parsed > max) return

@@ -95,6 +95,9 @@ export function ProductForm({
   const pick = (slot: string) => (file: File) =>
     setPhotos(previous => ({ ...previous, [slot]: file }))
 
+  const clear = (slot: string) => () =>
+    setPhotos(({ [slot]: _dropped, ...rest }) => rest)
+
   function photoMessage(error: unknown): string {
     if (apiProblem(error).status === 503) return t('form.photos.noStorage')
     if (error instanceof PhotoError) return t(`form.photos.${error.reason}`)
@@ -529,6 +532,7 @@ export function ProductForm({
                       current={url}
                       file={photos[slot]}
                       onPick={pick(slot)}
+                      onClear={clear(slot)}
                       className="size-20"
                     />
                     <span className="truncate text-center text-muted-foreground text-xs">

@@ -36,8 +36,13 @@ import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { RoleGate } from '@/components/role-gate'
 export const Route = createFileRoute('/_app/api-keys')({
-  component: ApiKeysPage,
+  component: () => (
+    <RoleGate allow="owner">
+      <ApiKeysPage />
+    </RoleGate>
+  ),
 })
 
 function ApiKeysPage() {

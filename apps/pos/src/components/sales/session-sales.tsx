@@ -14,7 +14,7 @@ import { ApprovalDialog } from '@/components/shared/approval-dialog'
 import { useOutboxEntries } from '@/hooks/use-outbox'
 import { useRole } from '@/hooks/use-role'
 import { parseApiError } from '@/lib/api-error'
-import { removeFromOutbox, updateOutbox } from '@/lib/outbox'
+import { type OutboxEntry, removeFromOutbox, updateOutbox } from '@/lib/outbox'
 
 interface SessionSalesProps {
   sessionId: string
@@ -57,6 +57,7 @@ export function SessionSales({
   const { canManage } = useRole()
   const reasonId = useId()
   const [receiptId, setReceiptId] = useState<string | null>(null)
+  const [queuedReceipt, setQueuedReceipt] = useState<OutboxEntry | null>(null)
   const [cancelling, setCancelling] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [pending, setPending] = useState(false)
@@ -171,9 +172,18 @@ export function SessionSales({
                       </span>
                     </div>
                     {entry.state === 'pending' ? (
-                      <p className="text-muted-foreground text-sm">
-                        {t('outbox.waiting')}
-                      </p>
+                      <div className="flex items-center gap-2">
+                        <p className="flex-1 text-muted-foreground text-sm">
+                          {t('outbox.waiting')}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setQueuedReceipt(entry)}
+                          className="press h-9 rounded-full bg-secondary px-4 font-medium text-sm"
+                        >
+                          {t('receipt.view')}
+                        </button>
+                      </div>
                     ) : (
                       <>
                         <p role="alert" className="text-destructive text-sm">
@@ -333,7 +343,14 @@ export function SessionSales({
         onSubmit={pin => void submit(pin)}
         onCancel={() => setApproval(null)}
       />
-      <ReceiptDialog saleId={receiptId} onClose={() => setReceiptId(null)} />
+      <ReceiptDialog
+        saleId={receiptId}
+        queued={queuedReceipt}
+        onClose={() => {
+          setReceiptId(null)
+          setQueuedReceipt(null)
+        }}
+      />
     </>
   )
 }

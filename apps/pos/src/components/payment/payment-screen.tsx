@@ -131,9 +131,15 @@ export function PaymentScreen({
 
   async function attempt(
     list: PaymentEntry[],
-    extra: { approvalPin?: string; stockOverride?: boolean } = {},
+    given: { approvalPin?: string; stockOverride?: boolean } = {},
   ) {
     if (busy.current) return
+    // A product registered on the spot has no stock yet and its seller is
+    // the owner/manager: no second "sell anyway" prompt.
+    const extra =
+      canManage && lines.some(line => line.quick)
+        ? { ...given, stockOverride: true }
+        : given
     busy.current = true
     setPhase({ kind: 'sending' })
     setNotice(null)
@@ -213,6 +219,18 @@ export function PaymentScreen({
         totalCents: totals.totalCents,
         changeCents,
         createdAt: occurredAt,
+        receipt: {
+          items: lines.map(line => ({
+            description: [
+              line.name,
+              [line.color, line.size].filter(Boolean).join(' · ') ||
+                line.variantName,
+            ]
+              .filter(Boolean)
+              .join(' '),
+            unit: line.unit,
+          })),
+        },
         state: 'pending',
       })
     } catch {

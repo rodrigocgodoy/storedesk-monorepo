@@ -17,6 +17,8 @@ import type { StockLevel } from '@/components/stock/levels-table'
 import { VariantSearch } from '@/components/stock/variant-search'
 import { errorMessage } from '@/lib/api-error'
 import { formatCents, formatQuantity, lineAmount } from '@/lib/money'
+import { variantLabel } from '@/lib/variant-label'
+import { openConfirm } from '@/stores/modals/open-modals'
 
 export const MODAL_ID = 'stock-entry'
 
@@ -61,6 +63,7 @@ export const StockEntryModal = NiceModal.create(
     const queryClient = useQueryClient()
     const suppliers = useListSuppliers({ pageSize: 100 })
     const receive = useReceivePurchase()
+    const [negativeHint, setNegativeHint] = useState(false)
     const [result, setResult] = useState<{
       changes: CostChange[]
       names: Record<string, string>
@@ -75,11 +78,28 @@ export const StockEntryModal = NiceModal.create(
       },
     })
     const lines = form.watch('lines')
+    // Read while rendering: react-hook-form only tracks `isDirty` that way.
+    const { isDirty } = form.formState
     const total = lines.reduce(
       (sum, line) =>
         sum + lineAmount(line.quantityMilli ?? 0, line.unitCostCents ?? 0),
       0,
     )
+
+    // Closing with typed lines would lose them: ask first (Esc, X and click
+    // outside all come through here). After saving there is nothing to lose.
+    const requestClose = async () => {
+      if (result || (!lines.length && !isDirty)) {
+        modal.remove()
+        return
+      }
+      const discard = await openConfirm({
+        title: t('stock.entry.discardTitle'),
+        description: t('stock.entry.discardBody'),
+        confirmLabel: t('stock.entry.discard'),
+      })
+      if (discard) modal.remove()
+    }
 
     const setLine = (index: number, patch: Partial<EntryLine>) => {
       form.clearErrors('lines')
@@ -90,6 +110,10 @@ export const StockEntryModal = NiceModal.create(
     }
 
     const onSubmit = form.handleSubmit(async values => {
+      if (!values.receivedOn) {
+        form.setError('receivedOn', { message: t('stock.entry.dateRequired') })
+        return
+      }
       if (!values.lines.length) {
         form.setError('lines', { message: t('stock.entry.noLines') })
         return
@@ -118,7 +142,7 @@ export const StockEntryModal = NiceModal.create(
           names: Object.fromEntries(
             values.lines.map(({ level }) => [
               level.variantId,
-              [level.productName, level.variantName]
+              [level.productName, variantLabel(level)]
                 .filter(Boolean)
                 .join(' · '),
             ]),
@@ -137,7 +161,7 @@ export const StockEntryModal = NiceModal.create(
     return (
       <SideSheet
         open={modal.visible}
-        onClose={() => modal.remove()}
+        onClose={requestClose}
         title={t('stock.entry.title')}
         description={t('stock.entry.description')}
       >
@@ -181,7 +205,7 @@ export const StockEntryModal = NiceModal.create(
                 <Controller
                   control={form.control}
                   name="receivedOn"
-                  render={({ field }) => (
+                  render={({ field, fieldState }) => (
                     <Field>
                       <FieldLabel htmlFor="entry-date">
                         {t('stock.entry.date')}
@@ -191,7 +215,13 @@ export const StockEntryModal = NiceModal.create(
                         id="entry-date"
                         type="date"
                         max={today()}
+                        aria-invalid={fieldState.invalid}
+                        onChange={event => {
+                          form.clearErrors('receivedOn')
+                          field.onChange(event)
+                        }}
                       />
+                      <FieldError errors={[fieldState.error]} />
                     </Field>
                   )}
                 />
@@ -235,7 +265,10 @@ export const StockEntryModal = NiceModal.create(
                           {line.level.productName}
                         </span>
                         <span className="block text-muted-foreground text-xs">
-                          {line.level.variantName || line.level.sku} ·{' '}
+                          {[variantLabel(line.level), line.level.sku]
+                            .filter(Boolean)
+                            .join(' · ')}{' '}
+                          ·{' '}
                           {t('stock.entry.balance', {
                             now: formatQuantity(line.level.quantityMilli),
                             next: formatQuantity(
@@ -273,6 +306,8 @@ export const StockEntryModal = NiceModal.create(
                           unit={line.level.unit}
                           placeholder="0"
                           value={line.quantityMilli}
+                          onReject={text => setNegativeHint(text.includes('-'))}
+                          onBlur={() => setNegativeHint(false)}
                           onValueChange={value =>
                             setLine(index, { quantityMilli: value })
                           }
@@ -305,6 +340,11 @@ export const StockEntryModal = NiceModal.create(
                   </li>
                 ))}
               </ul>
+              {negativeHint && (
+                <p role="alert" className="text-destructive text-sm">
+                  {t('stock.entry.negativeHint')}
+                </p>
+              )}
               <FieldError
                 errors={[
                   form.formState.errors.lines?.root ?? {

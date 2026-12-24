@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
   create: vi.fn(),
   purchases: vi.fn(),
   suppliers: vi.fn(),
+  levels: vi.fn(),
   search: {} as Record<string, unknown>,
 }))
 
@@ -37,7 +38,7 @@ vi.mock('@repo/api-client/hooks', async importOriginal => ({
   useListCategories: () => ({ data: { data: { items: [] } } }),
   useListStockMovements: () => ({ data: undefined, isError: false }),
   useListStockLevels: () => ({
-    data: { data: { items: [level], total: 1 } },
+    data: api.levels(),
     isError: false,
     refetch: vi.fn(),
   }),
@@ -92,12 +93,14 @@ const role = (name: 'owner' | 'manager' | 'cashier') =>
 const { StockEntryModal, MODAL_ID } = await import(
   '@/components/modals/stock-entry-modal'
 )
+const confirmModule = await import('@/components/modals/confirm-modal')
 const { SupplierModal, MODAL_ID: SUPPLIER_ID } = await import(
   '@/components/modals/supplier-modal'
 )
 
 beforeEach(() => {
   vi.clearAllMocks()
+  api.levels.mockReturnValue({ data: { items: [level], total: 1 } })
   api.search = {}
   api.suppliers.mockReturnValue({
     data: { data: { items: [supplier], total: 1 } },
@@ -258,6 +261,99 @@ describe('stock entry (receivePurchase)', () => {
   })
 })
 
+describe('stock entry form guards', () => {
+  const { MODAL_ID: CONFIRM_ID, ConfirmModal } = confirmModule
+
+  it('refuses an emptied date instead of saving it as today', async () => {
+    await openEntry()
+    await addLine()
+    await userEvent.type(screen.getByLabelText('Quantidade CAL-AZU-40'), '4')
+    await userEvent.clear(screen.getByLabelText('Data de chegada'))
+    await userEvent.click(screen.getByRole('button', { name: 'Dar entrada' }))
+
+    expect(
+      await screen.findByText('Informe a data de chegada.'),
+    ).toBeInTheDocument()
+    expect(api.receive).not.toHaveBeenCalled()
+  })
+
+  it('explains why a minus sign is not accepted in the quantity', async () => {
+    await openEntry()
+    await addLine()
+    const quantity = screen.getByLabelText('Quantidade CAL-AZU-40')
+    await userEvent.type(quantity, '-2')
+
+    expect(quantity).toHaveValue('2')
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Só números positivos. Para tirar estoque, use Ajuste de estoque.',
+    )
+  })
+
+  it('asks before closing with typed lines and keeps them on cancel', async () => {
+    NiceModal.register(CONFIRM_ID, ConfirmModal)
+    await openEntry()
+    await addLine()
+    await userEvent.keyboard('{Escape}')
+
+    expect(await screen.findByText('Descartar esta entrada?')).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() =>
+      expect(screen.queryByText('Descartar esta entrada?')).toBeNull(),
+    )
+    expect(screen.getByLabelText('Quantidade CAL-AZU-40')).toBeInTheDocument()
+
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Descartar entrada' }),
+    )
+    await waitFor(() =>
+      expect(screen.queryByLabelText('Quantidade CAL-AZU-40')).toBeNull(),
+    )
+  })
+
+  it('asks before closing when only a header field was typed', async () => {
+    NiceModal.register(CONFIRM_ID, ConfirmModal)
+    await openEntry()
+    await userEvent.type(screen.getByLabelText('Nota fiscal'), 'NF 1')
+    await userEvent.keyboard('{Escape}')
+
+    expect(await screen.findByText('Descartar esta entrada?')).toBeVisible()
+    expect(screen.getByLabelText('Nota fiscal')).toBeInTheDocument()
+  })
+
+  it('closes an untouched form without asking', async () => {
+    NiceModal.register(CONFIRM_ID, ConfirmModal)
+    await openEntry()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(screen.queryByLabelText('Nota fiscal')).toBeNull(),
+    )
+    expect(screen.queryByText('Descartar esta entrada?')).toBeNull()
+  })
+
+  it('names the variant like the stock table and shows the SKU in the search', async () => {
+    api.levels.mockReturnValue({
+      data: {
+        items: [
+          {
+            ...level,
+            variantName: 'M / Azul',
+            attributes: { color: 'Azul', size: 'M' },
+          },
+        ],
+        total: 1,
+      },
+    })
+    await openEntry()
+    await userEvent.type(
+      screen.getByLabelText('Buscar produto, SKU ou variação'),
+      'Calça',
+    )
+    expect(await screen.findByText('Azul · M · CAL-AZU-40')).toBeInTheDocument()
+    expect(screen.queryByText(/M \/ Azul/)).toBeNull()
+  })
+})
+
 describe('stock page tabs', () => {
   const stockPage = async () => {
     const { Route } = await import('@/routes/_app/stock')
@@ -295,6 +391,11 @@ describe('stock page tabs', () => {
       const { unmount } = await render(<Page />)
       const row = screen.getByText('Jeans do Vale').closest('tr') as HTMLElement
       expect(within(row).getByText('NF 902')).toBeInTheDocument()
+      // Date and time, and no author column while the API does not send one.
+      expect(
+        within(row).getByText(/\d{2}\/\d{2}\/\d{2,4}.*\d{2}:\d{2}/),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Registrada por')).toBeNull()
       expect(within(row).getByText('3 itens')).toBeInTheDocument()
       expect(within(row).getByText(plain(110500))).toBeInTheDocument()
       expect(
@@ -302,6 +403,36 @@ describe('stock page tabs', () => {
       ).toBeInTheDocument()
       unmount()
     }
+  })
+
+  it('shows who registered the purchase once the API sends it', async () => {
+    api.search = { tab: 'purchases' }
+    api.purchases.mockReturnValue({
+      data: {
+        data: {
+          total: 1,
+          items: [
+            {
+              id: 'p1',
+              status: 'RECEIVED',
+              supplierName: 'Jeans do Vale',
+              invoiceNumber: null,
+              receivedAt: '2026-12-05T12:00:00.000Z',
+              receivedByName: 'Ana Souza',
+              totalCents: 1000,
+              itemsCount: 1,
+              createdAt: '2026-12-05T12:00:00.000Z',
+            },
+          ],
+        },
+      },
+      isError: false,
+      refetch: vi.fn(),
+    })
+    const Page = await stockPage()
+    await render(<Page />)
+    expect(screen.getByText('Registrada por')).toBeInTheDocument()
+    expect(screen.getByText('Ana Souza')).toBeInTheDocument()
   })
 
   it('never shows the purchases tab or any cost to a cashier', async () => {
@@ -401,10 +532,12 @@ describe('suppliers', () => {
     expect(api.update).not.toHaveBeenCalled()
   })
 
-  it('keeps cashiers out of the suppliers page', async () => {
+  it('keeps cashiers out of the suppliers page and says why', async () => {
     role('cashier')
     const Page = await suppliersPage()
     await render(<Page />)
-    expect(screen.getByText('redirected to /products')).toBeInTheDocument()
+    expect(screen.queryByText(/redirected to/)).not.toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Sem permissão')
+    expect(screen.getByRole('alert')).toHaveTextContent('Só o dono e o gerente')
   })
 })

@@ -13,6 +13,11 @@ export interface OutboxEntry {
   totalCents: number
   changeCents: number
   createdAt: string
+  /**
+   * What the receipt needs and the body does not carry: the item names, in the
+   * same order as `body.items`. Absent on entries saved by older versions.
+   */
+  receipt?: { items: { description: string; unit: 'UNIT' | 'KG' }[] }
   /** `problem`: the server refused it for good; a person must look at it. */
   state: 'pending' | 'problem'
   problem?: { status: number; code: string | null }
@@ -56,6 +61,14 @@ export async function listOutbox(storeId: string): Promise<OutboxEntry[]> {
 export async function enqueueSale(entry: OutboxEntry): Promise<void> {
   await set(entry.id, entry, store())
   emit()
+}
+
+export async function getOutboxEntry(id: string): Promise<OutboxEntry | null> {
+  try {
+    return (await get<OutboxEntry>(id, store())) ?? null
+  } catch {
+    return null
+  }
 }
 
 export async function removeFromOutbox(id: string): Promise<void> {

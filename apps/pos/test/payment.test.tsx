@@ -60,17 +60,19 @@ function Harness({
   spies,
   canManage = false,
   discount = 0,
+  quick = false,
 }: {
   spies: Spies
   canManage?: boolean
   discount?: number
+  quick?: boolean
 }) {
   const draft = useSaleDraft('CX1')
   return (
     <PaymentScreen
       storeId="store-1"
       session={session}
-      lines={[line]}
+      lines={[quick ? { ...line, quick: true } : line]}
       orderDiscountCents={discount}
       draft={draft}
       canManage={canManage}
@@ -83,7 +85,7 @@ function Harness({
 }
 
 const mount = async (
-  props: { canManage?: boolean; discount?: number } = {},
+  props: { canManage?: boolean; discount?: number; quick?: boolean } = {},
 ) => {
   const spies: Spies = { onDone: vi.fn(), onReprice: vi.fn() }
   await render(<Harness spies={spies} {...props} />)
@@ -304,6 +306,16 @@ describe('PaymentScreen: stock_insufficient', () => {
     expect(bodyOf(1)).toMatchObject({ stockOverride: true })
     expect(bodyOf(1)).not.toHaveProperty('approval')
     expect(bodyOf(1).clientRequestId).toBe(bodyOf(0).clientRequestId)
+  })
+
+  it('sells a product registered on the spot without the stock prompt for a manager', async () => {
+    api.createSale.mockResolvedValue(saved({ hasStockConflict: true }))
+    const { onDone } = await mount({ canManage: true, quick: true })
+    await click(/Receber/)
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(api.createSale).toHaveBeenCalledTimes(1)
+    expect(bodyOf(0)).toMatchObject({ stockOverride: true })
+    expect(screen.queryByText('Estoque insuficiente')).not.toBeInTheDocument()
   })
 
   it('asks a cashier to call the manager and sends override with the PIN', async () => {

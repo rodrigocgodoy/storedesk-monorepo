@@ -17,6 +17,8 @@ import { initObservability, ObservabilityBoundary } from './observability'
 // Import com efeito colateral: registra os modais por id. Precisa vir antes do
 // primeiro `show()`, e uma vez só — por isso mora aqui, no entrypoint.
 import './stores/modals/register-modals'
+import { NotFound } from './components/not-found'
+import { RouteError } from './components/route-error'
 import { routeTree } from './routeTree.gen'
 
 // Observabilidade (Sentry) — no-op sem VITE_SENTRY_DSN. Antes do render.
@@ -41,6 +43,8 @@ const router = createRouter({
   defaultPreload: 'intent',
   scrollRestoration: true,
   defaultStructuralSharing: true,
+  defaultErrorComponent: RouteError,
+  defaultNotFoundComponent: NotFound,
   defaultPreloadStaleTime: 30_000,
 })
 

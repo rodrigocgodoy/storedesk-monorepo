@@ -13,6 +13,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { ChevronsUpDown, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useActiveStore } from '@/lib/use-active-store'
 import { openCreateOrganization } from '@/stores/modals/open-modals'
 
 /**
@@ -31,8 +32,7 @@ export function OrgSwitcher({
   const { t } = useTranslation('organization')
   const router = useRouter()
   const queryClient = useQueryClient()
-  const { data: orgs } = authClient.useListOrganizations()
-  const { data: active } = authClient.useActiveOrganization()
+  const { stores: orgs, active } = useActiveStore()
 
   async function switchTo(organizationId: string) {
     await authClient.organization.setActive({ organizationId })

@@ -1,6 +1,7 @@
-import { createFileRoute, Navigate } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { ProductForm } from '@/components/catalog/product-form'
+import { NoAccess } from '@/components/role-gate'
 import { useStoreRole } from '@/lib/use-store-role'
 
 export const Route = createFileRoute('/_app/products/new')({
@@ -17,6 +18,6 @@ function NewProductPage() {
   return canManage ? (
     <ProductForm key={barcode} barcode={barcode} />
   ) : (
-    <Navigate to="/products" />
+    <NoAccess reason="managerOnly" />
   )
 }

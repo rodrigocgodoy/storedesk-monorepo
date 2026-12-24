@@ -16,8 +16,13 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { InheritedPage } from '@/components/role-gate'
 export const Route = createFileRoute('/_app/billing')({
-  component: Billing,
+  component: () => (
+    <InheritedPage>
+      <Billing />
+    </InheritedPage>
+  ),
 })
 
 type CreatedPix = {

@@ -21,8 +21,13 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { ChevronLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { RoleGate } from '@/components/role-gate'
 export const Route = createFileRoute('/_app/audit')({
-  component: AuditPage,
+  component: () => (
+    <RoleGate allow="owner">
+      <AuditPage />
+    </RoleGate>
+  ),
 })
 
 function AuditPage() {

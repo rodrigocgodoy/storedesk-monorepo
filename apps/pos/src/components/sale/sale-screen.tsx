@@ -23,7 +23,7 @@ import {
   toCartLine,
   totalCents,
 } from '@/lib/cart'
-import { cartStorageKey } from '@/lib/cart-storage'
+import { cartStorageKey, pruneOldCarts } from '@/lib/cart-storage'
 import {
   inCategory,
   matchesSearch,
@@ -51,9 +51,9 @@ export function SaleScreen({
   const { t } = useTranslation('pos')
   const { products, categories, isPending, isError, refetch } =
     useCatalog(storeId)
-  const { lines, orderDiscountCents, held, dispatch } = useCart(
-    cartStorageKey(storeId, session.id),
-  )
+  const cartKey = cartStorageKey(storeId, session.id)
+  const { lines, orderDiscountCents, held, dispatch } = useCart(cartKey)
+  useEffect(() => pruneOldCarts(storeId, cartKey), [storeId, cartKey])
   const [discount, setDiscount] = useState<'order' | string | null>(null)
   const [category, setCategory] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -92,6 +92,17 @@ export function SaleScreen({
       )
     },
     [dispatch, t],
+  )
+  /** Typed on a line: the cart caps it at the stock, and the cashier is told. */
+  const setLineQuantity = useCallback(
+    (variantId: string, quantityMilli: number) => {
+      const line = lines.find(item => item.variantId === variantId)
+      dispatch({ type: 'setQuantity', variantId, quantityMilli })
+      if (line && quantityMilli > line.stockMilli) {
+        toast.warning(t('cart.stockLimit', { name: line.name }))
+      }
+    },
+    [dispatch, lines, t],
   )
   const [unknownCode, setUnknownCode] = useState<string | null>(null)
   const onUnknown = useCallback(
@@ -361,6 +372,7 @@ export function SaleScreen({
         onStep={(variantId, direction) =>
           dispatch({ type: 'step', variantId, direction })
         }
+        onQuantity={setLineQuantity}
         onRemove={variantId => dispatch({ type: 'remove', variantId })}
         onHold={() => dispatch({ type: 'hold' })}
         onCharge={() => setPaying(true)}

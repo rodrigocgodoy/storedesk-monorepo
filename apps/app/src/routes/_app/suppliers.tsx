@@ -10,7 +10,7 @@ import {
   TableRow,
 } from '@repo/ui/components/table'
 import { cn } from '@repo/ui/lib/utils'
-import { createFileRoute, Link, Navigate } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -27,6 +27,7 @@ import {
   TH,
   TR,
 } from '@/components/page'
+import { NoAccess } from '@/components/role-gate'
 import { useDebounced } from '@/lib/use-debounced'
 import { useStoreRole } from '@/lib/use-store-role'
 import { openStockEntry, openSupplier } from '@/stores/modals/open-modals'
@@ -77,7 +78,7 @@ function SuppliersPage() {
   const selected =
     data?.items.find(item => item.id === selectedId) ?? data?.items[0]
 
-  if (!isPending && !canManage) return <Navigate to="/products" />
+  if (!isPending && !canManage) return <NoAccess reason="managerOnly" />
 
   const newSupplier = (
     <Button className={PILL} onClick={() => openSupplier()}>

@@ -65,3 +65,21 @@ export function saveCart(key: string, state: CartState) {
     // Storage full or blocked: the sale still works, it just is not kept.
   }
 }
+
+/**
+ * Drops the carts of earlier cash sessions of this store. A new session
+ * starts empty, so the old keys are only clutter in the browser storage.
+ */
+export function pruneOldCarts(storeId: string, currentKey: string) {
+  try {
+    const prefix = `pos:cart:${storeId}:`
+    const stale: string[] = []
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i)
+      if (key?.startsWith(prefix) && key !== currentKey) stale.push(key)
+    }
+    for (const key of stale) localStorage.removeItem(key)
+  } catch {
+    // Storage blocked: nothing to clean.
+  }
+}
