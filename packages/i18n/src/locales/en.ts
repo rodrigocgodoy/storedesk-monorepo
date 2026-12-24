@@ -375,6 +375,8 @@ export const en = {
     description: 'Manage your data and your account.',
     back: 'Back',
     approvalPin: {
+      wrongPin: 'Wrong current PIN.',
+      wrongPassword: 'Wrong password.',
       currentPin: 'Current PIN',
       password: 'Account password',
       usePassword: 'Use the account password',
@@ -743,6 +745,8 @@ export const en = {
       confirmCounted: 'Close with {{amount}} counted? This cannot be undone.',
       confirmCountedAction: 'Confirm close',
       needsInternet: 'No internet. Connect to continue.',
+      aboveDrawer: 'The amount is more than the cash in the drawer.',
+      amountTooHigh: 'The maximum amount is {{max}}.',
       actionFailed: 'Could not finish. Try again.',
       mode: {
         SUPPLY: 'Supply',

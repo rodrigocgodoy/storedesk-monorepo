@@ -160,6 +160,35 @@ describe('CashDialog', () => {
     )
   })
 
+  it('says why a withdrawal above the drawer was refused', async () => {
+    api.addCashMovement.mockRejectedValue({
+      response: {
+        status: 422,
+        data: { code: 'cash_withdrawal_above_drawer' },
+      },
+    })
+    await render(
+      <CashDialog storeId="st" session={session} open onOpenChange={vi.fn()} />,
+    )
+    await userEvent.click(screen.getByRole('tab', { name: 'Sangria' }))
+    await userEvent.type(screen.getByLabelText('Valor'), '500')
+    await userEvent.type(screen.getByLabelText('Motivo'), 'Cofre')
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'maior que o dinheiro que há no caixa',
+    )
+  })
+
+  it('does not send an amount above the API limit', async () => {
+    await render(
+      <CashDialog storeId="st" session={session} open onOpenChange={vi.fn()} />,
+    )
+    await userEvent.type(screen.getByLabelText('Valor'), '1000000,01')
+    await userEvent.type(screen.getByLabelText('Motivo'), 'Cofre')
+    expect(screen.getByRole('alert')).toHaveTextContent('valor máximo')
+    expect(screen.getByRole('button', { name: 'Registrar' })).toBeDisabled()
+  })
+
   it('closes blind: sends only the count and never shows expected or difference', async () => {
     api.closeCashSession.mockResolvedValue({
       data: { expectedCents: 123456, differenceCents: -700 },

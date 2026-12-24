@@ -88,10 +88,6 @@ Still open after the M2 QA fixes and the offline start:
 - Cash flow: an entry paid before the range and due inside it counts in the
   opening balance and again in the forecast of its due date, so the running
   balance on the screen can count it twice.
-- Cashier: a withdrawal above the drawer shows the generic "could not finish"
-  message instead of the reason; an amount above the API limit (R$ 1 million)
-  does the same; a wrong current PIN on the account page says "wrong
-  password".
 - Blind count: after 3 refusals withdrawals need a manager, but a patient
   operator can still narrow the drawer down with many accepted withdrawals
   and supplies between the refusals. Every one is in the audit; alert the
