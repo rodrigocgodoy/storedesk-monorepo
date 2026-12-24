@@ -40,6 +40,8 @@ const purchaseBase = z.object({
   status: z.enum(['DRAFT', 'ORDERED', 'RECEIVED', 'CANCELLED']),
   supplierId: uuid.nullable(),
   supplierName: z.string().nullable(),
+  /** Name of the member who registered the receipt. */
+  receivedByName: z.string().nullable(),
   invoiceNumber: z.string().nullable(),
   notes: z.string().nullable(),
   receivedAt: z.string().nullable(),

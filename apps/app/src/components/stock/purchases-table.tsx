@@ -15,10 +15,11 @@ import { openPurchaseDetail } from '@/stores/modals/open-modals'
 
 export type PurchaseSummary = ListPurchases200['items'][number]
 
-/** Who registered the purchase, when the API says so. */
-export function registeredBy(purchase: object): string | undefined {
-  const name = (purchase as { receivedByName?: string | null }).receivedByName
-  return name || undefined
+/** Who registered the purchase, when known. */
+export function registeredBy(purchase: {
+  receivedByName?: string | null
+}): string | undefined {
+  return purchase.receivedByName || undefined
 }
 
 /** Received goods, newest first. Owner and manager only: it shows costs. */
@@ -32,8 +33,6 @@ export function PurchasesTable({
     dateStyle: 'short',
     timeStyle: 'short',
   })
-  // The API does not send who registered a purchase yet; the column appears as
-  // soon as it does (`receivedByName`).
   const showAuthor = purchases.some(purchase => registeredBy(purchase))
   const num = cn(TD, 'whitespace-nowrap text-right')
   const numHead = cn(TH, 'text-right')
