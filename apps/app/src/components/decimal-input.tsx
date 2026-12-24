@@ -109,3 +109,18 @@ export function QuantityInput({
     />
   )
 }
+
+/** A percentage in integer basis points, shown as 2,49. */
+export function PercentInput({
+  max = 5000,
+  ...props
+}: Omit<DecimalInputProps, 'decimals' | 'format' | 'max'> & { max?: number }) {
+  return (
+    <DecimalInput
+      {...props}
+      max={max}
+      decimals={2}
+      format={shown => toDraft(shown, 2)}
+    />
+  )
+}

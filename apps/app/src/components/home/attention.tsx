@@ -112,7 +112,13 @@ export function Attention({
           {late > 0 && (
             <li className={ROW}>
               <Dot tone="bg-destructive">
-                {t('home.overduePayables', { count: late })}
+                <Link
+                  to="/finance"
+                  search={{ tab: 'entries', overdue: true }}
+                  className={LINK}
+                >
+                  {t('home.overduePayables', { count: late })}
+                </Link>
               </Dot>
             </li>
           )}
