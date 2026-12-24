@@ -8,6 +8,14 @@ export type SupplierInput = {
   phone?: string | null
   email?: string | null
   notes?: string | null
+  contactName?: string | null
+  whatsapp?: string | null
+  leadTimeDays?: number | null
+}
+
+export type SupplierView = Suppliers & {
+  productsCount: number
+  lastPurchaseAt: Date | null
 }
 
 /** Suppliers of one store. `organizationId` is always the first argument. */
@@ -20,7 +28,7 @@ export class SupplierService {
       page: number
       pageSize: number
     },
-  ): Promise<{ items: Suppliers[]; total: number }> {
+  ): Promise<{ items: SupplierView[]; total: number }> {
     const where: Prisma.SuppliersWhereInput = {
       organizationId,
       archivedAt: input.includeArchived ? undefined : null,
@@ -36,21 +44,24 @@ export class SupplierService {
       }),
       prisma.suppliers.count({ where }),
     ])
-    return { items, total }
+    return { items: await this.withStats(organizationId, items), total }
   }
 
-  create(
+  async create(
     organizationId: string,
     input: SupplierInput & { name: string },
-  ): Promise<Suppliers> {
-    return prisma.suppliers.create({ data: { ...input, organizationId } })
+  ): Promise<SupplierView> {
+    const row = await prisma.suppliers.create({
+      data: { ...input, organizationId },
+    })
+    return this.one(organizationId, row)
   }
 
   async update(
     organizationId: string,
     supplierId: string,
     input: SupplierInput,
-  ): Promise<Suppliers> {
+  ): Promise<SupplierView> {
     const { count } = await prisma.suppliers.updateMany({
       where: { id: supplierId, organizationId },
       data: input,
@@ -62,7 +73,7 @@ export class SupplierService {
   async archive(
     organizationId: string,
     supplierId: string,
-  ): Promise<Suppliers> {
+  ): Promise<SupplierView> {
     const { count } = await prisma.suppliers.updateMany({
       where: { id: supplierId, organizationId },
       data: { archivedAt: new Date() },
@@ -71,11 +82,51 @@ export class SupplierService {
     return this.get(organizationId, supplierId)
   }
 
-  async get(organizationId: string, supplierId: string): Promise<Suppliers> {
+  async get(organizationId: string, supplierId: string): Promise<SupplierView> {
     const row = await prisma.suppliers.findFirst({
       where: { id: supplierId, organizationId },
     })
     if (!row) throw notFound('catalog:supplierNotFound')
-    return row
+    return this.one(organizationId, row)
+  }
+
+  private async one(
+    organizationId: string,
+    row: Suppliers,
+  ): Promise<SupplierView> {
+    const [view] = await this.withStats(organizationId, [row])
+    return view as SupplierView
+  }
+
+  /** Adds the product count and the last received purchase, in two grouped queries. */
+  private async withStats(
+    organizationId: string,
+    rows: Suppliers[],
+  ): Promise<SupplierView[]> {
+    const ids = rows.map(r => r.id)
+    if (ids.length === 0) return []
+    const [products, purchases] = await Promise.all([
+      prisma.products.groupBy({
+        by: ['supplierId'],
+        where: { organizationId, supplierId: { in: ids }, isActive: true },
+        _count: { _all: true },
+      }),
+      prisma.purchases.groupBy({
+        by: ['supplierId'],
+        where: {
+          organizationId,
+          supplierId: { in: ids },
+          status: 'RECEIVED',
+        },
+        _max: { receivedAt: true },
+      }),
+    ])
+    const counts = new Map(products.map(p => [p.supplierId, p._count._all]))
+    const last = new Map(purchases.map(p => [p.supplierId, p._max.receivedAt]))
+    return rows.map(r => ({
+      ...r,
+      productsCount: counts.get(r.id) ?? 0,
+      lastPurchaseAt: last.get(r.id) ?? null,
+    }))
   }
 }
