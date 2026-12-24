@@ -660,7 +660,7 @@ export const ptBR = {
       increase: 'Aumentar {{name}}',
       quantity: 'Quantidade de {{name}}',
       remove: 'Remover {{name}}',
-      customer: 'Cliente · Consumidor final',
+      customer: 'Consumidor final',
       discount: 'Desconto',
       nextStep: 'Disponível na próxima etapa',
       subtotal: 'Subtotal',

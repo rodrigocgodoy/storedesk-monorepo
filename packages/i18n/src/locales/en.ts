@@ -648,7 +648,7 @@ export const en = {
       increase: 'Increase {{name}}',
       quantity: 'Quantity of {{name}}',
       remove: 'Remove {{name}}',
-      customer: 'Customer · Walk-in',
+      customer: 'Walk-in customer',
       discount: 'Discount',
       nextStep: 'Coming in the next milestone',
       subtotal: 'Subtotal',
