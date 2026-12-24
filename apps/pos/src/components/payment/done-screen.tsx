@@ -25,8 +25,13 @@ export function DoneScreen({
     else setReceipt(true)
   }
 
+  // Only once, on mount: focusing again when the receipt dialog opens would
+  // put the focus inside the page Radix has just marked aria-hidden.
   useEffect(() => {
     next.current?.focus()
+  }, [])
+
+  useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Enter' && !event.repeat && !receipt && !queuedEntry)
         onNewSale()
