@@ -1,4 +1,3 @@
-import type { Suppliers } from '@repo/database'
 import { tp } from '@/utils/fastify.js'
 import { requireStore, storeGuard } from '@/utils/store.js'
 import {
@@ -10,8 +9,9 @@ import {
   supplierSchema,
   updateSupplierBodySchema,
 } from './schemas.js'
+import type { SupplierView } from './service.js'
 
-function toSupplier(s: Suppliers) {
+function toSupplier(s: SupplierView) {
   return {
     id: s.id,
     name: s.name,
@@ -19,6 +19,11 @@ function toSupplier(s: Suppliers) {
     phone: s.phone,
     email: s.email,
     notes: s.notes,
+    contactName: s.contactName,
+    whatsapp: s.whatsapp,
+    leadTimeDays: s.leadTimeDays,
+    productsCount: s.productsCount,
+    lastPurchaseAt: s.lastPurchaseAt?.toISOString() ?? null,
     archivedAt: s.archivedAt?.toISOString() ?? null,
     createdAt: s.createdAt.toISOString(),
     updatedAt: s.updatedAt.toISOString(),

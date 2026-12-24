@@ -10,6 +10,16 @@ export const supplierSchema = z.object({
   phone: z.string().nullable(),
   email: z.string().nullable(),
   notes: z.string().nullable(),
+  /** Person to talk to at the supplier. */
+  contactName: z.string().nullable(),
+  /** Digits only. */
+  whatsapp: z.string().nullable(),
+  /** Usual delivery time, in days. */
+  leadTimeDays: z.number().int().nullable(),
+  /** Active products linked to this supplier. */
+  productsCount: z.number().int(),
+  /** When the last purchase was received. */
+  lastPurchaseAt: z.string().nullable(),
   archivedAt: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -28,6 +38,13 @@ export const createSupplierBodySchema = z.object({
   phone: nullableText(40),
   email: z.string().trim().email().max(200).nullable().optional(),
   notes: nullableText(2000),
+  contactName: nullableText(200),
+  whatsapp: z
+    .string()
+    .regex(/^\d{10,15}$/, 'WhatsApp number, digits only (10 to 15)')
+    .nullable()
+    .optional(),
+  leadTimeDays: z.number().int().min(0).max(365).nullable().optional(),
 })
 
 export const updateSupplierBodySchema = createSupplierBodySchema.partial()

@@ -213,6 +213,24 @@ describeDb('barcode suggestion and generation', () => {
       expect(other.statusCode).toBe(200)
     })
 
+    it('does not charge the store limit for cached answers', async () => {
+      const svc = app.services.barcodes
+      const base = svc.settings()
+      svc.settings = () => ({ ...base, storeLimitPerMin: 1 })
+      for (let i = 0; i < 4; i++) {
+        const res = await as(app, a.manager).get(
+          `/barcodes/${NUTELLA}/suggestion`,
+        )
+        expect(res.statusCode).toBe(200)
+      }
+      expect(stub.calls).toHaveLength(1)
+      // The one allowed miss is spent; a new code is refused.
+      const other = await as(app, a.manager).get(
+        '/barcodes/96385074/suggestion',
+      )
+      expect(other.statusCode).toBe(429)
+    })
+
     it('limits calls to the public base', async () => {
       const svc = app.services.barcodes
       const base = svc.settings()

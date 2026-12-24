@@ -22,21 +22,37 @@ import { attachSeedImages, s3ConfigFromEnv } from '../src/seed-images.js'
 const SLUG = 'trama-moda'
 
 const suppliers = [
-  { name: 'Malhas Sul', document: '12345678000190', phone: '+55 47 3333-1000' },
+  {
+    name: 'Malhas Sul',
+    document: '12345678000190',
+    phone: '+55 47 3333-1000',
+    contactName: 'Paula Nunes',
+    whatsapp: '5547900000101',
+    leadTimeDays: 12,
+  },
   {
     name: 'Jeans & Cia',
     document: '23456789000101',
     phone: '+55 19 3333-2000',
+    contactName: 'Rafael Lima',
+    whatsapp: '5519900000202',
+    leadTimeDays: 20,
   },
   {
     name: 'Acessórios Brasil',
     document: '34567890000112',
     phone: '+55 11 3333-3000',
+    contactName: 'Beatriz Rocha',
+    whatsapp: '5511900000303',
+    leadTimeDays: 25,
   },
   {
     name: 'Calçados Vale',
     document: '45678901000123',
     phone: '+55 51 3333-4000',
+    contactName: 'Diego Alves',
+    whatsapp: '5551900000404',
+    leadTimeDays: 30,
   },
 ]
 
@@ -523,9 +539,17 @@ async function main() {
     const existing = await prisma.suppliers.findFirst({
       where: { organizationId, name: s.name },
     })
-    const row =
-      existing ??
-      (await prisma.suppliers.create({ data: { organizationId, ...s } }))
+    // Existing rows get the contact fields too (added after the first seed).
+    const row = existing
+      ? await prisma.suppliers.update({
+          where: { id: existing.id },
+          data: {
+            contactName: existing.contactName ?? s.contactName,
+            whatsapp: existing.whatsapp ?? s.whatsapp,
+            leadTimeDays: existing.leadTimeDays ?? s.leadTimeDays,
+          },
+        })
+      : await prisma.suppliers.create({ data: { organizationId, ...s } })
     supplierIds.set(s.name, row.id)
   }
 

@@ -458,6 +458,12 @@ export const en = {
     rateLimited: 'Too many barcode lookups. Wait a moment and try again.',
     variantHasBarcode: 'This variant already has a barcode.',
   },
+  purchase: {
+    notFound: 'Purchase not found.',
+    futureDate: 'The received date cannot be in the future.',
+    supplierArchived: 'This supplier is archived. Restore it or pick another.',
+    totalTooLarge: 'The purchase total is too large.',
+  },
   stock: {
     insufficient: 'Not enough stock for one or more items.',
     quantityNotWhole: 'Products sold by unit must use whole quantities.',

@@ -80,9 +80,6 @@ export class BarcodeService {
     const cfg = this.settings()
     if (!isValidGtin(code)) throw new DomainError(400, 'barcode:invalidGtin')
     if (!cfg.enabled) throw new DomainError(503, 'barcode:lookupDisabled')
-    if (!this.perStore.take(organizationId, cfg.storeLimitPerMin)) {
-      throw new DomainError(429, 'barcode:rateLimited')
-    }
     if (isRestrictedCirculation(code))
       throw new DomainError(404, 'barcode:notFound')
 
@@ -102,6 +99,12 @@ export class BarcodeService {
         cached: true,
         attribution: ATTRIBUTION[cached.source] ?? '',
       }
+    }
+
+    // Only a cache miss is charged to the store: answers from the cache cost
+    // nothing, so a busy cashier re-scanning known codes never hits the limit.
+    if (!this.perStore.take(organizationId, cfg.storeLimitPerMin)) {
+      throw new DomainError(429, 'barcode:rateLimited')
     }
 
     let pending = this.inFlight.get(key)
