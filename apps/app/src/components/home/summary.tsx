@@ -1,11 +1,18 @@
 import type { GetDashboard200 } from '@repo/api-client/models'
 import { roundHalfUp } from '@repo/money/money'
+import { cn } from '@repo/ui/lib/utils'
 import { useTranslation } from 'react-i18next'
 import { Panel } from '@/components/page'
 import { formatCents } from '@/lib/money'
 
 /** The four numbers of the period, with the sales total as the main one. */
-export function Summary({ data }: { data: GetDashboard200 }) {
+export function Summary({
+  data,
+  period,
+}: {
+  data: GetDashboard200
+  period: 'today' | '7d' | 'month'
+}) {
   const { t, i18n } = useTranslation('backoffice')
   const margin =
     data.revenueCents > 0
@@ -14,10 +21,34 @@ export function Summary({ data }: { data: GetDashboard200 }) {
         ).toLocaleString(i18n.resolvedLanguage)
       : null
 
+  const percent = new Intl.NumberFormat(i18n.resolvedLanguage, {
+    style: 'percent',
+    maximumFractionDigits: 1,
+    signDisplay: 'exceptZero',
+  })
+  /** Change against the previous period; nothing to compare with when it had none. */
+  const change = (current: number, previous: number) =>
+    previous > 0 ? (
+      <p
+        className={cn(
+          'text-xs tabular-nums',
+          current < previous ? 'text-destructive' : 'text-muted-foreground',
+        )}
+      >
+        {t(`home.compare.${period}`, {
+          value: percent.format((current - previous) / previous),
+        })}
+      </p>
+    ) : (
+      <p className="text-muted-foreground text-xs">{t('home.compare.none')}</p>
+    )
+  const { previous } = data
+
   const figures = [
     {
       label: t('home.grossProfit'),
       value: formatCents(data.grossProfitCents),
+      change: change(data.grossProfitCents, previous.grossProfitCents),
       note:
         margin === null
           ? t('home.grossProfitHelp')
@@ -26,11 +57,13 @@ export function Summary({ data }: { data: GetDashboard200 }) {
     {
       label: t('home.salesCount'),
       value: data.salesCount.toLocaleString(i18n.resolvedLanguage),
+      change: change(data.salesCount, previous.salesCount),
       note: t('home.salesCountHelp'),
     },
     {
       label: t('home.averageTicket'),
       value: formatCents(data.averageTicketCents),
+      change: change(data.averageTicketCents, previous.averageTicketCents),
       note: t('home.averageTicketHelp'),
     },
   ]
@@ -42,12 +75,14 @@ export function Summary({ data }: { data: GetDashboard200 }) {
         <p className="font-[680] text-3xl text-primary tabular-nums tracking-[-0.04em]">
           {formatCents(data.revenueCents)}
         </p>
+        {change(data.revenueCents, previous.revenueCents)}
       </div>
       {figures.map(figure => (
         <div key={figure.label} className="p-5">
           <p className="text-muted-foreground text-xs">{figure.label}</p>
           <p className="font-[640] text-xl tabular-nums">{figure.value}</p>
           <p className="text-muted-foreground text-xs">{figure.note}</p>
+          {figure.change}
         </div>
       ))}
     </Panel>
