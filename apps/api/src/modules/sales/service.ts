@@ -66,6 +66,8 @@ export type ListSalesInput = {
   status?: 'COMPLETED' | 'CANCELLED'
   hasStockConflict?: 'true' | 'false'
   needsReview?: 'true' | 'false'
+  registerId?: string
+  paymentMethod?: 'CASH' | 'PIX' | 'DEBIT_CARD' | 'CREDIT_CARD'
   q?: string
   page: number
   pageSize: number
@@ -442,6 +444,13 @@ export class SaleService {
       status: query.status,
       cashSessionId: query.cashSessionId,
       cashierId: query.operatorId,
+      // Under AND so it never replaces the cashier scope on `cashSession`.
+      AND: query.registerId
+        ? [{ cashSession: { registerId: query.registerId } }]
+        : undefined,
+      payments: query.paymentMethod
+        ? { some: { method: query.paymentMethod } }
+        : undefined,
       hasStockConflict:
         query.hasStockConflict === undefined
           ? undefined

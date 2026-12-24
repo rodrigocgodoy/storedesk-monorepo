@@ -1,7 +1,9 @@
 import { Prisma, prisma } from '@repo/database'
 import { roundHalfUp } from '@repo/money/money'
+import { imageUrl } from '@/modules/catalog/mappers.js'
 import {
   addDays,
+  daysBetween,
   localDate,
   localTimeSql,
   startOfDaySql,
@@ -36,11 +38,17 @@ function completedSales(
   organizationId: string,
   range: DayRange,
   timezone: string,
+  /** Also stop at this instant, to compare against an unfinished day. */
+  until?: Date,
 ): Prisma.Sql {
+  const cut = until
+    ? Prisma.sql`AND s."occurredAt" < (${until.toISOString()}::timestamptz AT TIME ZONE 'UTC')`
+    : Prisma.empty
   return Prisma.sql`s."organizationId" = ${organizationId}::uuid
     AND s."status" = 'COMPLETED'
     AND s."occurredAt" >= ${startOfDaySql(range.from, timezone)}
-    AND s."occurredAt" < ${startOfDaySql(addDays(range.to, 1), timezone)}`
+    AND s."occurredAt" < ${startOfDaySql(addDays(range.to, 1), timezone)}
+    ${cut}`
 }
 
 export function marginBps(profitCents: number, revenueCents: number) {
@@ -63,9 +71,10 @@ export async function getSalesTotals(
   organizationId: string,
   range: DayRange,
   timezone?: string,
+  until?: Date,
 ): Promise<SalesTotals> {
   const tz = timezone ?? (await storeTimezone(organizationId))
-  const where = completedSales(organizationId, range, tz)
+  const where = completedSales(organizationId, range, tz, until)
   const [sales, costs, fees] = await Promise.all([
     prisma.$queryRaw<
       { count: bigint; revenue: bigint | null; discount: bigint | null }[]
@@ -184,6 +193,10 @@ export type ProductSales = {
   cogsCents: number
   grossProfitCents: number
   marginBps: number | null
+  imageKey: string | null
+  imageUrl: string | null
+  /** Stock on hand now, summed over the active variants. */
+  stockQuantityMilli: number
 }
 
 /**
@@ -234,6 +247,35 @@ export async function getProductSales(
     prisma.$queryRaw<{ count: bigint }[]>`
       SELECT count(DISTINCT pr."id") AS "count" ${grouped}`,
   ])
+  const products = await prisma.products.findMany({
+    where: { organizationId, id: { in: rows.map(r => r.productId) } },
+    select: {
+      id: true,
+      imageKey: true,
+      variants: {
+        where: { isActive: true },
+        orderBy: { sku: 'asc' },
+        select: {
+          imageKey: true,
+          stockLevel: { select: { quantityMilli: true } },
+        },
+      },
+    },
+  })
+  const current = new Map(
+    products.map(p => [
+      p.id,
+      {
+        // The product photo, else the first variant that has one.
+        imageKey:
+          p.imageKey ?? p.variants.find(v => v.imageKey)?.imageKey ?? null,
+        stockQuantityMilli: p.variants.reduce(
+          (sum, v) => sum + (v.stockLevel?.quantityMilli ?? 0),
+          0,
+        ),
+      },
+    ]),
+  )
   return {
     total: num(count[0]?.count),
     items: rows.map(r => {
@@ -248,6 +290,9 @@ export async function getProductSales(
         cogsCents,
         grossProfitCents: revenueCents - cogsCents,
         marginBps: marginBps(revenueCents - cogsCents, revenueCents),
+        imageKey: current.get(r.productId)?.imageKey ?? null,
+        imageUrl: imageUrl(current.get(r.productId)?.imageKey ?? null),
+        stockQuantityMilli: current.get(r.productId)?.stockQuantityMilli ?? 0,
       }
     }),
   }
@@ -349,6 +394,33 @@ export function periodRange(period: DashboardPeriod, today: string): DayRange {
   return { from: `${today.slice(0, 7)}-01`, to: today }
 }
 
+/**
+ * The same number of days right before the period, cut at the same time of day:
+ * a morning is compared with a morning, not with a whole day.
+ */
+async function getPreviousTotals(
+  organizationId: string,
+  range: DayRange,
+  timezone: string,
+  now: Date,
+) {
+  const days = daysBetween(range.from, range.to) + 1
+  const previous = {
+    from: addDays(range.from, -days),
+    to: addDays(range.to, -days),
+  }
+  const until = new Date(now.getTime() - days * 86_400_000)
+  const totals = await getSalesTotals(organizationId, previous, timezone, until)
+  return {
+    ...previous,
+    until: until.toISOString(),
+    revenueCents: totals.revenueCents,
+    grossProfitCents: totals.grossProfitCents,
+    salesCount: totals.salesCount,
+    averageTicketCents: totals.averageTicketCents,
+  }
+}
+
 /** Everything the home screen shows, in one call. `now` is injectable for tests. */
 export async function getDashboard(
   organizationId: string,
@@ -357,15 +429,23 @@ export async function getDashboard(
 ) {
   const timezone = await storeTimezone(organizationId)
   const range = periodRange(period, localDate(now, timezone))
-  const [totals, salesByHour, paymentMethods, top, lowStock, openSessions] =
-    await Promise.all([
-      getSalesTotals(organizationId, range, timezone),
-      getSalesByHour(organizationId, range, timezone),
-      getPaymentMethods(organizationId, range, timezone),
-      getProductSales(organizationId, range, { limit: 5, timezone }),
-      getLowStock(organizationId, 5),
-      getOpenCashSessions(organizationId),
-    ])
+  const [
+    totals,
+    previous,
+    salesByHour,
+    paymentMethods,
+    top,
+    lowStock,
+    openSessions,
+  ] = await Promise.all([
+    getSalesTotals(organizationId, range, timezone),
+    getPreviousTotals(organizationId, range, timezone, now),
+    getSalesByHour(organizationId, range, timezone),
+    getPaymentMethods(organizationId, range, timezone),
+    getProductSales(organizationId, range, { limit: 5, timezone }),
+    getLowStock(organizationId, 5),
+    getOpenCashSessions(organizationId),
+  ])
   return {
     period,
     ...range,
@@ -373,6 +453,7 @@ export async function getDashboard(
     grossProfitCents: totals.grossProfitCents,
     salesCount: totals.salesCount,
     averageTicketCents: totals.averageTicketCents,
+    previous,
     salesByHour,
     paymentMethods,
     topProducts: top.items,

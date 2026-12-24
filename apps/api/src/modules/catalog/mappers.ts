@@ -1,7 +1,7 @@
 import type { Prisma } from '@repo/database'
 import { isStorageEnabled, publicUrlFor } from '@/modules/storage/client.js'
 
-const imageUrl = (key: string | null) =>
+export const imageUrl = (key: string | null) =>
   key && isStorageEnabled ? publicUrlFor(key) : null
 
 /** Prisma `include` that loads everything the product DTOs need. */

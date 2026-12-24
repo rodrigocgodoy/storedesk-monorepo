@@ -451,6 +451,7 @@ export const cashSessionsRoute = tp(async scope => {
       const names = await cashSessions.names([
         session.openedById,
         session.closedById,
+        ...session.movements.map(m => m.userId),
       ])
       const profits = await getSessionsGrossProfit(ctx.organizationId, [
         session.id,
@@ -461,7 +462,10 @@ export const cashSessionsRoute = tp(async scope => {
           : undefined
       return reply.status(200).send({
         ...reviewView(session, names, profits, live),
-        movements: session.movements.map(movementView),
+        movements: session.movements.map(m => ({
+          ...movementView(m),
+          userName: names.get(m.userId) ?? '',
+        })),
         paymentsByMethod: payments.map(p => ({
           method: p.method,
           amountCents: p._sum.amountCents ?? 0,
