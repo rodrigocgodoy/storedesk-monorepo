@@ -464,6 +464,7 @@ export const es = {
   },
   demo: {
     actionDisabled: 'Desactivado en la demostración',
+    subtitle: 'Entra con una de las cuentas de demostración.',
     notice: 'Tienda de demostración: los datos vuelven al inicio cada día.',
     enterOwner: 'Entrar como dueño',
     enterManager: 'Entrar como gerente',

@@ -459,6 +459,7 @@ export const en = {
   },
   demo: {
     actionDisabled: 'Turned off in the demo',
+    subtitle: 'Sign in with one of the demo accounts.',
     notice: 'Demo store: the data resets every day.',
     enterOwner: 'Sign in as owner',
     enterManager: 'Sign in as manager',

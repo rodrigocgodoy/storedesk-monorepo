@@ -119,6 +119,12 @@ describe('login in the demo', () => {
     expect(screen.queryByText(/Esqueceu sua senha/i)).toBeNull()
   })
 
+  it('hides Google sign-in, which the demo server refuses', async () => {
+    await render(<LoginForm />)
+    expect(screen.queryByRole('button', { name: /Google/ })).toBeNull()
+    expect(screen.queryByText(/crie sua conta/i)).toBeNull()
+  })
+
   it('signs in with the account of the button', async () => {
     await render(<LoginForm />)
     await userEvent.click(
@@ -156,6 +162,7 @@ describe('login in the demo', () => {
     expect(screen.queryByRole('button', { name: /Entrar como/ })).toBeNull()
     expect(screen.getByRole('tab', { name: /Criar conta/ })).toBeInTheDocument()
     expect(screen.getByText(/Esqueceu sua senha/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Google/ })).toBeInTheDocument()
   })
 })
 

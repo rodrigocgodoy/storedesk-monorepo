@@ -462,6 +462,7 @@ export const ptBR = {
   },
   demo: {
     actionDisabled: 'Desligado na demonstração',
+    subtitle: 'Entre com uma das contas de demonstração.',
     notice: 'Loja de demonstração: os dados voltam ao início todo dia.',
     enterOwner: 'Entrar como dono',
     enterManager: 'Entrar como gerente',

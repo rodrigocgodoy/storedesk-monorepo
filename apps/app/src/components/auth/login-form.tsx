@@ -138,7 +138,9 @@ export function LoginForm() {
     <Card className="w-full max-w-sm">
       <CardHeader className="text-center">
         <CardTitle className="text-xl">{t('welcome')}</CardTitle>
-        <CardDescription>{t('subtitle')}</CardDescription>
+        <CardDescription>
+          {demo ? td('subtitle') : t('subtitle')}
+        </CardDescription>
       </CardHeader>
 
       <CardContent className="flex flex-col gap-6">
@@ -324,18 +326,23 @@ export function LoginForm() {
 
         {demo && <DemoAsk />}
 
-        <div className="flex items-center gap-3 text-muted-foreground text-xs">
-          <span className="h-px flex-1 bg-border" />
-          {t('or')}
-          <span className="h-px flex-1 bg-border" />
-        </div>
+        {/* Social sign-in is closed on the server in the public demo. */}
+        {!demo && (
+          <>
+            <div className="flex items-center gap-3 text-muted-foreground text-xs">
+              <span className="h-px flex-1 bg-border" />
+              {t('or')}
+              <span className="h-px flex-1 bg-border" />
+            </div>
 
-        <GoogleAuthButton
-          isLoading={googleLoading}
-          onClick={onGoogle}
-          label={t('google')}
-          loadingLabel={t('googleLoading')}
-        />
+            <GoogleAuthButton
+              isLoading={googleLoading}
+              onClick={onGoogle}
+              label={t('google')}
+              loadingLabel={t('googleLoading')}
+            />
+          </>
+        )}
       </CardContent>
 
       <CardFooter className="justify-center">
