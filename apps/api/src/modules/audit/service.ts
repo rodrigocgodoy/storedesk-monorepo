@@ -45,4 +45,55 @@ export class AuditService {
       take: Math.min(Math.max(1, limit), 200),
     })
   }
+
+  /** `list` with the author's name and a readable target (what the page shows). */
+  async listLabelled(
+    organizationId: string,
+    limit = 50,
+  ): Promise<
+    (AuditLogs & { actorName: string | null; targetLabel: string | null })[]
+  > {
+    const logs = await this.list(organizationId, limit)
+    const actorIds = [
+      ...new Set(logs.flatMap(l => (l.actorId ? [l.actorId] : []))),
+    ]
+    const memberIds = [
+      ...new Set(
+        logs.flatMap(l =>
+          l.targetType === 'member' && l.targetId && !l.targetId.includes('@')
+            ? [l.targetId]
+            : [],
+        ),
+      ),
+    ]
+    const [users, members] = await Promise.all([
+      prisma.users.findMany({
+        where: { id: { in: actorIds } },
+        select: { id: true, name: true, email: true },
+      }),
+      prisma.member.findMany({
+        where: { id: { in: memberIds }, organizationId },
+        select: { id: true, users: { select: { name: true, email: true } } },
+      }),
+    ])
+    const actor = new Map(users.map(u => [u.id, u.name || u.email]))
+    const member = new Map(
+      members.map(m => [m.id, m.users.name || m.users.email]),
+    )
+    return logs.map(log => {
+      const meta = (log.metadata ?? {}) as Record<string, unknown>
+      const name = typeof meta.name === 'string' ? meta.name : null
+      return {
+        ...log,
+        actorName: log.actorId ? (actor.get(log.actorId) ?? null) : null,
+        targetLabel:
+          (log.targetId ? member.get(log.targetId) : undefined) ??
+          (log.targetType === 'team' || log.targetType === 'organization'
+            ? name
+            : null) ??
+          log.targetId ??
+          null,
+      }
+    })
+  }
 }
