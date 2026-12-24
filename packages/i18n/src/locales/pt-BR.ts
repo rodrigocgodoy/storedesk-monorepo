@@ -723,8 +723,13 @@ export const ptBR = {
       openFailed: 'Não foi possível abrir o caixa. Tente de novo.',
       alreadyOpen: 'Você já tem um caixa aberto. Atualize a tela.',
       registerBusy: 'Esse caixa está aberto por outra pessoa.',
-      registerBusyBy: 'Caixa {{register}} está aberto por {{name}}.',
-      registerBusyHelp: 'Peça ao gerente para ver quem abriu e fechar o caixa.',
+      registerBusyBy:
+        'Caixa {{register}} está aberto por {{name}} desde {{when}}.',
+      registerBusySince:
+        'Caixa {{register}} está aberto por outra pessoa desde {{when}}.',
+      registerBusyHelp: 'Peça ao gerente para fechar esse caixa.',
+      registerBusyClose:
+        'Você pode fechar esse caixa na retaguarda, em Caixas.',
       confirmCounted: 'Fechar com {{amount}} contados? Não dá para desfazer.',
       confirmCountedAction: 'Confirmar fechamento',
       needsInternet: 'Sem internet. Conecte para continuar.',

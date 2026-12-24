@@ -12,6 +12,8 @@ export interface ApiProblem {
     quantityMilli?: number
     currentPriceCents?: number
   }[]
+  /** Who has the register, sent with `cash_register_busy`. */
+  holder: { name: string; openedAt: string; registerCode: string } | null
   /** No answer at all: offline, DNS, timeout. */
   network: boolean
 }
@@ -44,6 +46,9 @@ export function parseApiError(error: unknown): ApiProblem {
           : [],
       )
     : []
+  const held = isRecord(data.holder) ? data.holder : null
+  const openedAt = str(held?.openedAt)
+  const registerCode = str(held?.registerCode)
   return {
     status: response ? (num(response.status) ?? 0) : 0,
     code: str(data.code),
@@ -52,6 +57,10 @@ export function parseApiError(error: unknown): ApiProblem {
     totalCents: num(data.totalCents),
     paidCents: num(data.paidCents),
     variants,
+    holder:
+      openedAt && registerCode
+        ? { name: str(held?.name) ?? '', openedAt, registerCode }
+        : null,
     network: response === null,
   }
 }

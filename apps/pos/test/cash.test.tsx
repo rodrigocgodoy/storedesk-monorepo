@@ -10,7 +10,6 @@ const api = vi.hoisted(() => ({
   addCashMovement: vi.fn(),
   closeCashSession: vi.fn(),
   getCurrentCashSession: vi.fn(),
-  listCashSessions: vi.fn(),
   createSale: vi.fn(),
 }))
 vi.mock('@repo/api-client/hooks', () => api)
@@ -66,24 +65,34 @@ describe('opening the cash session', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'aberto por outra pessoa',
     )
-    expect(api.listCashSessions).not.toHaveBeenCalled()
   })
 
-  it('tells a manager who has the register open', async () => {
-    auth.useActiveMember.mockReturnValue({ data: { role: 'manager' } })
-    api.openCashSession.mockRejectedValue({
-      response: { status: 409, data: { code: 'cash_register_busy' } },
-    })
-    api.listCashSessions.mockResolvedValue({
-      data: {
-        items: [{ id: 'c1', registerCode: 'CX1', openedBy: { name: 'Bia' } }],
-      },
-    })
+  const busy = (holder?: object) => ({
+    response: { status: 409, data: { code: 'cash_register_busy', holder } },
+  })
+  const openedAt = '2026-12-24T11:00:00.000Z'
+
+  it.each([
+    ['Bia', /Caixa CX1 está aberto por Bia desde 24\/12/],
+    ['', /Caixa CX1 está aberto por outra pessoa desde 24\/12/],
+  ])('says who has the register and since when (%s)', async (name, text) => {
+    api.openCashSession.mockRejectedValue(
+      busy({ name, openedAt, registerCode: 'CX1' }),
+    )
     await render(<OpenSession storeId="st" />)
     await userEvent.click(screen.getByRole('button', { name: 'Abrir caixa' }))
-    expect(
-      await screen.findByText('Caixa CX1 está aberto por Bia.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(text)).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Peça ao gerente')
+  })
+
+  it('tells a manager where to close it', async () => {
+    auth.useActiveMember.mockReturnValue({ data: { role: 'manager' } })
+    api.openCashSession.mockRejectedValue(busy())
+    await render(<OpenSession storeId="st" />)
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir caixa' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'na retaguarda, em Caixas',
+    )
   })
 
   it('lets the person sign out without opening the register', async () => {

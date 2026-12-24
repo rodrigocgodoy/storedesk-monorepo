@@ -728,8 +728,13 @@ export const es = {
       openFailed: 'No se pudo abrir la caja. Inténtalo de nuevo.',
       alreadyOpen: 'Ya tienes una caja abierta. Actualiza la pantalla.',
       registerBusy: 'Esta caja está abierta por otra persona.',
-      registerBusyBy: 'La caja {{register}} está abierta por {{name}}.',
-      registerBusyHelp: 'Pide al gerente que vea quién la abrió y la cierre.',
+      registerBusyBy:
+        'La caja {{register}} está abierta por {{name}} desde {{when}}.',
+      registerBusySince:
+        'La caja {{register}} está abierta por otra persona desde {{when}}.',
+      registerBusyHelp: 'Pide al gerente que cierre esa caja.',
+      registerBusyClose:
+        'Puedes cerrar esa caja en la administración, en Cajas.',
       confirmCounted: '¿Cerrar con {{amount}} contados? No se puede deshacer.',
       confirmCountedAction: 'Confirmar cierre',
       needsInternet: 'Sin internet. Conéctate para continuar.',

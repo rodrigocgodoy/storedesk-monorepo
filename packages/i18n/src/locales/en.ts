@@ -710,8 +710,13 @@ export const en = {
       openFailed: 'Could not open the register. Try again.',
       alreadyOpen: 'You already have an open register. Refresh the screen.',
       registerBusy: 'This register is open by someone else.',
-      registerBusyBy: 'Register {{register}} is open by {{name}}.',
-      registerBusyHelp: 'Ask a manager to check who opened it and close it.',
+      registerBusyBy:
+        'Register {{register}} is open by {{name}} since {{when}}.',
+      registerBusySince:
+        'Register {{register}} is open by someone else since {{when}}.',
+      registerBusyHelp: 'Ask a manager to close that register.',
+      registerBusyClose:
+        'You can close that register in the back office, under Registers.',
       confirmCounted: 'Close with {{amount}} counted? This cannot be undone.',
       confirmCountedAction: 'Confirm close',
       needsInternet: 'No internet. Connect to continue.',
