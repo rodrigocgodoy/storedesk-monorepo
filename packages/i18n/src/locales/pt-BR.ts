@@ -714,6 +714,22 @@ export const ptBR = {
         generic: 'Não foi possível cancelar a venda.',
       },
     },
+    quick: {
+      title: 'Produto não cadastrado',
+      hint: 'Cadastre agora e o item entra na venda. Complete os detalhes depois no painel.',
+      name: 'Nome do produto',
+      price: 'Preço de venda',
+      code: 'Código de barras',
+      cancel: 'Cancelar',
+      save: 'Cadastrar e adicionar',
+      callManager: 'Produto não cadastrado ({{code}}). Chame o gerente.',
+      errors: {
+        network: 'Sem conexão. Tente de novo.',
+        taken: 'Este código já existe na loja.',
+        forbidden: 'Só gerente ou dono pode cadastrar produtos.',
+        generic: 'Não foi possível cadastrar o produto.',
+      },
+    },
     held: {
       title: 'Vendas em espera',
       label: 'Em espera',

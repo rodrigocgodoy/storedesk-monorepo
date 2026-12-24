@@ -703,6 +703,22 @@ export const en = {
         generic: 'Could not cancel the sale.',
       },
     },
+    quick: {
+      title: 'Product not registered',
+      hint: 'Register it now and it joins the sale. Fill in the details later in the back office.',
+      name: 'Product name',
+      price: 'Sale price',
+      code: 'Barcode',
+      cancel: 'Cancel',
+      save: 'Register and add',
+      callManager: 'Product not registered ({{code}}). Call the manager.',
+      errors: {
+        network: 'No connection. Try again.',
+        taken: 'This code already exists in the store.',
+        forbidden: 'Only a manager or owner can register products.',
+        generic: 'Could not register the product.',
+      },
+    },
     held: {
       title: 'Sales on hold',
       label: 'On hold',

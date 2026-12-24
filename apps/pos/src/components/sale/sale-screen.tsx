@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { CashDialog } from '@/components/cash/cash-dialog'
 import { DoneScreen } from '@/components/payment/done-screen'
 import { PaymentScreen } from '@/components/payment/payment-screen'
+import { QuickProductDialog } from '@/components/sale/quick-product-dialog'
 import { SessionSales } from '@/components/sales/session-sales'
 import { ConnectionChip } from '@/components/shared/connection-chip'
 import { Logo } from '@/components/shared/logo'
@@ -66,7 +67,16 @@ export function SaleScreen({
     },
     [dispatch, t],
   )
-  const scan = useBarcode(products, add)
+  const [unknownCode, setUnknownCode] = useState<string | null>(null)
+  const onUnknown = useCallback(
+    (code: string) => {
+      // Registering is for owner/manager; the cashier is told who to call.
+      if (canManage) setUnknownCode(code)
+      else toast.error(t('quick.callManager', { code }))
+    },
+    [canManage, t],
+  )
+  const scan = useBarcode(products, add, onUnknown)
 
   // Barcode readers type like a keyboard: send stray typing to the search box.
   useEffect(() => {
@@ -206,6 +216,11 @@ export function SaleScreen({
           </button>
           <ConnectionChip />
         </div>
+        <QuickProductDialog
+          code={unknownCode}
+          onClose={() => setUnknownCode(null)}
+          onCreated={add}
+        />
         <SessionSales
           sessionId={session.id}
           open={salesOpen}

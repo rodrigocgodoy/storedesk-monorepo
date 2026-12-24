@@ -714,6 +714,22 @@ export const es = {
         generic: 'No se pudo cancelar la venta.',
       },
     },
+    quick: {
+      title: 'Producto no registrado',
+      hint: 'Regístralo ahora y entra en la venta. Completa los detalles luego en el panel.',
+      name: 'Nombre del producto',
+      price: 'Precio de venta',
+      code: 'Código de barras',
+      cancel: 'Cancelar',
+      save: 'Registrar y agregar',
+      callManager: 'Producto no registrado ({{code}}). Llama al gerente.',
+      errors: {
+        network: 'Sin conexión. Inténtalo de nuevo.',
+        taken: 'Este código ya existe en la tienda.',
+        forbidden: 'Solo un gerente o dueño puede registrar productos.',
+        generic: 'No se pudo registrar el producto.',
+      },
+    },
     held: {
       title: 'Ventas en espera',
       label: 'En espera',
