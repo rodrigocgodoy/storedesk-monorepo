@@ -1160,6 +1160,7 @@ export const en = {
           invoice: 'Invoice',
           items: 'Items',
           total: 'Total',
+          registeredBy: 'Registered by',
         },
         detail: {
           title: 'Purchase of {{date}}',
@@ -1169,6 +1170,7 @@ export const en = {
           quantity: 'Qty',
           unitCost: 'Unit cost',
           total: 'Total',
+          registeredBy: 'Registered by',
           open: 'View',
         },
       },

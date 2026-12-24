@@ -381,6 +381,11 @@ describe('stock page tabs', () => {
       const { unmount } = await render(<Page />)
       const row = screen.getByText('Jeans do Vale').closest('tr') as HTMLElement
       expect(within(row).getByText('NF 902')).toBeInTheDocument()
+      // Date and time, and no author column while the API does not send one.
+      expect(
+        within(row).getByText(/\d{2}\/\d{2}\/\d{2,4}.*\d{2}:\d{2}/),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Registrada por')).toBeNull()
       expect(within(row).getByText('3 itens')).toBeInTheDocument()
       expect(within(row).getByText(plain(110500))).toBeInTheDocument()
       expect(
@@ -388,6 +393,36 @@ describe('stock page tabs', () => {
       ).toBeInTheDocument()
       unmount()
     }
+  })
+
+  it('shows who registered the purchase once the API sends it', async () => {
+    api.search = { tab: 'purchases' }
+    api.purchases.mockReturnValue({
+      data: {
+        data: {
+          total: 1,
+          items: [
+            {
+              id: 'p1',
+              status: 'RECEIVED',
+              supplierName: 'Jeans do Vale',
+              invoiceNumber: null,
+              receivedAt: '2026-12-05T12:00:00.000Z',
+              receivedByName: 'Ana Souza',
+              totalCents: 1000,
+              itemsCount: 1,
+              createdAt: '2026-12-05T12:00:00.000Z',
+            },
+          ],
+        },
+      },
+      isError: false,
+      refetch: vi.fn(),
+    })
+    const Page = await stockPage()
+    await render(<Page />)
+    expect(screen.getByText('Registrada por')).toBeInTheDocument()
+    expect(screen.getByText('Ana Souza')).toBeInTheDocument()
   })
 
   it('never shows the purchases tab or any cost to a cashier', async () => {

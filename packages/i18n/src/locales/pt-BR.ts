@@ -1180,6 +1180,7 @@ export const ptBR = {
           invoice: 'Nota',
           items: 'Itens',
           total: 'Total',
+          registeredBy: 'Registrada por',
         },
         detail: {
           title: 'Compra de {{date}}',
@@ -1189,6 +1190,7 @@ export const ptBR = {
           quantity: 'Qtd.',
           unitCost: 'Custo unit.',
           total: 'Total',
+          registeredBy: 'Registrada por',
           open: 'Ver',
         },
       },

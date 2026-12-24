@@ -1184,6 +1184,7 @@ export const es = {
           invoice: 'Factura',
           items: 'Artículos',
           total: 'Total',
+          registeredBy: 'Registrada por',
         },
         detail: {
           title: 'Compra del {{date}}',
@@ -1193,6 +1194,7 @@ export const es = {
           quantity: 'Cant.',
           unitCost: 'Costo unit.',
           total: 'Total',
+          registeredBy: 'Registrada por',
           open: 'Ver',
         },
       },

@@ -3,6 +3,7 @@ import { useGetPurchase } from '@repo/api-client/hooks'
 import { useTranslation } from 'react-i18next'
 import { ErrorState } from '@/components/page'
 import { SideSheet } from '@/components/side-sheet'
+import { registeredBy } from '@/components/stock/purchases-table'
 import { formatCents, formatQuantity } from '@/lib/money'
 
 export const MODAL_ID = 'purchase-detail'
@@ -17,6 +18,7 @@ export const PurchaseDetailModal = NiceModal.create(
     const day = purchase
       ? new Intl.DateTimeFormat(i18n.resolvedLanguage, {
           dateStyle: 'short',
+          timeStyle: 'short',
         }).format(new Date(purchase.receivedAt ?? purchase.createdAt))
       : ''
 
@@ -43,6 +45,14 @@ export const PurchaseDetailModal = NiceModal.create(
                   {t('stock.purchases.detail.invoice')}
                 </dt>
                 <dd>{purchase.invoiceNumber ?? '—'}</dd>
+                {registeredBy(purchase) && (
+                  <>
+                    <dt className="text-muted-foreground">
+                      {t('stock.purchases.detail.registeredBy')}
+                    </dt>
+                    <dd>{registeredBy(purchase)}</dd>
+                  </>
+                )}
                 {purchase.notes && (
                   <>
                     <dt className="text-muted-foreground">
@@ -77,7 +87,9 @@ export const PurchaseDetailModal = NiceModal.create(
                           {item.productName}
                         </span>
                         <span className="block text-muted-foreground text-xs">
-                          {item.variantName || item.sku}
+                          {[item.variantName, item.sku]
+                            .filter(Boolean)
+                            .join(' · ')}
                         </span>
                       </td>
                       <td className="whitespace-nowrap py-2 text-right">
