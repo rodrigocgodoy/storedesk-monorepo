@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { calendarDaySchema } from '@/utils/calendar-day.js'
 import { paginationQuerySchema } from '@/utils/pagination.js'
 import { problemSchema } from '@/utils/problem.js'
 import { daysBetween } from '@/utils/store-time.js'
@@ -6,9 +7,10 @@ import { daysBetween } from '@/utils/store-time.js'
 /** Longest range a report accepts (a year and its comparison). */
 const MAX_REPORT_DAYS = 731
 
-export const daySchema = z.iso
-  .date()
-  .refine(day => day >= '2000-01-01' && day <= '2100-12-31', 'out of range')
+export const daySchema = calendarDaySchema.refine(
+  day => day >= '2000-01-01' && day <= '2100-12-31',
+  'out of range',
+)
 
 export const rangeShape = { from: daySchema, to: daySchema }
 

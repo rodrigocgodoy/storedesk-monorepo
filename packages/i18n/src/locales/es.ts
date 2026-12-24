@@ -72,6 +72,8 @@ export const es = {
     passwordMin: 'Mínimo de {{count}} caracteres',
     nameMin: 'Ingresa tu nombre',
     invalidRequest: 'Solicitud inválida',
+    invalidDay:
+      'Fecha inválida. Usa un día que exista en el calendario (AAAA-MM-DD).',
     internalError: 'Error interno del servidor',
   },
   dashboard: {
