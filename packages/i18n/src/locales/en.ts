@@ -1763,6 +1763,15 @@ export const en = {
         costsSame: 'The cost did not change.',
         costChange: '{{from}} → {{to}}',
         close: 'Close',
+        makePayable: 'Create a payable',
+        dueOn: 'Due date',
+        dueRequired: 'Enter the due date of the payable.',
+        payableAmount: 'Payable amount',
+        payableAmountHint:
+          'Blank: the purchase total. Use it for freight or an invoice that differs from the items.',
+        payableCreated: 'Payable created',
+        payableDue: 'Due {{date}}',
+        payableLink: 'See payables',
       },
       purchases: {
         empty: 'No purchases registered yet.',

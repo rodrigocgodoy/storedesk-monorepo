@@ -1792,6 +1792,15 @@ export const ptBR = {
         costsSame: 'O custo não mudou.',
         costChange: '{{from}} → {{to}}',
         close: 'Fechar',
+        makePayable: 'Gerar conta a pagar',
+        dueOn: 'Vencimento',
+        dueRequired: 'Informe o vencimento da conta a pagar.',
+        payableAmount: 'Valor da conta',
+        payableAmountHint:
+          'Em branco: total da compra. Use para frete ou nota diferente dos itens.',
+        payableCreated: 'Conta a pagar criada',
+        payableDue: 'Vence em {{date}}',
+        payableLink: 'Ver contas a pagar',
       },
       purchases: {
         empty: 'Nenhuma compra registrada ainda.',

@@ -1801,6 +1801,15 @@ export const es = {
         costsSame: 'El costo no cambió.',
         costChange: '{{from}} → {{to}}',
         close: 'Cerrar',
+        makePayable: 'Generar cuenta por pagar',
+        dueOn: 'Vencimiento',
+        dueRequired: 'Indica el vencimiento de la cuenta por pagar.',
+        payableAmount: 'Valor de la cuenta',
+        payableAmountHint:
+          'En blanco: total de la compra. Úsalo para flete o factura distinta de los ítems.',
+        payableCreated: 'Cuenta por pagar creada',
+        payableDue: 'Vence el {{date}}',
+        payableLink: 'Ver cuentas por pagar',
       },
       purchases: {
         empty: 'Aún no hay compras registradas.',
