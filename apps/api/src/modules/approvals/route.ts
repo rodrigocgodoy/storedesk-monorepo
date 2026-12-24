@@ -1,3 +1,5 @@
+import { AUDIT_ACTIONS } from '@/modules/audit/actions.js'
+import { requestMeta } from '@/modules/audit/request.js'
 import { tp } from '@/utils/fastify.js'
 import { requireStore, storeGuard } from '@/utils/store.js'
 import {
@@ -16,7 +18,7 @@ const errors = {
 
 /** Approval PIN of owners and managers, and the check the POS runs before it sends. */
 export const approvalsRoute = tp(async scope => {
-  const { approvals } = scope.services
+  const { approvals, audit } = scope.services
 
   scope.put(
     '/approval-pin',
@@ -36,6 +38,14 @@ export const approvalsRoute = tp(async scope => {
       })
       if (!ctx) return reply
       await approvals.setPin(ctx.organizationId, ctx.userId, request.body.pin)
+      await audit.record({
+        action: AUDIT_ACTIONS.approvalPinSet,
+        actorId: ctx.userId,
+        organizationId: ctx.organizationId,
+        targetType: 'approval_pin',
+        targetId: ctx.userId,
+        ...requestMeta(request),
+      })
       return reply.status(200).send({ isSet: true })
     },
   )

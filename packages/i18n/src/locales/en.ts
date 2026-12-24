@@ -496,6 +496,7 @@ export const en = {
     requestIdReused: 'This request id was already used for something else.',
     breakdownMismatch:
       'The count per note and coin does not add up to the counted amount.',
+    withdrawalAboveDrawer: 'The amount is larger than the cash in the drawer.',
   },
   sale: {
     notFound: 'Sale not found.',
@@ -514,6 +515,9 @@ export const en = {
     alreadyCancelled: 'This sale is already cancelled.',
     hasReturns: 'A sale with returns cannot be cancelled.',
     noSessionForRefund: 'Open a cash session to pay the cash refund.',
+    alreadyReviewed: 'This sale was already reviewed.',
+    nothingToReview: 'There is nothing to review in this sale.',
+    reviewForbidden: 'Only the owner or a manager can review sales.',
   },
   finance: {
     entryNotFound: 'Financial entry not found',

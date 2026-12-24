@@ -145,7 +145,8 @@ export const createProductBodySchema = z.object({
  */
 export const quickProductBodySchema = z.object({
   name: z.string().trim().min(1).max(200),
-  priceCents,
+  /** A product registered at the counter is sold at once: never for free. */
+  priceCents: priceCents.min(1),
   barcode: barcodeCode,
   unit: productUnitSchema.default('UNIT'),
 })

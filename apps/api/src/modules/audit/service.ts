@@ -88,9 +88,7 @@ export class AuditService {
         actorName: log.actorId ? (actor.get(log.actorId) ?? null) : null,
         targetLabel:
           (log.targetId ? member.get(log.targetId) : undefined) ??
-          (log.targetType === 'team' || log.targetType === 'organization'
-            ? name
-            : null) ??
+          (log.targetType !== 'member' ? name : null) ??
           log.targetId ??
           null,
       }

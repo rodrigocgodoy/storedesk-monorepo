@@ -1,4 +1,8 @@
+import type { FastifyRequest } from 'fastify'
+import { AUDIT_ACTIONS } from '@/modules/audit/actions.js'
+import { requestMeta } from '@/modules/audit/request.js'
 import { getSessionsGrossProfit } from '@/modules/reports/service.js'
+import { DomainError } from '@/utils/domain-error.js'
 import { tp } from '@/utils/fastify.js'
 import { requireStore, type StoreContext, storeGuard } from '@/utils/store.js'
 import {
@@ -83,7 +87,25 @@ const movementView = (m: {
 
 /** Registers, cash sessions and cash movements (ADR 0006, ADR 0010). */
 export const cashSessionsRoute = tp(async scope => {
-  const { cashSessions } = scope.services
+  const { cashSessions, audit } = scope.services
+
+  const trail = (
+    request: FastifyRequest,
+    ctx: StoreContext,
+    action: string,
+    targetType: 'cash_session' | 'register',
+    targetId: string,
+    metadata: Record<string, unknown>,
+  ) =>
+    audit.record({
+      action,
+      actorId: ctx.userId,
+      organizationId: ctx.organizationId,
+      targetType,
+      targetId,
+      metadata,
+      ...requestMeta(request),
+    })
 
   /** The shape the caller may see: operators never get the expected amount. */
   async function viewFor(ctx: StoreContext, s: SessionWithRegister) {
@@ -146,6 +168,17 @@ export const cashSessionsRoute = tp(async scope => {
         ctx.organizationId,
         request.body,
       )
+      await trail(
+        request,
+        ctx,
+        AUDIT_ACTIONS.registerCreate,
+        'register',
+        r.id,
+        {
+          name: r.name,
+          code: r.code,
+        },
+      )
       return reply
         .status(201)
         .send({ id: r.id, name: r.name, code: r.code, isActive: r.isActive })
@@ -175,6 +208,17 @@ export const cashSessionsRoute = tp(async scope => {
         request.params.registerId,
         request.body,
       )
+      await trail(
+        request,
+        ctx,
+        AUDIT_ACTIONS.registerUpdate,
+        'register',
+        r.id,
+        {
+          name: r.name,
+          isActive: r.isActive,
+        },
+      )
       return reply
         .status(200)
         .send({ id: r.id, name: r.name, code: r.code, isActive: r.isActive })
@@ -201,6 +245,17 @@ export const cashSessionsRoute = tp(async scope => {
       })
       if (!ctx) return reply
       const session = await cashSessions.open(ctx, request.body)
+      await trail(
+        request,
+        ctx,
+        AUDIT_ACTIONS.cashSessionOpen,
+        'cash_session',
+        session.id,
+        {
+          name: session.register.name,
+          openingFloatCents: session.openingFloatCents,
+        },
+      )
       return reply.status(201).send(await viewFor(ctx, session))
     },
   )
@@ -251,11 +306,34 @@ export const cashSessionsRoute = tp(async scope => {
         cashSession: ['open'],
       })
       if (!ctx) return reply
-      const { movement, replayed } = await cashSessions.addMovement(
-        ctx,
-        request.params.sessionId,
-        request.body,
-      )
+      const { sessionId } = request.params
+      const { type, amountCents, reason } = request.body
+      const record = (action: string) =>
+        trail(request, ctx, action, 'cash_session', sessionId, {
+          amountCents,
+          reason,
+        })
+      let result: Awaited<ReturnType<typeof cashSessions.addMovement>>
+      try {
+        result = await cashSessions.addMovement(ctx, sessionId, request.body)
+      } catch (error) {
+        // Refusals are kept too: retrying amounts would probe the drawer.
+        if (
+          error instanceof DomainError &&
+          error.data?.code === 'cash_withdrawal_above_drawer'
+        ) {
+          await record(AUDIT_ACTIONS.cashWithdrawalRefused)
+        }
+        throw error
+      }
+      const { movement, replayed } = result
+      if (!replayed) {
+        await record(
+          type === 'WITHDRAWAL'
+            ? AUDIT_ACTIONS.cashWithdrawal
+            : AUDIT_ACTIONS.cashSupply,
+        )
+      }
       return reply
         .status(replayed ? 200 : 201)
         .send({ movement: movementView(movement) })
@@ -285,6 +363,19 @@ export const cashSessionsRoute = tp(async scope => {
         ctx,
         request.params.sessionId,
         request.body,
+      )
+      await trail(
+        request,
+        ctx,
+        AUDIT_ACTIONS.cashSessionClose,
+        'cash_session',
+        session.id,
+        {
+          name: session.register.name,
+          countedCents: session.countedCents,
+          expectedCents: session.expectedCents,
+          differenceCents: session.differenceCents,
+        },
       )
       return reply.status(200).send(await viewFor(ctx, session))
     },
