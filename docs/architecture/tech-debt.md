@@ -72,6 +72,26 @@ Still open after the M2 QA fixes and the offline start:
   `VITE_` variables, like `apps/pos`. No bundle was ever published. The
   boilerplate still has the old line; nothing checks a built bundle for
   server variables in CI yet.
+- QA recheck of the cashier (24/12, `qa-m3/RECHECK.md` in the shared dossier):
+  both Highs fixed; the leftovers went into `fix/server-qa-4` and
+  `fix/pos-qa-4`, both merged. Checked on the dev stack after the merge: the
+  manager PIN on a withdrawal after 3 refusals, changing an existing PIN, the
+  sign-in notice when the session ended while offline, the new sales columns,
+  the opening balance and the audit labels. Checked only by the author, in a
+  browser: opening with a silent API. Not opened in a browser by anyone: the
+  cart after a replayed sale, "Ver 0 venda", the provisional receipt header,
+  quantity "0", the held sale label, and a queued sale answered with 409
+  `sale_request_id_reused`.
+- Sessions: the Better Auth cookie cache lasts 5 minutes, so a session ended
+  on the server (sign-out on another device, a revoked session) keeps working
+  on a device that still has the cookie for up to 5 minutes.
+- Cash flow: an entry paid before the range and due inside it counts in the
+  opening balance and again in the forecast of its due date, so the running
+  balance on the screen can count it twice.
+- Cashier: a withdrawal above the drawer shows the generic "could not finish"
+  message instead of the reason; an amount above the API limit (R$ 1 million)
+  does the same; a wrong current PIN on the account page says "wrong
+  password".
 - Blind count: after 3 refusals withdrawals need a manager, but a patient
   operator can still narrow the drawer down with many accepted withdrawals
   and supplies between the refusals. Every one is in the audit; alert the
