@@ -1,5 +1,6 @@
 @import "@repo/ui/globals.css";
 @import "@repo/ui/storedesk.css";
+@import "@repo/ui/receipt.css";
 @import "@fontsource-variable/geist";
 
 @source "../../../../packages/ui/src/**/*.{ts,tsx}";

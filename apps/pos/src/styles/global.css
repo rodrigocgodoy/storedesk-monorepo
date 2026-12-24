@@ -1,5 +1,6 @@
 @import "@repo/ui/globals.css";
 @import "@repo/ui/pos.css";
+@import "@repo/ui/receipt.css";
 @import "@fontsource-variable/geist";
 
 @source "../../../../packages/ui/src/**/*.{ts,tsx}";
@@ -7,28 +8,4 @@
 /* The POS is a fixed one-screen app: the page never scrolls, so reserve no scrollbar gutter. */
 html {
   scrollbar-gutter: auto;
-}
-
-/* Receipt: print only the sheet, on an 80 mm roll. */
-@media print {
-  @page {
-    size: 80mm auto;
-    margin: 0;
-  }
-
-  body * {
-    visibility: hidden;
-  }
-
-  .receipt-sheet,
-  .receipt-sheet * {
-    visibility: visible;
-  }
-
-  .receipt-sheet {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 80mm;
-  }
 }

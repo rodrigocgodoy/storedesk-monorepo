@@ -23,6 +23,7 @@ import {
   TR,
 } from '@/components/page'
 import { RoleGate } from '@/components/role-gate'
+import { ReceiptButton } from '@/components/sales/receipt-button'
 import { ReviewForm } from '@/components/sales/review-form'
 import { SaleTags } from '@/components/sales/sale-tags'
 import { apiProblem } from '@/lib/api-error'
@@ -112,6 +113,7 @@ export function SalePage({ saleId }: { saleId: string }) {
         back={back}
       >
         <SaleTags sale={sale} />
+        <ReceiptButton saleId={sale.id} />
       </PageHead>
 
       <div className="grid items-start gap-4 min-[1180px]:grid-cols-[1fr_320px]">

@@ -1,0 +1,50 @@
+/* biome-ignore-all lint/complexity/noImportantStyles: the print reset has to beat every utility class of the dialog */
+
+/*
+ * Receipt: print only the sheet, on an 80 mm roll. The sheet lives inside a
+ * dialog, so everything around it is removed and its containers stop
+ * positioning, scrolling and clipping: otherwise the paper comes out cut.
+ */
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 0;
+  }
+
+  html:has(.receipt-sheet),
+  body:has(.receipt-sheet),
+  body :has(.receipt-sheet) {
+    display: block !important;
+    position: static !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+    overflow: visible !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: white !important;
+  }
+
+  /* Alone on purpose: next to `transform`, the CSS minifier drops this reset. */
+  [role="dialog"]:has(.receipt-sheet) {
+    translate: none !important;
+  }
+
+  body:has(.receipt-sheet)
+    *:not(:has(.receipt-sheet), .receipt-sheet, .receipt-sheet *) {
+    display: none !important;
+  }
+
+  .receipt-sheet {
+    width: 80mm;
+    margin: 0;
+  }
+}
