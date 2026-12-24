@@ -18,6 +18,25 @@ export interface SyncResult {
 
 let running: Promise<SyncResult> | null = null
 
+/** What the server answered for a queued sale sent from this tab. */
+export interface SentSale {
+  id: string
+  code: string
+  hasStockConflict: boolean
+}
+
+const sentSales = new Map<string, SentSale>()
+const sentListeners = new Set<() => void>()
+
+export function onSaleSent(listener: () => void) {
+  sentListeners.add(listener)
+  return () => {
+    sentListeners.delete(listener)
+  }
+}
+
+export const getSentSale = (requestId: string) => sentSales.get(requestId)
+
 /** Statuses that say "the sale itself is wrong"; anything else is retried. */
 const isFinalRefusal = (status: number) =>
   status === 422 || status === 400 || status === 404 || status === 409
@@ -30,6 +49,12 @@ async function replay(
     try {
       const { data } = await createSale(body)
       await removeFromOutbox(entry.id)
+      sentSales.set(entry.id, {
+        id: data.id,
+        code: data.code,
+        hasStockConflict: data.hasStockConflict,
+      })
+      for (const listener of sentListeners) listener()
       return data.hasStockConflict ? 'conflict' : 'sent'
     } catch (error) {
       const problem = parseApiError(error)

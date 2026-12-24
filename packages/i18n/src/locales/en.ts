@@ -861,6 +861,7 @@ export const en = {
     done: {
       queued:
         'Offline: sale saved on this device. It will be sent by itself when the internet is back.',
+      sent: 'Sale sent. It is now recorded in the system.',
       title: 'Sale complete',
       code: 'Sale {{code}}',
       total: 'Total',
