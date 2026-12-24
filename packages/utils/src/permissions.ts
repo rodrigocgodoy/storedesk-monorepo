@@ -22,7 +22,7 @@ export const statement = {
   ac: ['create', 'read', 'update', 'delete'],
   catalog: ['create', 'read', 'update', 'delete'],
   supplier: ['create', 'read', 'update', 'delete'],
-  stock: ['read', 'adjust'],
+  stock: ['read', 'history', 'adjust'],
   stockCost: ['read'],
 } as const
 
@@ -40,7 +40,7 @@ export const manager = ac.newRole({
   ...adminAc.statements,
   catalog: ['create', 'read', 'update', 'delete'],
   supplier: ['create', 'read', 'update', 'delete'],
-  stock: ['read', 'adjust'],
+  stock: ['read', 'history', 'adjust'],
   stockCost: ['read'],
 })
 
@@ -49,7 +49,7 @@ export const owner = ac.newRole({
   ...ownerAc.statements,
   catalog: ['create', 'read', 'update', 'delete'],
   supplier: ['create', 'read', 'update', 'delete'],
-  stock: ['read', 'adjust'],
+  stock: ['read', 'history', 'adjust'],
   stockCost: ['read'],
 })
 

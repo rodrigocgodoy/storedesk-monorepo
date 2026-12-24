@@ -22,6 +22,9 @@ export const namespaces = [
   'account',
   'notifications',
   'storage',
+  'store',
+  'catalog',
+  'stock',
   'email',
 ] as const
 

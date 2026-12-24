@@ -428,6 +428,29 @@ export const en = {
       tooLarge: 'Image too large (max 2 MB).',
     },
   },
+  store: {
+    noActiveStore: 'No active store selected.',
+    forbidden: 'Your role in this store does not allow this action.',
+    notFound: 'Not found.',
+  },
+  catalog: {
+    categoryNotFound: 'Category not found.',
+    categoryNameTaken: 'A category with this name already exists.',
+    categoryParentInvalid: 'Invalid parent category.',
+    productNotFound: 'Product not found.',
+    variantNotFound: 'Variant not found.',
+    barcodeNotFound: 'Barcode not found.',
+    skuTaken: 'This SKU is already used in your store.',
+    barcodeTaken: 'This barcode is already used in your store.',
+    supplierNotFound: 'Supplier not found.',
+    quantityNotWhole: 'Products sold by unit must use whole quantities.',
+    duplicateInRequest: 'The request repeats a SKU or barcode.',
+  },
+  stock: {
+    insufficient: 'Not enough stock for one or more items.',
+    quantityNotWhole: 'Products sold by unit must use whole quantities.',
+    lossMustBeNegative: 'A loss must remove stock (negative quantity).',
+  },
   email: {
     verification: {
       subject: 'Confirm your email',

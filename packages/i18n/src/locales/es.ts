@@ -431,6 +431,31 @@ export const es = {
       tooLarge: 'Imagen demasiado grande (máx. 2 MB).',
     },
   },
+  store: {
+    noActiveStore: 'No hay una tienda activa seleccionada.',
+    forbidden: 'Tu rol en esta tienda no permite esta acción.',
+    notFound: 'No encontrado.',
+  },
+  catalog: {
+    categoryNotFound: 'Categoría no encontrada.',
+    categoryNameTaken: 'Ya existe una categoría con este nombre.',
+    categoryParentInvalid: 'Categoría padre inválida.',
+    productNotFound: 'Producto no encontrado.',
+    variantNotFound: 'Variante no encontrada.',
+    barcodeNotFound: 'Código de barras no encontrado.',
+    skuTaken: 'Este SKU ya se usa en tu tienda.',
+    barcodeTaken: 'Este código de barras ya se usa en tu tienda.',
+    supplierNotFound: 'Proveedor no encontrado.',
+    quantityNotWhole:
+      'Los productos vendidos por unidad requieren cantidades enteras.',
+    duplicateInRequest: 'La solicitud repite un SKU o código de barras.',
+  },
+  stock: {
+    insufficient: 'Stock insuficiente para uno o más artículos.',
+    quantityNotWhole:
+      'Los productos vendidos por unidad requieren cantidades enteras.',
+    lossMustBeNegative: 'Una pérdida debe retirar stock (cantidad negativa).',
+  },
   email: {
     verification: {
       subject: 'Confirma tu email',
