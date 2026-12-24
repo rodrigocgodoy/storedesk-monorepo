@@ -3,10 +3,11 @@
 #
 # Runs ONLY on a version tag (`v*`) or by hand. It never runs on a push to a
 # branch. The front-end images bake in the API address at build time, so they
-# read it from two repository VARIABLES (Settings > Secrets and variables >
+# read it from three repository VARIABLES (Settings > Secrets and variables >
 # Actions > Variables), not from a file:
 #   DEMO_API_URL   e.g. https://api.<your-domain>
 #   DEMO_APP_URL   e.g. https://app.<your-domain>
+#   DEMO_POS_URL   e.g. https://pos.<your-domain>
 # After the first run, set each package to "Public" (Package settings) so the
 # server can pull without credentials.
 name: publish-images
@@ -71,22 +72,23 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Front-end images need the public API/app addresses at build time.
+      # Front-end images need the public API/app/cashier addresses at build time.
       - name: Front-end build arguments
         id: args
         env:
           API_URL: ${{ vars.DEMO_API_URL }}
           APP_URL: ${{ vars.DEMO_APP_URL }}
+          POS_URL: ${{ vars.DEMO_POS_URL }}
           IMAGE: ${{ matrix.image }}
         run: |
           case "$IMAGE" in
             storedesk-app|storedesk-pos)
-              [ -n "$API_URL" ] && [ -n "$APP_URL" ] || { echo "Set the repository variables DEMO_API_URL and DEMO_APP_URL"; exit 1; } ;;
+              [ -n "$API_URL" ] && [ -n "$APP_URL" ] && [ -n "$POS_URL" ] || { echo "Set the repository variables DEMO_API_URL, DEMO_APP_URL and DEMO_POS_URL"; exit 1; } ;;
           esac
           {
             echo 'list<<EOF'
             case "$IMAGE" in
-              storedesk-app) echo "VITE_API_URL=${API_URL}" ;;
+              storedesk-app) echo "VITE_API_URL=${API_URL}"; echo "VITE_POS_URL=${POS_URL}" ;;
               storedesk-pos) echo "VITE_API_URL=${API_URL}"; echo "VITE_APP_URL=${APP_URL}" ;;
             esac
             echo 'EOF'

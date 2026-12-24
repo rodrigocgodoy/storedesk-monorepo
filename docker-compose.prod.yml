@@ -222,6 +222,7 @@ services:
       args:
         VITE_API_URL: ${PUBLIC_SCHEME:-https}://${API_DOMAIN}
         VITE_ADMIN_URL: ${PUBLIC_SCHEME:-https}://${ADMIN_DOMAIN:-admin.invalid}
+        VITE_POS_URL: ${PUBLIC_SCHEME:-https}://${POS_DOMAIN}
     image: storedesk-app:${IMAGE_TAG:-local}
     <<: [*restart, *logging]
     depends_on:

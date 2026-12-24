@@ -48,7 +48,7 @@ Copy `.env.deploy.example` to `.env` and fill it in. Generate every secret with
 | `DEMO_MODE` | public demo switch, see below |
 | `IMAGE_REGISTRY`, `IMAGE_TAG` | panel variant only: where to pull images from |
 
-Front-end addresses (`VITE_API_URL`, `VITE_APP_URL`) are **baked into the
+Front-end addresses (`VITE_API_URL`, `VITE_APP_URL`, `VITE_POS_URL`) are **baked into the
 front-end images at build time**. Changing a domain means building those images
 again.
 
@@ -70,8 +70,8 @@ already have a reverse proxy, leave `--profile proxy` off and point it at
 
 1. Images are built by the `publish-images` workflow (GitHub Actions) and
    pushed to GitHub Container Registry. Before the first run, set the
-   repository variables `DEMO_API_URL` and `DEMO_APP_URL` (the final public
-   addresses, used for the front-end builds), then run the workflow from the
+   repository variables `DEMO_API_URL`, `DEMO_APP_URL` and `DEMO_POS_URL` (the
+   final public addresses, used for the front-end builds), then run the workflow from the
    Actions tab or push a `v*` tag.
 2. In the package settings of each image (`storedesk-api`, `storedesk-worker`,
    `storedesk-app`, `storedesk-pos`) set the visibility to **Public**, or add

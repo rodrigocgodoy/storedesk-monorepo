@@ -46,6 +46,8 @@ COPY --from=pruner /app/out/full/ .
 ARG VITE_API_URL=http://localhost:3341
 # URL do painel: para onde o banner volta ao encerrar uma impersonação.
 ARG VITE_ADMIN_URL=http://localhost:5181
+# Cashier address: where "Abrir o caixa" in the back office points.
+ARG VITE_POS_URL=http://localhost:5182
 ARG VITE_SENTRY_DSN=
 ARG VITE_SENTRY_ENVIRONMENT=production
 ARG VITE_SENTRY_TRACES_SAMPLE_RATE=0
@@ -53,6 +55,7 @@ ARG VITE_POSTHOG_KEY=
 ARG VITE_POSTHOG_HOST=https://us.i.posthog.com
 ENV VITE_API_URL=$VITE_API_URL \
     VITE_ADMIN_URL=$VITE_ADMIN_URL \
+    VITE_POS_URL=$VITE_POS_URL \
     VITE_SENTRY_DSN=$VITE_SENTRY_DSN \
     VITE_SENTRY_ENVIRONMENT=$VITE_SENTRY_ENVIRONMENT \
     VITE_SENTRY_TRACES_SAMPLE_RATE=$VITE_SENTRY_TRACES_SAMPLE_RATE \
