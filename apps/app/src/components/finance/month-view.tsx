@@ -73,7 +73,7 @@ export function MonthView({
             </p>
             <p
               className={cn(
-                'mb-4 font-[640] text-3xl tracking-[-0.03em]',
+                'mb-4 font-[640] text-2xl tracking-[-0.03em] [overflow-wrap:anywhere] sm:text-3xl',
                 data.resultCents < 0 ? 'text-destructive' : 'text-primary',
               )}
             >

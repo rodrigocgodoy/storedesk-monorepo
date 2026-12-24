@@ -205,6 +205,25 @@ export function CashFlow({
             <Bars days={data.days} />
           </Panel>
           <Panel>
+            {hidden > 0 || showAll ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-border border-b px-4 py-3 text-muted-foreground text-xs">
+                <p>
+                  {!showAll
+                    ? t('finance.flow.hiddenDays', { count: hidden })
+                    : t('finance.flow.allDaysShown')}
+                </p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-pressed={showAll}
+                  onClick={() => setShowAll(value => !value)}
+                >
+                  {showAll
+                    ? t('finance.flow.hideEmptyDays')
+                    : t('finance.flow.showAllDays')}
+                </Button>
+              </div>
+            ) : null}
             <Table>
               <TableHeader>
                 <TableRow className="border-border">
@@ -251,25 +270,6 @@ export function CashFlow({
                 ))}
               </TableBody>
             </Table>
-            {hidden > 0 || showAll ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-border border-t px-4 py-3 text-muted-foreground text-xs">
-                <p>
-                  {!showAll
-                    ? t('finance.flow.hiddenDays', { count: hidden })
-                    : t('finance.flow.allDaysShown')}
-                </p>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-pressed={showAll}
-                  onClick={() => setShowAll(value => !value)}
-                >
-                  {showAll
-                    ? t('finance.flow.hideEmptyDays')
-                    : t('finance.flow.showAllDays')}
-                </Button>
-              </div>
-            ) : null}
           </Panel>
         </>
       )}

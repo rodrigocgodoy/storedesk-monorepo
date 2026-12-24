@@ -39,7 +39,11 @@ export function PageHead({
           <p className="text-muted-foreground text-xs">{subtitle}</p>
         )}
       </div>
-      {children && <div className="flex items-center gap-2">{children}</div>}
+      {children && (
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {children}
+        </div>
+      )}
     </header>
   )
 }
@@ -48,7 +52,7 @@ export function Panel({ className, ...props }: ComponentProps<'section'>) {
   return (
     <section
       className={cn(
-        'min-w-0 rounded-lg border border-border bg-card',
+        'relative min-w-0 rounded-lg border border-border bg-card',
         className,
       )}
       {...props}

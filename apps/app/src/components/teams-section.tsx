@@ -58,7 +58,10 @@ export function TeamsSection({ members }: { members: OrgMember[] }) {
         <CardTitle>{t('teams.title')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <form onSubmit={handleCreate} className="flex items-end gap-2">
+        <form
+          onSubmit={handleCreate}
+          className="flex flex-wrap items-end gap-2"
+        >
           <Input
             value={name}
             onChange={e => setName(e.target.value)}

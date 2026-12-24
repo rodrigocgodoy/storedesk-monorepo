@@ -116,7 +116,7 @@ function OrganizationPage() {
   const canManageMembers = can({ member: ['delete'] })
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-6 [&>*]:min-w-0">
       <h1 className="font-semibold text-2xl">{org.name}</h1>
 
       {/* Convidar (só quem tem permissão de criar convite) */}
