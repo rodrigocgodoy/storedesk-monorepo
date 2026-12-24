@@ -153,6 +153,7 @@ Only module allowed to insert `stock_movements` (ADR 0001); others call its serv
 | `updateFinancialCategory` | PATCH `/financial-categories/:categoryId` | O M |
 | `listCardFeeRules` | GET `/card-fee-rules` | O M |
 | `upsertCardFeeRule` | PUT `/card-fee-rules` | O |
+| `deleteCardFeeRule` | DELETE `/card-fee-rules/:ruleId` | O |
 | `getCashFlow` | GET `/finance/cash-flow` | O M |
 | `getProfitAndLoss` | GET `/finance/profit-and-loss?month=` | O M |
 

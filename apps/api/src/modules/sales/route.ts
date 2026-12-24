@@ -58,7 +58,10 @@ function reviewFields(
 
 function summary(
   ctx: StoreContext,
-  s: Omit<SaleDetail, 'items' | 'payments' | 'cashSession'>,
+  s: Omit<SaleDetail, 'items' | 'payments' | 'cashSession'> & {
+    payments: Pick<SaleDetail['payments'][number], 'method'>[]
+    cashSession: { register: { code: string } }
+  },
   itemsCount: number,
   names: Map<string, string>,
 ) {
@@ -70,6 +73,8 @@ function summary(
     cashSessionId: s.cashSessionId,
     cashierId: s.cashierId,
     cashierName: names.get(s.cashierId) ?? '',
+    registerCode: s.cashSession.register.code,
+    paymentMethods: [...new Set(s.payments.map(p => p.method))],
     occurredAt: s.occurredAt.toISOString(),
     createdAt: s.createdAt.toISOString(),
     subtotalCents: s.subtotalCents,

@@ -155,9 +155,13 @@ const flow = {
   realizedInCents: int,
   realizedOutCents: int,
 }
+export const cardFeeRuleParamsSchema = z.object({ ruleId: uuid })
+
 export const cashFlowResponseSchema = z.object({
   from: z.string(),
   to: z.string(),
+  /** Realized balance of everything recorded before `from`. */
+  openingBalanceCents: int,
   days: z.array(z.object({ date: z.string(), ...flow })),
   totals: z.object(flow),
 })

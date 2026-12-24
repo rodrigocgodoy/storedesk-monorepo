@@ -148,6 +148,10 @@ export const saleSummarySchema = z.object({
   cashSessionId: uuid,
   cashierId: uuid,
   cashierName: z.string(),
+  /** Code of the register (drawer) where the sale was made. */
+  registerCode: z.string(),
+  /** Methods used to pay, each once. Empty when the total is 0. */
+  paymentMethods: z.array(paymentMethod),
   occurredAt: z.string(),
   createdAt: z.string(),
   subtotalCents: z.number().int(),

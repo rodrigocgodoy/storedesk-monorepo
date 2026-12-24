@@ -502,6 +502,9 @@ export const es = {
   approval: {
     required: 'Un gerente debe aprobar esto. Pide la clave del gerente.',
     invalidPin: 'Clave incorrecta.',
+    confirmationRequired:
+      'Ingrese su clave de aprobación actual o la contraseña de la cuenta.',
+    confirmationInvalid: 'La clave o contraseña actual es incorrecta.',
     tooManyAttempts:
       'Demasiadas claves incorrectas. Inténtalo de nuevo en unos minutos.',
   },
@@ -543,6 +546,8 @@ export const es = {
     alreadyReviewed: 'Esta venta ya fue revisada.',
     nothingToReview: 'Esta venta no tiene nada que revisar.',
     reviewForbidden: 'Solo el dueño o el gerente pueden revisar ventas.',
+    reviewOwnSale: 'Otra persona debe revisar una venta suya.',
+    requestIdReused: 'Esta venta ya fue registrada por otro operador.',
   },
   finance: {
     entryNotFound: 'Registro financiero no encontrado',
@@ -554,6 +559,7 @@ export const es = {
     categoryNameTaken: 'Ya existe una categoría con este nombre',
     systemCategory: 'Las categorías predeterminadas no se pueden archivar',
     feeRuleOverlap: 'Este rango de cuotas se superpone con otra regla',
+    feeRuleNotFound: 'Regla de tasa no encontrada.',
     installmentsOnlyCredit:
       'Solo las reglas de tarjeta de crédito pueden tener cuotas',
     futurePayment: 'La fecha de pago no puede estar en el futuro',

@@ -445,7 +445,8 @@ describeDb('sale review and counter controls (integração)', () => {
     expect(await check(clerks[0] as TestMember, '4321')).toBe(429)
     // no attempt of their own: not locked
     expect(await check(a.owner, '4321')).toBe(200)
-    // one wrong attempt of their own, and the store lock applies to them
+    // two wrong attempts of their own, and the store lock applies to them
+    expect(await check(clerks[4] as TestMember, '0000')).toBe(403)
     expect(await check(clerks[4] as TestMember, '0000')).toBe(403)
     expect(await check(clerks[4] as TestMember, '0000')).toBe(429)
     expect(await check(a.cashier, '4321')).toBe(200)
