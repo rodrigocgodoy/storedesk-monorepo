@@ -65,8 +65,11 @@ export default defineConfig(({ mode }) => {
     },
     root: './',
     envDir: '../../',
+    // Only public variables reach the bundle: never the whole .env.
     define: {
-      'process.env': { ...process.env, ...env },
+      'process.env': Object.fromEntries(
+        Object.entries(env).filter(([key]) => key.startsWith('VITE_')),
+      ),
     },
     build: {
       outDir: './dist',

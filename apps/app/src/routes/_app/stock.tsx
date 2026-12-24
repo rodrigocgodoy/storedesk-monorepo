@@ -27,6 +27,7 @@ import {
 import { LevelsTable } from '@/components/stock/levels-table'
 import { MovementsTable } from '@/components/stock/movements-table'
 import { PurchasesTable } from '@/components/stock/purchases-table'
+import { dayBound } from '@/lib/dates'
 import { useDebounced } from '@/lib/use-debounced'
 import { useStoreRole } from '@/lib/use-store-role'
 import { openStockAdjust, openStockEntry } from '@/stores/modals/open-modals'
@@ -61,11 +62,6 @@ export const Route = createFileRoute('/_app/stock')({
   validateSearch: searchSchema,
   component: StockPage,
 })
-
-/** "2026-12-24" as the start or end of that day in the browser's timezone. */
-function dayBound(day: string | undefined, time: string) {
-  return day ? new Date(`${day}T${time}`).toISOString() : undefined
-}
 
 function StockPage() {
   const { t } = useTranslation('backoffice')

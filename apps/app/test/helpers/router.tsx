@@ -55,6 +55,6 @@ export function routerMock() {
     // os tipos do TanStack Router — o `tsc` do build valida os dois lados.
     createFileRoute:
       () =>
-      <T,>(options: T) => ({ options }),
+      <T,>(options: T) => ({ options, useSearch: () => search }),
   }
 }
