@@ -85,9 +85,12 @@ Still open after the M2 QA fixes and the offline start:
 - Sessions: the Better Auth cookie cache lasts 5 minutes, so a session ended
   on the server (sign-out on another device, a revoked session) keeps working
   on a device that still has the cookie for up to 5 minutes.
-- Cash flow: an entry paid before the range and due inside it counts in the
-  opening balance and again in the forecast of its due date, so the running
-  balance on the screen can count it twice.
+- Cash flow: an open entry due before the range (overdue) is in neither the
+  opening balance nor the forecast; it shows only in the overdue entries list.
+  Where to forecast it (first day, today) is a product decision.
+- Cash flow: the running balance uses the entry amount for what is paid in the
+  range on or around its due date, while the next opening balance uses the
+  amount actually paid (interest, discount).
 - Cashier: a withdrawal above the drawer shows the generic "could not finish"
   message instead of the reason; an amount above the API limit (R$ 1 million)
   does the same; a wrong current PIN on the account page says "wrong
