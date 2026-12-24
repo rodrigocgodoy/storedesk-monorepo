@@ -920,6 +920,70 @@ export const es = {
         generic: 'No se pudo cancelar la venta.',
       },
     },
+    returns: {
+      open: 'Devolver',
+      title: 'Devolución de la venta {{code}}',
+      hint: 'Elige qué vuelve, cómo se devuelve el dinero y el motivo.',
+      loading: 'Cargando la venta…',
+      close: 'Cerrar',
+      needsConnection:
+        'La devolución necesita conexión a internet y no queda en cola. Inténtalo de nuevo cuando vuelva la conexión.',
+      past: 'Devoluciones ya hechas',
+      reprint: 'Imprimir',
+      nothingLeft: 'Todos los artículos de esta venta ya se devolvieron.',
+      remaining: 'Quedan {{remaining}} de {{total}}',
+      quantityOf: 'Cantidad a devolver de {{name}}',
+      restockOf: 'Volver al stock: {{name}}',
+      restock: 'Volver al stock',
+      quantityInvalid: 'Cantidad no válida.',
+      method: 'Devolver el dinero por',
+      methods: {
+        CASH: 'Efectivo (sale del cajón)',
+        PIX: 'Pix (devolución a mano)',
+        CARD_REVERSAL: 'Anulación en la tarjeta (a mano)',
+      },
+      noMethod: 'No hay forma de devolución disponible para esta venta.',
+      noDrawer: 'El efectivo solo sale de una caja abierta.',
+      reason: 'Motivo de la devolución',
+      estimate: 'Importe a devolver (estimado)',
+      needsManager: 'Hace falta el PIN de un gerente.',
+      submit: 'Registrar devolución',
+      summary: {
+        title: 'Devolución registrada',
+        total: 'Importe devuelto: {{amount}}',
+        damaged: 'dañado, no volvió al stock',
+        drawer: 'El dinero ya salió del cajón de la caja.',
+        manual:
+          'Devuelve el importe por fuera: Pix o anulación en el datáfono. El sistema solo registró la devolución.',
+        print: 'Imprimir recibo',
+      },
+      receipt: {
+        heading: 'Recibo de la devolución',
+        title: 'DEVOLUCIÓN',
+        reason: 'Motivo',
+        method: 'Forma',
+        total: 'Total devuelto',
+        damaged: 'Dañado: no volvió al stock',
+      },
+      errors: {
+        loadFailed: 'No se pudo cargar la venta.',
+        notFound: 'Venta no encontrada.',
+        notCompleted: 'Solo una venta completada puede tener devolución.',
+        requestIdReused: 'Esta devolución ya fue registrada por otra persona.',
+        noSession: 'No hay una caja abierta para devolver el dinero.',
+        exceedsSold:
+          'La cantidad supera lo que aún puede volver. Quedan {{remaining}}.',
+        methodNotUsed: 'La venta no se pagó así. Elige otra forma.',
+        itemNotFound: 'Uno de los artículos no forma parte de esta venta.',
+        demoDisabled: 'Desactivado en la demostración',
+        network:
+          'Sin conexión. La devolución no se registró. Inténtalo de nuevo con internet.',
+        generic: 'No se pudo registrar la devolución.',
+        approvalRequired: 'Un gerente debe autorizar la devolución.',
+        invalidPin: 'PIN incorrecto.',
+        rateLimited: 'Demasiados intentos. Espera para intentarlo de nuevo.',
+      },
+    },
     quick: {
       title: 'Producto no registrado',
       hint: 'Regístralo ahora y entra en la venta. Completa los detalles luego en el panel.',
@@ -1018,7 +1082,12 @@ export const es = {
       cancel: 'Cancelar',
       invalid: 'PIN incorrecto. Inténtalo de nuevo.',
       wait: 'Demasiados intentos. Espera {{seconds}} s para intentar de nuevo.',
+      waitMinutes:
+        'Demasiados intentos. Espera {{minutes}} min para intentarlo de nuevo.',
       reason: {
+        return: 'La devolución necesita la autorización de un gerente.',
+        quickProduct:
+          'Registrar un producto nuevo necesita la autorización de un gerente.',
         withdrawal:
           'Tras varios retiros rechazados, hace falta la autorización de un gerente.',
         discount:

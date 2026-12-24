@@ -914,6 +914,70 @@ export const ptBR = {
         generic: 'Não foi possível cancelar a venda.',
       },
     },
+    returns: {
+      open: 'Devolver',
+      title: 'Devolução da venda {{code}}',
+      hint: 'Escolha o que volta, como o dinheiro é devolvido e o motivo.',
+      loading: 'Carregando a venda…',
+      close: 'Fechar',
+      needsConnection:
+        'A devolução precisa de conexão com a internet e não fica na fila. Tente de novo quando a conexão voltar.',
+      past: 'Devoluções já feitas',
+      reprint: 'Imprimir',
+      nothingLeft: 'Todos os itens desta venda já foram devolvidos.',
+      remaining: 'Restam {{remaining}} de {{total}}',
+      quantityOf: 'Quantidade a devolver de {{name}}',
+      restockOf: 'Voltar ao estoque: {{name}}',
+      restock: 'Voltar ao estoque',
+      quantityInvalid: 'Quantidade inválida.',
+      method: 'Devolver o dinheiro por',
+      methods: {
+        CASH: 'Dinheiro (sai da gaveta)',
+        PIX: 'Pix (devolução à mão)',
+        CARD_REVERSAL: 'Estorno no cartão (à mão)',
+      },
+      noMethod: 'Nenhuma forma de devolução disponível para esta venda.',
+      noDrawer: 'Dinheiro só sai de um caixa aberto.',
+      reason: 'Motivo da devolução',
+      estimate: 'Valor a devolver (estimado)',
+      needsManager: 'Precisa da senha de um gerente.',
+      submit: 'Registrar devolução',
+      summary: {
+        title: 'Devolução registrada',
+        total: 'Valor devolvido: {{amount}}',
+        damaged: 'avariado, não voltou ao estoque',
+        drawer: 'O dinheiro já saiu da gaveta do caixa.',
+        manual:
+          'Devolva o valor por fora: Pix ou estorno na maquininha. O sistema só registrou a devolução.',
+        print: 'Imprimir recibo',
+      },
+      receipt: {
+        heading: 'Recibo da devolução',
+        title: 'DEVOLUÇÃO',
+        reason: 'Motivo',
+        method: 'Forma',
+        total: 'Total devolvido',
+        damaged: 'Avariado: não voltou ao estoque',
+      },
+      errors: {
+        loadFailed: 'Não foi possível carregar a venda.',
+        notFound: 'Venda não encontrada.',
+        notCompleted: 'Só uma venda concluída pode ter devolução.',
+        requestIdReused: 'Esta devolução já foi registrada por outra pessoa.',
+        noSession: 'Não há caixa aberto para devolver o dinheiro.',
+        exceedsSold:
+          'A quantidade passa do que ainda pode voltar. Restam {{remaining}}.',
+        methodNotUsed: 'A venda não foi paga desse jeito. Escolha outra forma.',
+        itemNotFound: 'Um dos itens não faz parte desta venda.',
+        demoDisabled: 'Desligado na demonstração',
+        network:
+          'Sem conexão. A devolução não foi registrada. Tente de novo com internet.',
+        generic: 'Não foi possível registrar a devolução.',
+        approvalRequired: 'Um gerente precisa autorizar a devolução.',
+        invalidPin: 'PIN incorreto.',
+        rateLimited: 'Muitas tentativas. Aguarde para tentar de novo.',
+      },
+    },
     quick: {
       title: 'Produto não cadastrado',
       hint: 'Cadastre agora e o item entra na venda. Complete os detalhes depois no painel.',
@@ -1010,7 +1074,12 @@ export const ptBR = {
       cancel: 'Cancelar',
       invalid: 'PIN incorreto. Tente de novo.',
       wait: 'Muitas tentativas. Aguarde {{seconds}} s para tentar de novo.',
+      waitMinutes:
+        'Muitas tentativas. Aguarde {{minutes}} min para tentar de novo.',
       reason: {
+        return: 'A devolução precisa da autorização de um gerente.',
+        quickProduct:
+          'Cadastrar um produto novo precisa da autorização de um gerente.',
         withdrawal:
           'Depois de várias retiradas recusadas, é preciso a autorização de um gerente.',
         discount: 'Desconto acima de 10% precisa da autorização de um gerente.',

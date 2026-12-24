@@ -12,6 +12,8 @@ export type ApprovalReason =
   | 'stock'
   | 'cancel'
   | 'withdrawal'
+  | 'return'
+  | 'quickProduct'
   | null
 
 interface ApprovalDialogProps {
@@ -97,7 +99,9 @@ export function ApprovalDialog({
           )}
           {left > 0 && (
             <p role="alert" className="text-sm text-warning">
-              {t('approval.wait', { seconds: left })}
+              {left >= 60
+                ? t('approval.waitMinutes', { minutes: Math.ceil(left / 60) })
+                : t('approval.wait', { seconds: left })}
             </p>
           )}
           <div className="flex gap-2">

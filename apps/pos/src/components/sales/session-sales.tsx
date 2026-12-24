@@ -10,6 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ReceiptDialog } from '@/components/payment/receipt-dialog'
+import { ReturnDialog } from '@/components/sales/return-dialog'
 import { ApprovalDialog } from '@/components/shared/approval-dialog'
 import { useOutboxEntries } from '@/hooks/use-outbox'
 import { useRole } from '@/hooks/use-role'
@@ -60,6 +61,7 @@ export function SessionSales({
   const [queuedReceipt, setQueuedReceipt] = useState<OutboxEntry | null>(null)
   const [discarding, setDiscarding] = useState<string | null>(null)
   const [cancelling, setCancelling] = useState<string | null>(null)
+  const [returning, setReturning] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -287,6 +289,15 @@ export function SessionSales({
                     {sale.status === 'COMPLETED' && (
                       <button
                         type="button"
+                        onClick={() => setReturning(sale.id)}
+                        className="press h-9 rounded-full bg-secondary px-4 font-medium text-sm"
+                      >
+                        {t('returns.open')}
+                      </button>
+                    )}
+                    {sale.status === 'COMPLETED' && (
+                      <button
+                        type="button"
                         onClick={() => {
                           setRefunds(null)
                           setCancelling(sale.id)
@@ -357,6 +368,14 @@ export function SessionSales({
         pending={pending}
         onSubmit={pin => void submit(pin)}
         onCancel={() => setApproval(null)}
+      />
+      <ReturnDialog
+        saleId={returning}
+        drawerOpen
+        onClose={() => {
+          setReturning(null)
+          void queryClient.invalidateQueries({ queryKey: ['pos'] })
+        }}
       />
       <ReceiptDialog
         saleId={receiptId}
