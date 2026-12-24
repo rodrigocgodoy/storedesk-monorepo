@@ -67,3 +67,23 @@ describe('M1 photos of one save', () => {
     expect(calls.setVariantImage).toHaveBeenCalledWith('v-a', { key: 'k' })
   })
 })
+
+describe('removing saved photos', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('sends a null key for the removed slots and uploads nothing', async () => {
+    await savePhotos(
+      'p1',
+      [row('a', 'Azul'), row('b', 'Preta')],
+      new Map([
+        ['a', 'v-a'],
+        ['b', 'v-b'],
+      ]),
+      { main: null, 'color:Azul': null },
+    )
+    expect(calls.setProductImage).toHaveBeenCalledWith('p1', { key: null })
+    expect(calls.setVariantImage).toHaveBeenCalledTimes(1)
+    expect(calls.setVariantImage).toHaveBeenCalledWith('v-a', { key: null })
+    expect(calls.uploadPhoto).not.toHaveBeenCalled()
+  })
+})

@@ -95,8 +95,18 @@ export function ProductForm({
   const pick = (slot: string) => (file: File) =>
     setPhotos(previous => ({ ...previous, [slot]: file }))
 
+  /** A picked file is dropped; otherwise the stored photo is marked to go. */
   const clear = (slot: string) => () =>
-    setPhotos(({ [slot]: _dropped, ...rest }) => rest)
+    setPhotos(previous => {
+      if (!previous[slot]) return { ...previous, [slot]: null }
+      const { [slot]: _dropped, ...rest } = previous
+      return rest
+    })
+
+  const pendingRowPhoto = (row: VariantRow) =>
+    `row:${row.key}` in photos
+      ? photos[`row:${row.key}`]
+      : photos[`color:${row.color}`]
 
   function photoMessage(error: unknown): string {
     if (apiProblem(error).status === 503) return t('form.photos.noStorage')
@@ -611,10 +621,9 @@ export function ProductForm({
                       current={
                         current.find(v => v.id === row.variantId)?.imageUrl
                       }
-                      file={
-                        photos[`row:${row.key}`] ?? photos[`color:${row.color}`]
-                      }
+                      file={pendingRowPhoto(row)}
                       onPick={pick(`row:${row.key}`)}
+                      onClear={clear(`row:${row.key}`)}
                       className="size-9"
                     />
                   )}

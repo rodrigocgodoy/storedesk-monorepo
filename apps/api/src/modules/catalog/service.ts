@@ -522,6 +522,39 @@ export class CatalogService {
     return this.getProduct(organizationId, productId)
   }
 
+  async productImageKey(
+    organizationId: string,
+    productId: string,
+  ): Promise<string | null> {
+    const row = await prisma.products.findFirst({
+      where: { id: productId, organizationId },
+      select: { imageKey: true },
+    })
+    return row?.imageKey ?? null
+  }
+
+  async variantImageKey(
+    organizationId: string,
+    variantId: string,
+  ): Promise<string | null> {
+    const row = await prisma.productVariants.findFirst({
+      where: { id: variantId, organizationId },
+      select: { imageKey: true },
+    })
+    return row?.imageKey ?? null
+  }
+
+  /** Variants of one colour share a file: it stays while anything points at it. */
+  async isImageKeyInUse(organizationId: string, key: string): Promise<boolean> {
+    const [products, variants] = await Promise.all([
+      prisma.products.count({ where: { organizationId, imageKey: key } }),
+      prisma.productVariants.count({
+        where: { organizationId, imageKey: key },
+      }),
+    ])
+    return products + variants > 0
+  }
+
   /** The variant's product id, for building the key prefix. */
   async variantProductId(
     organizationId: string,

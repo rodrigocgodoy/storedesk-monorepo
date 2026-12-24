@@ -26,14 +26,29 @@ describe('PhotoInput', () => {
     expect(onClear).toHaveBeenCalledTimes(1)
   })
 
-  it('shows no remove button when nothing was picked', async () => {
+  it('offers to remove a stored photo, and hides it once marked', async () => {
+    const onClear = vi.fn()
+    const props = {
+      label: 'Principal',
+      current: '/a.png',
+      onPick: vi.fn(),
+      onClear,
+    }
+    const view = await render(<PhotoInput {...props} />)
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remover foto salva: Principal' }),
+    )
+    expect(onClear).toHaveBeenCalledTimes(1)
+    view.unmount()
+
+    await render(<PhotoInput {...props} file={null} />)
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(document.querySelector('img')).toBeNull()
+  })
+
+  it('shows no remove button on an empty slot', async () => {
     await render(
-      <PhotoInput
-        label="Principal"
-        current="/a.png"
-        onPick={vi.fn()}
-        onClear={vi.fn()}
-      />,
+      <PhotoInput label="Principal" onPick={vi.fn()} onClear={vi.fn()} />,
     )
     expect(screen.queryByRole('button')).toBeNull()
   })

@@ -1042,6 +1042,7 @@ export const en = {
         hint: 'PNG, JPG or WebP, ideally on a light background. A color without a photo uses the main one.',
         choose: 'Choose photo: {{label}}',
         remove: 'Remove chosen photo: {{label}}',
+        removeSaved: 'Remove saved photo: {{label}}',
         noStorage:
           'Photo storage is not configured. The data was saved without the photos.',
         type: 'Use a PNG, JPG or WebP photo.',

@@ -17,9 +17,13 @@ export function PhotoInput({
   label: string
   /** Already stored image. */
   current?: string | null
-  file?: File
+  /** A picked photo, or `null` when the stored one is to be removed. */
+  file?: File | null
   onPick: (file: File) => void
-  /** Drops the picked file before saving; the stored image comes back. */
+  /**
+   * Drops the picked file (the stored image comes back) or, with none picked,
+   * marks the stored image for removal on save.
+   */
   onClear?: () => void
   className?: string
 }) {
@@ -33,7 +37,7 @@ export function PhotoInput({
     return () => URL.revokeObjectURL(url)
   }, [file])
 
-  const src = preview ?? current
+  const src = file === null ? null : (preview ?? current)
 
   return (
     <span className="relative inline-flex shrink-0">
@@ -62,11 +66,14 @@ export function PhotoInput({
           }}
         />
       </label>
-      {file && onClear && (
+      {src && onClear && (
         <button
           type="button"
           onClick={onClear}
-          aria-label={t('form.photos.remove', { label })}
+          aria-label={t(
+            file ? 'form.photos.remove' : 'form.photos.removeSaved',
+            { label },
+          )}
           className="press absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-sm hover:text-foreground"
         >
           <X aria-hidden className="size-3" />
