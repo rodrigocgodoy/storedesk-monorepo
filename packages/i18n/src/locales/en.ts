@@ -450,6 +450,19 @@ export const en = {
       saveFailed: 'Failed to save preferences.',
     },
   },
+  demo: {
+    actionDisabled: 'Turned off in the demo',
+    uploadLimit: 'Daily upload limit of the demo reached. Try again tomorrow.',
+    fileTooLarge: 'File too large for the demo (max 2 MB).',
+    quota: {
+      sales:
+        'The demo store reached its daily limit of sales. The data is reset every day.',
+      products:
+        'The demo store reached its daily limit of products. The data is reset every day.',
+      entries:
+        'The demo store reached its daily limit of financial entries. The data is reset every day.',
+    },
+  },
   storage: {
     notConfigured: 'Uploads are not configured. See UPGRADES.md.',
     invalidType: 'Unsupported file type.',

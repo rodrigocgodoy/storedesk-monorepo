@@ -1,5 +1,9 @@
 import { z } from 'zod'
-import { DEMO_PASSWORD, DEMO_USERS } from '@/scripts/seed-demo-users.js'
+import {
+  DEMO_MANAGER_PIN,
+  DEMO_PASSWORD,
+  DEMO_USERS,
+} from '@/scripts/seed-demo-users.js'
 import { env } from '@/utils/environment.js'
 import { tp } from '@/utils/fastify.js'
 
@@ -13,6 +17,8 @@ const demoConfigSchema = z.object({
       password: z.string(),
     }),
   ),
+  /** Approval PIN of the demo owner and manager; `null` outside demo mode. */
+  managerPin: z.string().nullable(),
 })
 
 /**
@@ -33,10 +39,13 @@ export const demoRoute = tp(async scope => {
     },
     async (_request, reply) => {
       if (!env.DEMO_MODE) {
-        return reply.status(200).send({ enabled: false, accounts: [] })
+        return reply
+          .status(200)
+          .send({ enabled: false, accounts: [], managerPin: null })
       }
       return reply.status(200).send({
         enabled: true,
+        managerPin: DEMO_MANAGER_PIN,
         accounts: DEMO_USERS.map(u => ({
           role: u.role,
           email: u.email,

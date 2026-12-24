@@ -455,6 +455,21 @@ export const es = {
       saveFailed: 'Error al guardar las preferencias.',
     },
   },
+  demo: {
+    actionDisabled: 'Desactivado en la demostración',
+    uploadLimit:
+      'Se alcanzó el límite diario de subidas de la demostración. Inténtalo de nuevo mañana.',
+    fileTooLarge:
+      'Archivo demasiado grande para la demostración (máximo 2 MB).',
+    quota: {
+      sales:
+        'La tienda de demostración alcanzó el límite diario de ventas. Los datos se reinician cada día.',
+      products:
+        'La tienda de demostración alcanzó el límite diario de productos. Los datos se reinician cada día.',
+      entries:
+        'La tienda de demostración alcanzó el límite diario de movimientos financieros. Los datos se reinician cada día.',
+    },
+  },
   storage: {
     notConfigured: 'Subidas no configuradas. Mira UPGRADES.md.',
     invalidType: 'Tipo de archivo no soportado.',

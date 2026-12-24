@@ -1,6 +1,12 @@
 import { randomUUID } from 'node:crypto'
-import { DeleteObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3'
+import {
+  DeleteObjectCommand,
+  DeleteObjectsCommand,
+  GetObjectCommand,
+  ListObjectsV2Command,
+} from '@aws-sdk/client-s3'
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post'
+import { effectiveUploadMaxBytes } from '@/modules/demo/uploads.js'
 import { DomainError } from '@/utils/domain-error.js'
 import { env } from '@/utils/environment.js'
 import { getS3Client, publicUrlFor } from './client.js'
@@ -117,12 +123,13 @@ export class StorageService {
     contentType: string,
   ): Promise<ProductImagePresign> {
     const ext = PRODUCT_IMAGE_TYPES[contentType]
+    const maxBytes = effectiveUploadMaxBytes(env.PRODUCT_IMAGE_MAX_BYTES)
     const key = `${this.productImagePrefix(organizationId, productId)}${randomUUID()}.${ext}`
     const { url, fields } = await createPresignedPost(getS3Client(), {
       Bucket: env.S3_BUCKET,
       Key: key,
       Conditions: [
-        ['content-length-range', 1, env.PRODUCT_IMAGE_MAX_BYTES],
+        ['content-length-range', 1, maxBytes],
         ['eq', '$Content-Type', contentType],
       ],
       Fields: { 'Content-Type': contentType },
@@ -133,7 +140,7 @@ export class StorageService {
       fields,
       key,
       publicUrl: publicUrlFor(key),
-      maxBytes: env.PRODUCT_IMAGE_MAX_BYTES,
+      maxBytes,
     }
   }
 
@@ -182,5 +189,45 @@ export class StorageService {
         .catch(() => {})
       throw new DomainError(400, 'catalog:imageContentInvalid')
     }
+  }
+
+  /**
+   * Demo reset: deletes every file of the bucket under `stores/` and `avatars/`
+   * (what the API writes) that is not in `keep`. Anything else in the bucket is
+   * left alone. Returns how many files were deleted.
+   */
+  async pruneExcept(keep: ReadonlySet<string>): Promise<number> {
+    const s3 = getS3Client()
+    let deleted = 0
+    for (const Prefix of ['stores/', 'avatars/']) {
+      let ContinuationToken: string | undefined
+      do {
+        const page = await s3.send(
+          new ListObjectsV2Command({
+            Bucket: env.S3_BUCKET,
+            Prefix,
+            ContinuationToken,
+          }),
+        )
+        const doomed = (page.Contents ?? [])
+          .map(object => object.Key)
+          .filter(
+            (key): key is string => Boolean(key) && !keep.has(key as string),
+          )
+        if (doomed.length > 0) {
+          await s3.send(
+            new DeleteObjectsCommand({
+              Bucket: env.S3_BUCKET,
+              Delete: { Objects: doomed.map(Key => ({ Key })), Quiet: true },
+            }),
+          )
+          deleted += doomed.length
+        }
+        ContinuationToken = page.IsTruncated
+          ? page.NextContinuationToken
+          : undefined
+      } while (ContinuationToken)
+    }
+    return deleted
   }
 }

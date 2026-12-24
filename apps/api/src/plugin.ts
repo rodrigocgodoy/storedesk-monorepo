@@ -15,6 +15,7 @@ import {
   validatorCompiler,
 } from 'fastify-type-provider-zod'
 import { jobs } from '@/jobs/index.js'
+import { registerDemoGuard } from '@/modules/demo/guard.js'
 import { effectiveLimits } from '@/modules/demo/limits.js'
 import { registerQueueBoard } from '@/modules/queues/board.js'
 import { routesPlugin } from '@/routes.js'
@@ -226,6 +227,8 @@ export const backendPlugin = tp(async app => {
   // Error handler global: todo erro lançado (validação Zod, 404, 429, 5xx) sai
   // como Problem Details (RFC 9457). Ver `utils/problem.ts`.
   registerErrorHandler(app)
+  // Demo mode only: closes account, member, store, PIN and avatar changes.
+  registerDemoGuard(app)
 
   // Liga log ↔ Sentry: trace_id em cada linha da request. No-op sem DSN.
   registerTracing(app)

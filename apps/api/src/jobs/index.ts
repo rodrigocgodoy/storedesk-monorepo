@@ -1,4 +1,5 @@
 import { createJobRunner, type JobRunner, type JobSchemas } from '@repo/jobs'
+import { isDemoMode } from '@/modules/demo/guard.js'
 import { env } from '@/utils/environment.js'
 import { handlers } from './handlers.js'
 import {
@@ -50,5 +51,9 @@ export const jobs: JobRunner<typeof handlers> = createJobRunner({
 })
 
 /** Enfileira um job (ou roda inline sem Redis). Atalho tipado para `jobs`. */
-export const enqueue: JobRunner<typeof handlers>['enqueue'] = (...args) =>
-  jobs.enqueue(...args)
+export const enqueue: JobRunner<typeof handlers>['enqueue'] = (...args) => {
+  // Demo mode: no e-mail ever leaves the server (the guard already closes the
+  // routes that would send one; this is the second lock).
+  if (args[0] === 'email' && isDemoMode()) return Promise.resolve()
+  return jobs.enqueue(...args)
+}

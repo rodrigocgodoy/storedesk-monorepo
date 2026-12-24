@@ -175,11 +175,22 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "managerPin": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "enabled",
-                    "accounts"
+                    "accounts",
+                    "managerPin"
                   ],
                   "additionalProperties": false
                 }

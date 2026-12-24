@@ -1,3 +1,4 @@
+import { assertNotDemo } from '@/modules/demo/guard.js'
 import { getAuthSession } from '@/utils/auth.js'
 import { tp } from '@/utils/fastify.js'
 import { problem } from '@/utils/send-problem.js'
@@ -34,6 +35,7 @@ export const storageRoute = tp(async scope => {
       },
     },
     async (request, reply) => {
+      assertNotDemo()
       if (!isStorageEnabled) {
         return reply
           .status(503)

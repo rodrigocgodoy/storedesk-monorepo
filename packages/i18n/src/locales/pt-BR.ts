@@ -453,6 +453,20 @@ export const ptBR = {
       saveFailed: 'Falha ao salvar as preferências.',
     },
   },
+  demo: {
+    actionDisabled: 'Desligado na demonstração',
+    uploadLimit:
+      'Limite diário de envios da demonstração atingido. Tente de novo amanhã.',
+    fileTooLarge: 'Arquivo grande demais para a demonstração (máximo 2 MB).',
+    quota: {
+      sales:
+        'A loja de demonstração atingiu o limite diário de vendas. Os dados voltam ao início todo dia.',
+      products:
+        'A loja de demonstração atingiu o limite diário de produtos. Os dados voltam ao início todo dia.',
+      entries:
+        'A loja de demonstração atingiu o limite diário de lançamentos financeiros. Os dados voltam ao início todo dia.',
+    },
+  },
   storage: {
     notConfigured: 'Upload não configurado. Veja UPGRADES.md.',
     invalidType: 'Tipo de arquivo não suportado.',
