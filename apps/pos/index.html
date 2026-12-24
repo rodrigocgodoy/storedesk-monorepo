@@ -9,7 +9,12 @@
     <title>Storedesk · Caixa</title>
   </head>
   <body class="bg-background text-foreground">
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the app takes over: never a blank page. -->
+      <div style="display: grid; min-height: 100dvh; place-content: center; font: 600 1.25rem system-ui, sans-serif">
+        Storedesk
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

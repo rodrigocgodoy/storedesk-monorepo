@@ -1,5 +1,6 @@
 import { lineAmount, roundHalfUp } from '@repo/money/money'
 import type { PosProduct, PosVariant } from './catalog'
+import type { PaidItem } from './replay'
 
 export interface CartLine {
   variantId: string
@@ -51,6 +52,8 @@ export type CartAction =
   /** New catalog prices after `sale_price_changed`. */
   | { type: 'reprice'; prices: Record<string, number> }
   | { type: 'clear' }
+  /** Takes out what an earlier request already sold. */
+  | { type: 'removePaid'; items: PaidItem[] }
   | { type: 'draft'; draft: SaleId | undefined }
   | { type: 'hold' }
   | { type: 'resume'; number: number }
@@ -145,6 +148,30 @@ function setQuantity(
   return { ...state, lines, draft }
 }
 
+/**
+ * Discounts went with the paid sale, so what is left starts without the order
+ * discount and without the discount of any line that was partly paid.
+ */
+function removePaid(state: CartState, items: PaidItem[]): CartState {
+  const paid = new Map<string, number>()
+  for (const item of items) {
+    if (!item.variantId) continue
+    paid.set(
+      item.variantId,
+      (paid.get(item.variantId) ?? 0) + item.quantityMilli,
+    )
+  }
+  const lines = state.lines.flatMap(line => {
+    const sold = paid.get(line.variantId)
+    if (!sold) return [line]
+    const quantityMilli = line.quantityMilli - sold
+    return quantityMilli > 0
+      ? [{ ...line, quantityMilli, discountCents: 0 }]
+      : []
+  })
+  return { ...state, lines, orderDiscountCents: 0, draft: undefined }
+}
+
 /** Returns the same state object when an action has no effect. */
 export function cartReducer(state: CartState, action: CartAction): CartState {
   switch (action.type) {
@@ -207,6 +234,8 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
         !state.draft
         ? state
         : { ...state, lines: [], orderDiscountCents: 0, draft: undefined }
+    case 'removePaid':
+      return removePaid(state, action.items)
     case 'draft':
       return { ...state, draft: action.draft }
     case 'hold': {

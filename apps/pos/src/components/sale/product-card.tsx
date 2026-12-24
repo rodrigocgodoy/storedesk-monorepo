@@ -1,4 +1,5 @@
-import { formatCents, formatQuantity } from '@repo/money/money'
+import { formatQuantity } from '@repo/money/money'
+import { formatCents } from '@repo/ui/lib/money'
 import { cn } from '@repo/ui/lib/utils'
 import { useTranslation } from 'react-i18next'
 import {

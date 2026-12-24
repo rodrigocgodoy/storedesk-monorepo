@@ -1,6 +1,6 @@
-import { formatCents } from '@repo/money/money'
+import { formatCents } from '@repo/ui/lib/money'
 import { useTranslation } from 'react-i18next'
-import { type HeldSale, totalCents } from '@/lib/cart'
+import { type HeldSale, saleTotals } from '@/lib/cart'
 
 export function HeldSales({
   held,
@@ -32,7 +32,9 @@ export function HeldSales({
             <span className="max-[1180px]:hidden">
               {t('held.summary', {
                 number: sale.number,
-                amount: formatCents(totalCents(sale.lines)),
+                amount: formatCents(
+                  saleTotals(sale.lines, sale.orderDiscountCents).totalCents,
+                ),
               })}
             </span>
             <span className="min-[1181px]:hidden">

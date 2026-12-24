@@ -1,4 +1,5 @@
-import { formatCents, formatQuantity } from '@repo/money/money'
+import { formatQuantity } from '@repo/money/money'
+import { formatCents } from '@repo/ui/lib/money'
 import { cn } from '@repo/ui/lib/utils'
 import { Minus, Pause, Plus, Tag, Trash2 } from 'lucide-react'
 import { useState } from 'react'
@@ -241,11 +242,13 @@ function QuantityField({
 
   function commit() {
     // Units are whole: "2,5" must not turn into 25 or be dropped in silence.
-    if (line.unit === 'UNIT' && /[.,]/.test(draft ?? '')) {
-      toast.warning(t('cart.wholeUnits'))
-    }
+    const decimalUnit = line.unit === 'UNIT' && /[.,]/.test(draft ?? '')
+    if (decimalUnit) toast.warning(t('cart.wholeUnits'))
     const quantityMilli = parseQuantity(draft ?? '', line.unit)
     setDraft(null)
+    if (quantityMilli === null && draft !== null && !decimalUnit) {
+      toast.warning(t('cart.invalidQuantity'))
+    }
     if (quantityMilli !== null && quantityMilli !== line.quantityMilli) {
       onCommit(quantityMilli)
     }

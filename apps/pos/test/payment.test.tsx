@@ -59,6 +59,7 @@ const problem = (status: number, data: Record<string, unknown>) =>
 interface Spies {
   onDone: ReturnType<typeof vi.fn<(sale: SavedSale) => void>>
   onReprice: ReturnType<typeof vi.fn>
+  onAlreadyPaid: ReturnType<typeof vi.fn>
 }
 
 function Harness({
@@ -86,6 +87,7 @@ function Harness({
       onReprice={spies.onReprice}
       onSessionClosed={vi.fn()}
       onDone={spies.onDone}
+      onAlreadyPaid={spies.onAlreadyPaid}
     />
   )
 }
@@ -93,7 +95,11 @@ function Harness({
 const mount = async (
   props: { canManage?: boolean; discount?: number; quick?: boolean } = {},
 ) => {
-  const spies: Spies = { onDone: vi.fn(), onReprice: vi.fn() }
+  const spies: Spies = {
+    onDone: vi.fn(),
+    onReprice: vi.fn(),
+    onAlreadyPaid: vi.fn(),
+  }
   // As in the app, the cart is saved: its sale id is kept there.
   saveCart('pos:cart:store-1:sess-1', {
     ...emptyCart,
@@ -302,13 +308,17 @@ describe('PaymentScreen: a stalled request and a reload', () => {
       items: [{ variantId: 'other', quantityMilli: 1000 }],
     })
     api.createSale.mockResolvedValue({ ...response, status: 200 })
-    const { onDone } = await mount()
+    const { onDone, onAlreadyPaid } = await mount()
     await click(/Receber/)
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'já tinha sido registrada como CX1-000001',
     )
     expect(onDone).not.toHaveBeenCalled()
+    expect(onAlreadyPaid).toHaveBeenCalledWith(
+      [{ variantId: 'other', quantityMilli: 1000 }],
+      expect.stringContaining('CX1-000001'),
+    )
   })
 })
 
@@ -348,6 +358,10 @@ describe('PaymentScreen: manager approval', () => {
     expect(
       await screen.findByText('PIN incorreto. Tente de novo.'),
     ).toBeInTheDocument()
+    // The explanation stays the one the server first gave.
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      'Desconto acima de 10%',
+    )
     expect(screen.getByLabelText('PIN do gerente')).toHaveValue('')
   })
 

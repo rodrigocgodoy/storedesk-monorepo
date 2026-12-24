@@ -11,14 +11,17 @@ import ReactDOM from 'react-dom/client'
 import { CloseLabel } from './components/shared/close-label'
 import './stores/modals/register-modals'
 import { NotFound } from './components/shared/not-found'
+import { OpeningScreen } from './components/shared/opening-screen'
 import { RouteError } from './components/shared/route-error'
 import { watchReachability } from './lib/reachability'
 import { registerServiceWorker } from './lib/service-worker'
+import { watchUnauthorized } from './lib/session-ended'
 import { applyTimeouts } from './lib/timeouts'
 import { routeTree } from './routeTree.gen'
 
 setupApiClient()
 watchReachability()
+watchUnauthorized()
 applyTimeouts()
 // Built app only: `pnpm dev` never serves from a stale cache.
 if (__IS_BUILD__) registerServiceWorker()
@@ -36,6 +39,9 @@ const router = createRouter({
   routeTree,
   context: { queryClient },
   defaultErrorComponent: RouteError,
+  // Never a blank page while the guards wait for the server.
+  defaultPendingComponent: OpeningScreen,
+  defaultPendingMs: 0,
   defaultNotFoundComponent: NotFound,
 })
 

@@ -1,4 +1,5 @@
-import { formatCents, formatQuantity, lineAmount } from '@repo/money/money'
+import { formatQuantity, lineAmount } from '@repo/money/money'
+import { formatCents } from '@repo/ui/lib/money'
 import { useTranslation } from 'react-i18next'
 import type { OutboxEntry } from '@/lib/outbox'
 
@@ -42,6 +43,11 @@ export function QueuedReceipt({ entry }: { entry: OutboxEntry }) {
       data-receipt
       className="receipt-sheet mx-auto w-[80mm] max-w-full bg-white p-4 font-mono text-[12px] text-black leading-snug"
     >
+      {entry.receipt?.storeName && (
+        <p className="mb-2 text-center font-bold text-sm">
+          {entry.receipt.storeName}
+        </p>
+      )}
       <p
         role="status"
         className="border border-black border-dashed p-1.5 text-center font-bold"
@@ -53,6 +59,10 @@ export function QueuedReceipt({ entry }: { entry: OutboxEntry }) {
       <p className="flex justify-between">
         <span>{t('receipt.sale', { code: body.code })}</span>
         <span>{when}</span>
+      </p>
+      <p className="flex justify-between">
+        <span>{entry.receipt?.registerCode}</span>
+        <span>{entry.receipt?.operatorName ?? entry.operator?.name}</span>
       </p>
       <hr className="my-2 border-black border-dashed" />
       <ul className="grid gap-1">

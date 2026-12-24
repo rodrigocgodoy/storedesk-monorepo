@@ -304,6 +304,17 @@ export const es = {
       target: 'Objetivo',
     },
     actions: {
+      sale_cancel: 'Anuló una venta',
+      sale_review: 'Revisó una venta',
+      cash_session_open: 'Abrió la caja',
+      cash_session_close: 'Cerró la caja',
+      cash_movement_supply: 'Ingresó efectivo en la caja',
+      cash_movement_withdrawal: 'Retiró efectivo de la caja',
+      cash_movement_withdrawal_refused: 'Tuvo un retiro rechazado',
+      approval_pin_set: 'Definió el PIN de aprobación',
+      register_create: 'Creó una caja',
+      register_update: 'Actualizó una caja',
+      product_quick_create: 'Registró un producto durante la venta',
       organization_create: 'Creó la organización',
       organization_update: 'Actualizó la organización',
       organization_delete: 'Eliminó la organización',
@@ -696,6 +707,7 @@ export const es = {
       add: 'Añadir · {{amount}}',
     },
     cart: {
+      invalidQuantity: 'Cantidad no válida. Se mantuvo el valor anterior.',
       title: 'Venta actual',
       items_zero: '{{count}} artículos',
       items_one: '{{count}} artículo',
@@ -880,7 +892,7 @@ export const es = {
       removePayment: 'Quitar pago',
       installments: 'Cuotas',
       alreadySaved:
-        'Esta venta ya se había registrado como {{code}} ({{total}}). Revísala en las ventas de la caja y deja en el carrito solo lo que falta cobrar.',
+        'Esta venta ya estaba registrada como {{code}} ({{total}}). Los artículos ya pagados salieron del carrito. Revisa las ventas de la caja.',
       priceChanged:
         'Los precios cambiaron. El carrito muestra los precios nuevos; ingresa el pago otra vez.',
       error: {
@@ -1097,6 +1109,7 @@ export const es = {
         result: 'Resultado',
       },
       entries: {
+        original: 'Importe original: {{amount}}',
         direction: {
           PAYABLE: 'Por pagar',
           RECEIVABLE: 'Por cobrar',
@@ -1181,6 +1194,7 @@ export const es = {
         },
       },
       products: {
+        noCost: 'Sin costo registrado',
         sortBy: 'Ordenar por',
         sorts: {
           profit: 'Más ganancia',
@@ -1249,6 +1263,7 @@ export const es = {
       over: 'Sobró {{value}}',
       openedBy: 'Abierta por {{name}} el {{when}}',
       closedBy: 'cerrada por {{name}} el {{when}}',
+      seeSales_zero: 'Ninguna venta',
       seeSales_one: 'Ver {{count}} venta',
       seeSales_other: 'Ver {{count}} ventas',
       openingFloat: 'Fondo de caja',

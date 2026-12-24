@@ -1,11 +1,11 @@
 import { cancelSale, listSales } from '@repo/api-client/hooks'
-import { formatCents } from '@repo/money/money'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from '@repo/ui/components/dialog'
+import { formatCents } from '@repo/ui/lib/money'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'

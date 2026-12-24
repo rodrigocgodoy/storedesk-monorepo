@@ -319,6 +319,11 @@ function SalesPage() {
                     >
                       {sale.code}
                     </Link>
+                    {reviewing && sale.status === 'CANCELLED' && (
+                      <span className="ml-2">
+                        <Tag tone="danger">{t('sales.status.CANCELLED')}</Tag>
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell className={cn(TD, 'whitespace-nowrap')}>
                     {format.dateTime(sale.occurredAt)}
@@ -380,6 +385,11 @@ function SalesPage() {
       >
         {current && (
           <div className="flex flex-col gap-4 overflow-y-auto p-5">
+            {current.status === 'CANCELLED' && (
+              <p>
+                <Tag tone="danger">{t('sales.status.CANCELLED')}</Tag>
+              </p>
+            )}
             <ul className="flex flex-col gap-2 text-sm">
               {current.reviewReasons?.map(reason => (
                 <li key={reason}>

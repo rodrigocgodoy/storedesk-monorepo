@@ -189,3 +189,40 @@ describe('parseQuantity', () => {
     expect(parseQuantity('0,000', 'KG')).toBeNull()
   })
 })
+
+describe('taking out what was already paid', () => {
+  const line = {
+    variantId: 'a',
+    name: 'Camiseta',
+    color: null,
+    size: null,
+    variantName: 'M',
+    unit: 'UNIT' as const,
+    priceCents: 1000,
+    stockMilli: 9000,
+    quantityMilli: 3000,
+    discountCents: 100,
+    imageUrl: null,
+  }
+
+  it('keeps only what is left, without the discounts already given', () => {
+    const state = cartReducer(
+      {
+        ...emptyCart,
+        lines: [line, { ...line, variantId: 'b' }],
+        orderDiscountCents: 50,
+      },
+      {
+        type: 'removePaid',
+        items: [
+          { variantId: 'a', quantityMilli: 1000 },
+          { variantId: 'b', quantityMilli: 3000 },
+        ],
+      },
+    )
+    expect(state.lines).toEqual([
+      { ...line, quantityMilli: 2000, discountCents: 0 },
+    ])
+    expect(state.orderDiscountCents).toBe(0)
+  })
+})

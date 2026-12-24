@@ -301,6 +301,17 @@ export const en = {
       target: 'Target',
     },
     actions: {
+      sale_cancel: 'Cancelled a sale',
+      sale_review: 'Reviewed a sale',
+      cash_session_open: 'Opened the register',
+      cash_session_close: 'Closed the register',
+      cash_movement_supply: 'Added cash to the register',
+      cash_movement_withdrawal: 'Withdrew cash from the register',
+      cash_movement_withdrawal_refused: 'Had a cash withdrawal refused',
+      approval_pin_set: 'Set the approval PIN',
+      register_create: 'Created a register',
+      register_update: 'Updated a register',
+      product_quick_create: 'Added a product during a sale',
       organization_create: 'Created the organization',
       organization_update: 'Updated the organization',
       organization_delete: 'Deleted the organization',
@@ -678,6 +689,7 @@ export const en = {
       add: 'Add · {{amount}}',
     },
     cart: {
+      invalidQuantity: 'Invalid quantity. The previous value was kept.',
       title: 'Current sale',
       items_zero: '{{count}} items',
       items_one: '{{count}} item',
@@ -860,7 +872,7 @@ export const en = {
       removePayment: 'Remove payment',
       installments: 'Installments',
       alreadySaved:
-        'This sale was already recorded as {{code}} ({{total}}). Check the register sales and keep in the cart only what is still unpaid.',
+        'This sale had already been recorded as {{code}} ({{total}}). The items already paid were removed from the cart. Check Register sales.',
       priceChanged:
         'Prices changed. The cart now shows the new prices; enter the payment again.',
       error: {
@@ -1066,6 +1078,7 @@ export const en = {
         result: 'Result',
       },
       entries: {
+        original: 'Original amount: {{amount}}',
         direction: {
           PAYABLE: 'To pay',
           RECEIVABLE: 'To receive',
@@ -1150,6 +1163,7 @@ export const en = {
         },
       },
       products: {
+        noCost: 'No cost recorded',
         sortBy: 'Sort by',
         sorts: {
           profit: 'Most profit',
@@ -1218,6 +1232,7 @@ export const en = {
       over: '{{value}} over',
       openedBy: 'Opened by {{name}} on {{when}}',
       closedBy: 'closed by {{name}} on {{when}}',
+      seeSales_zero: 'No sales',
       seeSales_one: 'See {{count}} sale',
       seeSales_other: 'See {{count}} sales',
       openingFloat: 'Opening float',

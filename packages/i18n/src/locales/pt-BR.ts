@@ -303,6 +303,17 @@ export const ptBR = {
       target: 'Alvo',
     },
     actions: {
+      sale_cancel: 'Cancelou uma venda',
+      sale_review: 'Conferiu uma venda',
+      cash_session_open: 'Abriu o caixa',
+      cash_session_close: 'Fechou o caixa',
+      cash_movement_supply: 'Fez um suprimento de caixa',
+      cash_movement_withdrawal: 'Fez uma sangria de caixa',
+      cash_movement_withdrawal_refused: 'Teve uma sangria recusada',
+      approval_pin_set: 'Definiu o PIN de aprovação',
+      register_create: 'Criou um caixa',
+      register_update: 'Atualizou um caixa',
+      product_quick_create: 'Cadastrou um produto na venda',
       organization_create: 'Criou a organização',
       organization_update: 'Atualizou a organização',
       organization_delete: 'Excluiu a organização',
@@ -691,6 +702,7 @@ export const ptBR = {
       add: 'Adicionar · {{amount}}',
     },
     cart: {
+      invalidQuantity: 'Quantidade inválida. O valor anterior foi mantido.',
       title: 'Venda atual',
       items_zero: '{{count}} itens',
       items_one: '{{count}} item',
@@ -878,7 +890,7 @@ export const ptBR = {
       removePayment: 'Remover pagamento',
       installments: 'Parcelas',
       alreadySaved:
-        'Esta venda já tinha sido registrada como {{code}} ({{total}}). Confira em Vendas do caixa e deixe no carrinho só o que falta cobrar.',
+        'Esta venda já tinha sido registrada como {{code}} ({{total}}). Os itens já pagos saíram do carrinho. Confira em Vendas do caixa.',
       priceChanged:
         'Os preços mudaram. Conferimos o carrinho com os valores novos; refaça o pagamento.',
       error: {
@@ -1091,6 +1103,7 @@ export const ptBR = {
         result: 'Resultado',
       },
       entries: {
+        original: 'Valor original: {{amount}}',
         direction: {
           PAYABLE: 'A pagar',
           RECEIVABLE: 'A receber',
@@ -1175,6 +1188,7 @@ export const ptBR = {
         },
       },
       products: {
+        noCost: 'Sem custo cadastrado',
         sortBy: 'Ordenar por',
         sorts: {
           profit: 'Mais lucro',
@@ -1244,6 +1258,7 @@ export const ptBR = {
       over: 'Sobrou {{value}}',
       openedBy: 'Aberto por {{name}} em {{when}}',
       closedBy: 'fechado por {{name}} em {{when}}',
+      seeSales_zero: 'Nenhuma venda',
       seeSales_one: 'Ver {{count}} venda',
       seeSales_other: 'Ver {{count}} vendas',
       openingFloat: 'Fundo de troco',

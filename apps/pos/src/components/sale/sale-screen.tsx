@@ -19,6 +19,8 @@ import { useRole } from '@/hooks/use-role'
 import { useSaleDraft } from '@/hooks/use-sale-draft'
 import {
   type CartLine,
+  cartReducer,
+  emptyCart,
   lineLabel,
   lineTotalCents,
   toCartLine,
@@ -222,6 +224,18 @@ export function SaleScreen({
           queryClient.invalidateQueries({
             queryKey: ['pos', storeId, 'cash-session'],
           })
+        }}
+        onAlreadyPaid={(items, message) => {
+          const next = cartReducer(
+            { ...emptyCart, lines },
+            { type: 'removePaid', items },
+          )
+          dispatch({ type: 'removePaid', items })
+          // Nothing left to charge: back to the sale screen, saying why.
+          if (next.lines.length === 0) {
+            setPaying(false)
+            toast.warning(message, { duration: 10_000 })
+          }
         }}
         onDone={sale => {
           if (sale.queued) void takeSoldFromStock(lines)

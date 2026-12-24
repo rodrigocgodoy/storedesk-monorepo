@@ -14,6 +14,7 @@ import { StrictMode } from 'react'
 import ReactDOM from 'react-dom/client'
 import { capturePageview, initAnalytics } from './analytics'
 import { CloseLabel } from './components/close-label'
+import { apiProblem } from './lib/api-error'
 import { initObservability, ObservabilityBoundary } from './observability'
 // Import com efeito colateral: registra os modais por id. Precisa vir antes do
 // primeiro `show()`, e uma vez só — por isso mora aqui, no entrypoint.
@@ -34,6 +35,9 @@ const queryClient = new QueryClient({
     queries: {
       refetchOnWindowFocus: false,
       placeholderData: keepPreviousData,
+      // A record that does not exist will not show up by asking again.
+      retry: (failures, error) =>
+        apiProblem(error).status !== 404 && failures < 3,
     },
   },
 })

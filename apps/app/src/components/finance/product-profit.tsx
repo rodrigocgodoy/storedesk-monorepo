@@ -17,6 +17,7 @@ import {
   Pagination,
   Panel,
   TableSkeleton,
+  Tag,
   TD,
   TH,
   Thumb,
@@ -148,9 +149,13 @@ export function ProductProfit({
                       </TableCell>
                     ))}
                     <TableCell className={cn(TD, 'text-right')}>
-                      {item.marginBps === null
-                        ? '—'
-                        : `${(item.marginBps / 100).toLocaleString()}%`}
+                      {item.cogsCents === 0 && item.revenueCents > 0 ? (
+                        <Tag tone="warning">{t('finance.products.noCost')}</Tag>
+                      ) : item.marginBps === null ? (
+                        '—'
+                      ) : (
+                        `${(item.marginBps / 100).toLocaleString()}%`
+                      )}
                     </TableCell>
                     <TableCell className={cn(TD, 'text-right tabular-nums')}>
                       {formatQuantity(item.stockQuantityMilli)}
