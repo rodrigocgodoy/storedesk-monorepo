@@ -458,6 +458,25 @@ export const en = {
     rateLimited: 'Too many barcode lookups. Wait a moment and try again.',
     variantHasBarcode: 'This variant already has a barcode.',
   },
+  approval: {
+    required: 'A manager must approve this. Ask for the manager PIN.',
+    invalidPin: 'Wrong PIN.',
+    tooManyAttempts: 'Too many wrong PINs. Try again in a few minutes.',
+  },
+  cashSession: {
+    notFound: 'Cash session not found.',
+    noneOpen: 'You have no open cash session.',
+    alreadyOpen: 'You already have an open cash session.',
+    registerBusy: 'This register already has an open session.',
+    registerNotFound: 'Register not found.',
+    registerInactive: 'This register is inactive.',
+    registerCodeTaken: 'A register with this code already exists.',
+    closed: 'This cash session is already closed.',
+    alreadyClosed: 'This cash session is already closed.',
+    requestIdReused: 'This request id was already used for something else.',
+    breakdownMismatch:
+      'The count per note and coin does not add up to the counted amount.',
+  },
   purchase: {
     notFound: 'Purchase not found.',
     futureDate: 'The received date cannot be in the future.',

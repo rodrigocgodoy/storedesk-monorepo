@@ -465,6 +465,26 @@ export const ptBR = {
       'Muitas consultas de código de barras. Aguarde um instante e tente de novo.',
     variantHasBarcode: 'Esta variação já tem um código de barras.',
   },
+  approval: {
+    required: 'Um gerente precisa aprovar. Peça a senha do gerente.',
+    invalidPin: 'Senha incorreta.',
+    tooManyAttempts: 'Muitas senhas erradas. Tente de novo em alguns minutos.',
+  },
+  cashSession: {
+    notFound: 'Caixa não encontrado.',
+    noneOpen: 'Você não tem um caixa aberto.',
+    alreadyOpen: 'Você já tem um caixa aberto.',
+    registerBusy: 'Este caixa já está aberto por outra pessoa.',
+    registerNotFound: 'Caixa (balcão) não encontrado.',
+    registerInactive: 'Este caixa (balcão) está desativado.',
+    registerCodeTaken: 'Já existe um caixa (balcão) com este código.',
+    closed: 'Este caixa já foi fechado.',
+    alreadyClosed: 'Este caixa já foi fechado.',
+    requestIdReused:
+      'Este identificador de requisição já foi usado em outra operação.',
+    breakdownMismatch:
+      'A contagem por nota e moeda não bate com o valor contado.',
+  },
   purchase: {
     notFound: 'Compra não encontrada.',
     futureDate: 'A data de recebimento não pode ser futura.',

@@ -20,6 +20,10 @@ export const statement = {
   supplier: ['create', 'read', 'update', 'delete'],
   stock: ['read', 'history', 'adjust'],
   stockCost: ['read'],
+  sale: ['create', 'read', 'cancel'],
+  cashSession: ['open', 'review'],
+  register: ['read', 'manage'],
+  approvalPin: ['manage'],
 } as const
 
 export const ac = createAccessControl(statement)
@@ -29,6 +33,10 @@ export const cashier = ac.newRole({
   ...memberAc.statements,
   catalog: ['read'],
   stock: ['read'],
+  // Sells and works its own cash session; cancelling needs a manager PIN.
+  sale: ['create', 'read'],
+  cashSession: ['open'],
+  register: ['read'],
 })
 
 /**
@@ -41,6 +49,10 @@ export const manager = ac.newRole({
   supplier: ['create', 'read', 'update', 'delete'],
   stock: ['read', 'history', 'adjust'],
   stockCost: ['read'],
+  sale: ['create', 'read', 'cancel'],
+  cashSession: ['open', 'review'],
+  register: ['read'],
+  approvalPin: ['manage'],
 })
 
 /** Owner: everything. */
@@ -50,6 +62,10 @@ export const owner = ac.newRole({
   supplier: ['create', 'read', 'update', 'delete'],
   stock: ['read', 'history', 'adjust'],
   stockCost: ['read'],
+  sale: ['create', 'read', 'cancel'],
+  cashSession: ['open', 'review'],
+  register: ['read', 'manage'],
+  approvalPin: ['manage'],
 })
 
 export const roles = { owner, manager, cashier }

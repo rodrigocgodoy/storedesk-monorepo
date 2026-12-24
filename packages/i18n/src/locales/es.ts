@@ -466,6 +466,27 @@ export const es = {
       'Demasiadas consultas de códigos de barras. Espera un momento e inténtalo de nuevo.',
     variantHasBarcode: 'Esta variante ya tiene un código de barras.',
   },
+  approval: {
+    required: 'Un gerente debe aprobar esto. Pide la clave del gerente.',
+    invalidPin: 'Clave incorrecta.',
+    tooManyAttempts:
+      'Demasiadas claves incorrectas. Inténtalo de nuevo en unos minutos.',
+  },
+  cashSession: {
+    notFound: 'Caja no encontrada.',
+    noneOpen: 'No tienes una caja abierta.',
+    alreadyOpen: 'Ya tienes una caja abierta.',
+    registerBusy: 'Esta caja ya tiene una sesión abierta.',
+    registerNotFound: 'Caja registradora no encontrada.',
+    registerInactive: 'Esta caja registradora está desactivada.',
+    registerCodeTaken: 'Ya existe una caja registradora con este código.',
+    closed: 'Esta caja ya está cerrada.',
+    alreadyClosed: 'Esta caja ya está cerrada.',
+    requestIdReused:
+      'Este identificador de solicitud ya se usó en otra operación.',
+    breakdownMismatch:
+      'El conteo por billete y moneda no coincide con el monto contado.',
+  },
   purchase: {
     notFound: 'Compra no encontrada.',
     futureDate: 'La fecha de recepción no puede ser futura.',

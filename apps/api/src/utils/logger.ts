@@ -47,6 +47,8 @@ export const REDACTED_PATHS = [
   '*.apiKey',
   '*.keyHash',
   '*.otp',
+  '*.pin',
+  '*.pinHash',
   '*.authorization',
   '*.cookie',
   // Um nível a mais: payloads de job e corpos de webhook aninham.
@@ -54,6 +56,7 @@ export const REDACTED_PATHS = [
   '*.*.token',
   '*.*.secret',
   '*.*.otp',
+  '*.*.pin',
 ]
 
 /** Opções de log usadas pelo Fastify (API) e pelo Pino do worker. */

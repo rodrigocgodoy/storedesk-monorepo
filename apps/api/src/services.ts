@@ -1,8 +1,10 @@
 import type { FastifyInstance } from 'fastify'
 import { ApiKeyService } from '@/modules/api-keys/service.js'
+import { ApprovalService } from '@/modules/approvals/service.js'
 import { AuditService } from '@/modules/audit/service.js'
 import { BarcodeService } from '@/modules/barcodes/service.js'
 import { BetterAuthService } from '@/modules/better-auth/service.js'
+import { CashSessionService } from '@/modules/cash-sessions/service.js'
 import { CatalogService } from '@/modules/catalog/service.js'
 import { EntitlementsService } from '@/modules/entitlements/service.js'
 import { MeService } from '@/modules/me/service.js'
@@ -32,6 +34,8 @@ declare module 'fastify' {
       suppliers: SupplierService
       stock: StockService
       purchases: PurchaseService
+      approvals: ApprovalService
+      cashSessions: CashSessionService
     }
   }
 }
@@ -58,5 +62,7 @@ export function createServices(): FastifyInstance['services'] {
     suppliers: new SupplierService(),
     stock: new StockService(),
     purchases: new PurchaseService(),
+    approvals: new ApprovalService(),
+    cashSessions: new CashSessionService(),
   }
 }
