@@ -82,9 +82,10 @@ Still open after the M2 QA fixes and the offline start:
   cart after a replayed sale, "Ver 0 venda", the provisional receipt header,
   quantity "0", the held sale label, and a queued sale answered with 409
   `sale_request_id_reused`.
-- Sessions: the Better Auth cookie cache lasts 5 minutes, so a session ended
+- Sessions: the Better Auth cookie cache lasts 30 seconds, so a session ended
   on the server (sign-out on another device, a revoked session) keeps working
-  on a device that still has the cookie for up to 5 minutes.
+  on a device that still has the cookie for up to 30 seconds. Offline opening
+  of the register does not depend on it.
 - Blind count: after 3 refusals withdrawals need a manager, but a patient
   operator can still narrow the drawer down with many accepted withdrawals
   and supplies between the refusals. Every one is in the audit; alert the
