@@ -21,3 +21,6 @@ CREATE UNIQUE INDEX "approval_pins_organizationId_userId_key" ON "approval_pins"
 -- At most one OPEN cash session per operator per store (ADR 0010). Prisma cannot
 -- express partial unique indexes, so it is written by hand.
 CREATE UNIQUE INDEX "cash_sessions_one_open_per_operator" ON "cash_sessions" ("organizationId", "openedById") WHERE "status" = 'OPEN';
+
+-- AlterTable
+ALTER TABLE "sale_items" ADD COLUMN     "position" INTEGER NOT NULL DEFAULT 0;

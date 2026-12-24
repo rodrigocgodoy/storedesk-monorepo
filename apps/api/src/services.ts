@@ -11,6 +11,7 @@ import { MeService } from '@/modules/me/service.js'
 import { NotificationService } from '@/modules/notifications/service.js'
 import { PaymentService } from '@/modules/payment/service.js'
 import { PurchaseService } from '@/modules/purchases/service.js'
+import { SaleService } from '@/modules/sales/service.js'
 import { StockService } from '@/modules/stock/service.js'
 import { StorageService } from '@/modules/storage/service.js'
 import { SubscriptionService } from '@/modules/subscription/service.js'
@@ -36,6 +37,7 @@ declare module 'fastify' {
       purchases: PurchaseService
       approvals: ApprovalService
       cashSessions: CashSessionService
+      sales: SaleService
     }
   }
 }
@@ -46,6 +48,8 @@ export const servicePlugin = tp(async scope => {
 
 export function createServices(): FastifyInstance['services'] {
   const subscription = new SubscriptionService()
+  const stock = new StockService()
+  const approvals = new ApprovalService()
   return {
     auth: new BetterAuthService(),
     payment: new PaymentService(),
@@ -60,9 +64,10 @@ export function createServices(): FastifyInstance['services'] {
     catalog: new CatalogService(),
     barcodes: new BarcodeService(),
     suppliers: new SupplierService(),
-    stock: new StockService(),
+    stock,
     purchases: new PurchaseService(),
-    approvals: new ApprovalService(),
+    approvals,
     cashSessions: new CashSessionService(),
+    sales: new SaleService(approvals, stock),
   }
 }

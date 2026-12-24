@@ -485,6 +485,24 @@ export const ptBR = {
     breakdownMismatch:
       'A contagem por nota e moeda não bate com o valor contado.',
   },
+  sale: {
+    notFound: 'Venda não encontrada.',
+    codeTaken: 'Este código de venda já foi usado por outra venda.',
+    futureDate: 'A data da venda não pode ser no futuro.',
+    discountTooHigh:
+      'O desconto não pode ser maior que o valor sobre o qual incide.',
+    totalTooLarge: 'O total da venda é grande demais.',
+    tenderedTooLow: 'O dinheiro recebido é menor que o valor em dinheiro.',
+    tenderedOnlyCash: 'Só pagamento em dinheiro pode ter valor recebido.',
+    paymentMismatch: 'Os pagamentos não fecham com o total da venda.',
+    variantNotFound: 'Um ou mais produtos não foram encontrados nesta loja.',
+    variantUnavailable:
+      'Um ou mais produtos estão arquivados e não podem ser vendidos.',
+    priceChanged: 'O preço de um ou mais produtos mudou. Atualize o catálogo.',
+    alreadyCancelled: 'Esta venda já foi cancelada.',
+    hasReturns: 'Uma venda com devolução não pode ser cancelada.',
+    noSessionForRefund: 'Abra um caixa para devolver o dinheiro.',
+  },
   purchase: {
     notFound: 'Compra não encontrada.',
     futureDate: 'A data de recebimento não pode ser futura.',

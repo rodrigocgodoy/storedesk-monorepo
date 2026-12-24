@@ -1037,6 +1037,8 @@ model SaleItems {
   organizationId          String           @db.Uuid
   saleId                  String           @db.Uuid
   sale                    Sales            @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  /// line order as typed at the register (receipts and details keep it)
+  position                Int              @default(0)
   variantId               String           @db.Uuid
   variant                 ProductVariants  @relation(fields: [variantId], references: [id], onDelete: Restrict)
   /// product + variant name at the time of sale

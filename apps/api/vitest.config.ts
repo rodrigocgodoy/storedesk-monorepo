@@ -37,6 +37,9 @@ export default mergeConfig(
         // packages/env loads the root .env without overriding what is already
         // set; pinning REDIS_URL keeps a local .env with Redis from leaking into
         // the suite (queue tests use TEST_REDIS_URL instead).
+        // The global per-IP limit (100/min) would trip on long suites that
+        // drive many requests from one address.
+        RATE_LIMIT_MAX: '100000',
         REDIS_URL: '',
         // Same for storage: a local .env with S3 must not switch uploads on for
         // tests that expect the 503 path (the real-upload test sets its own).

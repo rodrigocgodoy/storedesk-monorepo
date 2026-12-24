@@ -477,6 +477,24 @@ export const en = {
     breakdownMismatch:
       'The count per note and coin does not add up to the counted amount.',
   },
+  sale: {
+    notFound: 'Sale not found.',
+    codeTaken: 'This sale code is already used by another sale.',
+    futureDate: 'The sale date cannot be in the future.',
+    discountTooHigh:
+      'A discount cannot be higher than the amount it applies to.',
+    totalTooLarge: 'The sale total is too large.',
+    tenderedTooLow: 'The cash handed over is less than the cash due.',
+    tenderedOnlyCash: 'Only cash payments can have a handed-over amount.',
+    paymentMismatch: 'The payments do not add up to the sale total.',
+    variantNotFound: 'One or more products were not found in this store.',
+    variantUnavailable: 'One or more products are archived and cannot be sold.',
+    priceChanged:
+      'The price of one or more products changed. Reload the catalog.',
+    alreadyCancelled: 'This sale is already cancelled.',
+    hasReturns: 'A sale with returns cannot be cancelled.',
+    noSessionForRefund: 'Open a cash session to pay the cash refund.',
+  },
   purchase: {
     notFound: 'Purchase not found.',
     futureDate: 'The received date cannot be in the future.',
