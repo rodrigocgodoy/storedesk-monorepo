@@ -362,6 +362,20 @@ export const es = {
     title: 'Cuenta',
     description: 'Gestiona tus datos y tu cuenta.',
     back: 'Volver',
+    approvalPin: {
+      title: 'PIN de aprobación de la caja',
+      description:
+        'Con este PIN apruebas, en la caja, descuentos sobre el límite, ventas sin stock y cancelaciones hechas por cajeros. Usa de 4 a 8 números y no lo compartas.',
+      status_set: 'PIN definido.',
+      status_unset:
+        'Ningún PIN definido. La caja no puede pedir tu aprobación.',
+      pin: 'Nuevo PIN',
+      action_set: 'Guardar PIN',
+      action_change: 'Cambiar PIN',
+      invalid: 'Usa de 4 a 8 números.',
+      saved: 'PIN guardado.',
+      failed: 'No se pudo guardar el PIN.',
+    },
     export: {
       title: 'Exportar mis datos',
       description:

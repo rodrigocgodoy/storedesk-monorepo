@@ -359,6 +359,19 @@ export const en = {
     title: 'Account',
     description: 'Manage your data and your account.',
     back: 'Back',
+    approvalPin: {
+      title: 'Register approval PIN',
+      description:
+        'This PIN lets you approve, at the register, discounts above the limit, selling without stock and cancellations made by cashiers. Use 4 to 8 digits and do not share it.',
+      status_set: 'PIN set.',
+      status_unset: 'No PIN set. The register cannot ask for your approval.',
+      pin: 'New PIN',
+      action_set: 'Save PIN',
+      action_change: 'Change PIN',
+      invalid: 'Use 4 to 8 digits.',
+      saved: 'PIN saved.',
+      failed: 'Could not save the PIN.',
+    },
     export: {
       title: 'Export my data',
       description:

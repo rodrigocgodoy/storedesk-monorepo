@@ -361,6 +361,20 @@ export const ptBR = {
     title: 'Conta',
     description: 'Gerencie seus dados e sua conta.',
     back: 'Voltar',
+    approvalPin: {
+      title: 'PIN de aprovação do caixa',
+      description:
+        'Com este PIN você autoriza, no caixa, descontos acima do limite, venda sem estoque e cancelamentos feitos por operadores. Use de 4 a 8 números e não compartilhe.',
+      status_set: 'PIN definido.',
+      status_unset:
+        'Nenhum PIN definido. O caixa não consegue pedir sua aprovação.',
+      pin: 'Novo PIN',
+      action_set: 'Salvar PIN',
+      action_change: 'Trocar PIN',
+      invalid: 'Use de 4 a 8 números.',
+      saved: 'PIN salvo.',
+      failed: 'Não foi possível salvar o PIN.',
+    },
     export: {
       title: 'Exportar meus dados',
       description:
