@@ -27,6 +27,9 @@ const levelBase = z.object({
   quantityMilli: z.number().int(),
   minStockMilli: z.number().int(),
   isLow: z.boolean(),
+  attributes: z.record(z.string(), z.string()).nullable(),
+  /** Variant photo, or the product one. */
+  imageUrl: z.string().nullable(),
 })
 
 /** Cashier view: no cost. */
@@ -40,6 +43,8 @@ export const listStockLevelsQuerySchema = paginationQuerySchema.extend({
   q: z.string().trim().min(1).max(100).optional(),
   categoryId: z.string().uuid().optional(),
   lowStock: queryBoolean.optional(),
+  /** `shortage`: what is running out first. Default: product name. */
+  sort: z.enum(['name', 'shortage']).optional(),
 })
 
 const page = <T extends z.ZodTypeAny>(item: T) =>
@@ -74,7 +79,19 @@ export const listStockMovementsQuerySchema = paginationQuerySchema.extend({
   to: z.coerce.date().optional(),
 })
 
-export const listStockMovementsResponseSchema = page(stockMovementSchema)
+/** A ledger line as listed: says which variant moved and who did it. */
+export const stockMovementListItemSchema = stockMovementSchema.extend({
+  productId: z.string().uuid(),
+  productName: z.string(),
+  variantName: z.string(),
+  sku: z.string(),
+  unit: productUnitSchema,
+  userName: z.string().nullable(),
+})
+
+export const listStockMovementsResponseSchema = page(
+  stockMovementListItemSchema,
+)
 
 export const createStockAdjustmentBodySchema = z.object({
   variantId: z.string().uuid(),

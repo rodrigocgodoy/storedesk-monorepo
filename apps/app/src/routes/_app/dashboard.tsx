@@ -16,7 +16,6 @@ import { useTranslation } from 'react-i18next'
 import { resetAnalytics, useFeatureFlag } from '@/analytics'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { NotificationBell } from '@/components/notification-bell'
-import { OrgSwitcher } from '@/components/org-switcher'
 
 export const Route = createFileRoute('/_app/dashboard')({
   component: Dashboard,
@@ -49,14 +48,13 @@ function Dashboard() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-6">
-      <header className="flex items-center justify-between gap-3">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 font-semibold text-2xl">
           {t('title')}
           {betaEnabled && <Badge variant="secondary">Beta</Badge>}
         </h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <NotificationBell />
-          <OrgSwitcher />
           <Button asChild variant="outline" size="sm">
             <Link to="/organization">{t('organization:members')}</Link>
           </Button>
