@@ -1,7 +1,9 @@
 import { authClient } from '@repo/utils/auth-client'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { OpenSession } from '@/components/cash/open-session'
 import { ConnectionChip } from '@/components/shared/connection-chip'
+import { useCashSession } from '@/hooks/use-cash-session'
 import { SaleScreen } from './sale-screen'
 
 /** Makes sure a store is active before showing the sale screen. */
@@ -18,7 +20,7 @@ export function SalePage() {
   }, [stores, active, storesPending, activePending])
 
   // Keyed by store: switching stores starts from an empty cart.
-  if (active) return <SaleScreen key={active.id} storeId={active.id} />
+  if (active) return <CashGate key={active.id} storeId={active.id} />
 
   const none = !storesPending && !activePending && !stores?.length
   return (
@@ -27,4 +29,34 @@ export function SalePage() {
       <ConnectionChip />
     </main>
   )
+}
+
+/** No sale without an open cash session. */
+function CashGate({ storeId }: { storeId: string }) {
+  const { t } = useTranslation('pos')
+  const { data: session, isPending, isError, refetch } = useCashSession(storeId)
+
+  if (isPending) {
+    return (
+      <main className="grid min-h-dvh place-items-center text-muted-foreground">
+        {t('cash.loading')}
+      </main>
+    )
+  }
+  if (isError) {
+    return (
+      <main className="grid min-h-dvh place-content-center justify-items-center gap-3">
+        <p role="alert">{t('cash.loadFailed')}</p>
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="press h-10 rounded-full bg-secondary px-4 font-medium"
+        >
+          {t('catalog.retry')}
+        </button>
+      </main>
+    )
+  }
+  if (!session) return <OpenSession storeId={storeId} />
+  return <SaleScreen storeId={storeId} session={session} />
 }

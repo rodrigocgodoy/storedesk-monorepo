@@ -1,0 +1,100 @@
+import {
+  addCashMovement,
+  closeCashSession,
+  getCurrentCashSession,
+  openCashSession,
+} from '@repo/api-client/hooks'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { parseApiError } from '@/lib/api-error'
+import { loadSnapshot, saveSnapshot } from '@/lib/outbox'
+
+export interface PosCashSession {
+  id: string
+  registerCode: string
+  registerName: string
+  openedAt: string
+  openingFloatCents: number
+  openedBy: string | null
+}
+
+const key = (storeId: string) => ['pos', storeId, 'cash-session'] as const
+
+/**
+ * Only what a cashier may see. Expected cash and the difference are dropped
+ * here on purpose: the close is blind and nothing downstream can leak them.
+ */
+async function fetchCurrent(storeId: string): Promise<PosCashSession | null> {
+  const cacheKey = `cash-session:${storeId}`
+  try {
+    const { data } = await getCurrentCashSession()
+    const session: PosCashSession = {
+      id: data.id,
+      registerCode: data.registerCode,
+      registerName: data.registerName,
+      openedAt: data.openedAt,
+      openingFloatCents: data.openingFloatCents,
+      openedBy: 'openedBy' in data ? data.openedBy.name : null,
+    }
+    void saveSnapshot(cacheKey, session)
+    return session
+  } catch (error) {
+    const problem = parseApiError(error)
+    if (problem.code === 'cash_session_none_open') {
+      void saveSnapshot(cacheKey, null)
+      return null
+    }
+    // No network: keep selling on the session this device last saw open.
+    if (problem.network) {
+      const saved = await loadSnapshot<PosCashSession | null>(cacheKey)
+      if (saved) return saved
+    }
+    throw error
+  }
+}
+
+export function useCashSession(storeId: string) {
+  return useQuery({
+    queryKey: key(storeId),
+    queryFn: () => fetchCurrent(storeId),
+    staleTime: 30_000,
+    retry: false,
+  })
+}
+
+export function useCashActions(storeId: string) {
+  const client = useQueryClient()
+  const refresh = () => client.invalidateQueries({ queryKey: key(storeId) })
+
+  return {
+    open: useMutation({
+      mutationFn: (openingFloatCents: number) =>
+        openCashSession({ openingFloatCents }),
+      onSuccess: refresh,
+    }),
+    move: useMutation({
+      mutationFn: (input: {
+        sessionId: string
+        type: 'SUPPLY' | 'WITHDRAWAL'
+        amountCents: number
+        reason: string
+      }) =>
+        addCashMovement(input.sessionId, {
+          type: input.type,
+          amountCents: input.amountCents,
+          reason: input.reason,
+        }),
+    }),
+    close: useMutation({
+      mutationFn: (input: {
+        sessionId: string
+        countedCents: number
+        notes?: string
+      }) =>
+        closeCashSession(input.sessionId, {
+          countedCents: input.countedCents,
+          notes: input.notes,
+        }),
+      onSuccess: refresh,
+    }),
+  }
+}

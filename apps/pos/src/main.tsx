@@ -9,15 +9,22 @@ import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import ReactDOM from 'react-dom/client'
 import './stores/modals/register-modals'
+import { RouteError } from './components/shared/route-error'
+import { watchReachability } from './lib/reachability'
 import { routeTree } from './routeTree.gen'
 
 setupApiClient()
+watchReachability()
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false } },
 })
 
-const router = createRouter({ routeTree, context: { queryClient } })
+const router = createRouter({
+  routeTree,
+  context: { queryClient },
+  defaultErrorComponent: RouteError,
+})
 
 declare module '@tanstack/react-router' {
   interface Register {

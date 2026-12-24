@@ -1,0 +1,200 @@
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@repo/ui/components/dialog'
+import { cn } from '@repo/ui/lib/utils'
+import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+import { CentsInput } from '@/components/shared/cents-input'
+import { type PosCashSession, useCashActions } from '@/hooks/use-cash-session'
+import { parseApiError } from '@/lib/api-error'
+
+type Mode = 'SUPPLY' | 'WITHDRAWAL' | 'CLOSE'
+const MODES: Mode[] = ['SUPPLY', 'WITHDRAWAL', 'CLOSE']
+
+interface CashDialogProps {
+  storeId: string
+  session: PosCashSession
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** Closing is refused while sales wait to be sent (set by the offline queue). */
+  closeBlocked?: boolean
+}
+
+/**
+ * Supply, withdrawal and blind close. The close never shows what the drawer
+ * should hold: the cashier counts and types what is there.
+ */
+export function CashDialog({
+  storeId,
+  session,
+  open,
+  onOpenChange,
+  closeBlocked = false,
+}: CashDialogProps) {
+  const { t } = useTranslation('pos')
+  const { move, close } = useCashActions(storeId)
+  const [mode, setMode] = useState<Mode>('SUPPLY')
+  const [amount, setAmount] = useState<number | null>(null)
+  const [reason, setReason] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [closed, setClosed] = useState(false)
+  const amountId = useId()
+
+  const isClose = mode === 'CLOSE'
+  const pending = move.isPending || close.isPending
+  const valid =
+    amount !== null &&
+    (isClose ? amount >= 0 : amount > 0 && reason.trim().length > 0)
+
+  function reset(next: Mode) {
+    setMode(next)
+    setAmount(null)
+    setReason('')
+    setError(null)
+  }
+
+  function fail(failure: unknown) {
+    const { code, network } = parseApiError(failure)
+    setError(
+      network
+        ? t('cash.needsInternet')
+        : code === 'cash_count_breakdown_mismatch'
+          ? t('cash.countMismatch')
+          : t('cash.actionFailed'),
+    )
+  }
+
+  function submit() {
+    if (!valid || amount === null || pending) return
+    setError(null)
+    if (isClose) {
+      close.mutate(
+        { sessionId: session.id, countedCents: amount },
+        { onSuccess: () => setClosed(true), onError: fail },
+      )
+      return
+    }
+    move.mutate(
+      {
+        sessionId: session.id,
+        type: mode as 'SUPPLY' | 'WITHDRAWAL',
+        amountCents: amount,
+        reason: reason.trim(),
+      },
+      {
+        onSuccess: () => {
+          toast.success(
+            t(mode === 'SUPPLY' ? 'cash.supplied' : 'cash.withdrawn'),
+          )
+          reset(mode)
+          onOpenChange(false)
+        },
+        onError: fail,
+      },
+    )
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md gap-5 rounded-xl bg-card p-7">
+        <DialogTitle className="font-semibold text-xl tracking-tight">
+          {t(closed ? 'cash.closedDone' : 'cash.title', {
+            register: session.registerCode,
+          })}
+        </DialogTitle>
+        <DialogDescription className="text-muted-foreground">
+          {closed
+            ? t('cash.closedDoneHint')
+            : session.openedBy
+              ? t('cash.opened', { name: session.openedBy })
+              : session.registerName}
+        </DialogDescription>
+        {closed ? (
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="press h-12 rounded-full bg-primary font-bold text-primary-foreground"
+          >
+            {t('cash.ok')}
+          </button>
+        ) : (
+          <form
+            onSubmit={event => {
+              event.preventDefault()
+              submit()
+            }}
+            className="grid gap-4"
+          >
+            <div
+              role="tablist"
+              className="grid grid-cols-3 gap-1 rounded-full border bg-background p-1"
+            >
+              {MODES.map(item => (
+                <button
+                  key={item}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === item}
+                  onClick={() => reset(item)}
+                  className={cn(
+                    'h-10 rounded-full font-semibold text-muted-foreground text-sm',
+                    mode === item && 'bg-foreground text-background',
+                  )}
+                >
+                  {t(`cash.mode.${item}`)}
+                </button>
+              ))}
+            </div>
+            <div className="grid gap-2 font-medium text-sm">
+              <label htmlFor={amountId}>
+                {t(isClose ? 'cash.counted' : 'cash.amount')}
+              </label>
+              <CentsInput
+                key={mode}
+                id={amountId}
+                value={amount}
+                onValueChange={setAmount}
+              />
+            </div>
+            {isClose ? (
+              <p className="text-muted-foreground text-sm">
+                {t('cash.blindHint')}
+              </p>
+            ) : (
+              <label className="grid gap-2 font-medium text-sm">
+                {t('cash.reason')}
+                <input
+                  value={reason}
+                  maxLength={200}
+                  onChange={event => setReason(event.target.value)}
+                  className="h-12 rounded-md border bg-card px-4 outline-none focus:border-primary"
+                />
+              </label>
+            )}
+            {isClose && closeBlocked && (
+              <p role="alert" className="text-sm text-warning">
+                {t('cash.closeBlocked')}
+              </p>
+            )}
+            {error && (
+              <p role="alert" className="text-destructive text-sm">
+                {error}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={!valid || pending || (isClose && closeBlocked)}
+              className="press h-12 rounded-full bg-primary font-bold text-primary-foreground disabled:opacity-35"
+            >
+              {t(isClose ? 'cash.confirmClose' : 'cash.confirmMove')}
+            </button>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}

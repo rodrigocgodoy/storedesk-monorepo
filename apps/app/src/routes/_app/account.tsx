@@ -24,6 +24,7 @@ import { ChevronLeft } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { ApprovalPinCard } from '@/components/approval-pin-card'
 import { AvatarUpload } from '@/components/avatar-upload'
 
 export const Route = createFileRoute('/_app/account')({
@@ -98,6 +99,8 @@ function AccountPage() {
           <AvatarUpload />
         </CardContent>
       </Card>
+
+      <ApprovalPinCard />
 
       {/* Exportar dados (LGPD/GDPR) */}
       <Card>

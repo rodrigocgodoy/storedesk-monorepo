@@ -6,6 +6,8 @@ import {
   cartReducer,
   emptyCart,
   itemCount,
+  percentOf,
+  saleTotals,
   totalCents,
 } from '@/lib/cart'
 
@@ -19,6 +21,7 @@ const line = (overrides: Partial<CartLine> = {}): CartLine => ({
   priceCents: 5990,
   stockMilli: 3000,
   quantityMilli: 1000,
+  discountCents: 0,
   imageUrl: null,
   ...overrides,
 })
@@ -99,5 +102,70 @@ describe('formatting', () => {
     expect(formatQuantity(3000)).toBe('3')
     expect(formatQuantity(12500)).toBe('12,5')
     expect(formatQuantity(350)).toBe('0,35')
+  })
+})
+
+describe('discounts and totals', () => {
+  it('applies line and sale discounts in cents and never goes below zero', () => {
+    let state = run({ type: 'add', line: line({ quantityMilli: 2000 }) })
+    state = cartReducer(state, {
+      type: 'lineDiscount',
+      variantId: 'shirt-m',
+      cents: 1000,
+    })
+    expect(saleTotals(state.lines, 0)).toEqual({
+      grossCents: 11980,
+      itemDiscountCents: 1000,
+      orderDiscountCents: 0,
+      totalCents: 10980,
+    })
+    state = cartReducer(state, { type: 'orderDiscount', cents: 99_999 })
+    expect(state.orderDiscountCents).toBe(10980)
+    expect(saleTotals(state.lines, state.orderDiscountCents).totalCents).toBe(0)
+    state = cartReducer(state, {
+      type: 'lineDiscount',
+      variantId: 'shirt-m',
+      cents: 999_999,
+    })
+    expect(state.lines[0].discountCents).toBe(11980)
+  })
+
+  it('rounds percentages half up to the cent', () => {
+    expect(percentOf(1999, 10)).toBe(200)
+    expect(percentOf(10, 12.5)).toBe(1)
+    expect(percentOf(5990, 10)).toBe(599)
+  })
+
+  it('shrinks the discount when the quantity drops and reprices', () => {
+    let state = run({ type: 'add', line: line({ quantityMilli: 2000 }) })
+    state = cartReducer(state, {
+      type: 'lineDiscount',
+      variantId: 'shirt-m',
+      cents: 10_000,
+    })
+    state = cartReducer(state, {
+      type: 'setQuantity',
+      variantId: 'shirt-m',
+      quantityMilli: 1000,
+    })
+    expect(state.lines[0].discountCents).toBe(5990)
+    state = cartReducer(state, { type: 'reprice', prices: { 'shirt-m': 3000 } })
+    expect(state.lines[0]).toMatchObject({
+      priceCents: 3000,
+      discountCents: 3000,
+    })
+    expect(cartReducer(state, { type: 'clear' })).toMatchObject({
+      lines: [],
+      orderDiscountCents: 0,
+    })
+  })
+
+  it('keeps the sale discount when a sale is held and resumed', () => {
+    let state = run({ type: 'add', line: line() })
+    state = cartReducer(state, { type: 'orderDiscount', cents: 500 })
+    state = cartReducer(state, { type: 'hold' })
+    expect(state.orderDiscountCents).toBe(0)
+    state = cartReducer(state, { type: 'resume', number: 1 })
+    expect(state.orderDiscountCents).toBe(500)
   })
 })

@@ -1,6 +1,8 @@
 import { listCategories, listProducts } from '@repo/api-client/hooks'
 import { useQuery } from '@tanstack/react-query'
-import { type PosCategory, toPosProducts } from '@/lib/catalog'
+import { parseApiError } from '@/lib/api-error'
+import { type PosCategory, type PosProduct, toPosProducts } from '@/lib/catalog'
+import { loadSnapshot, saveSnapshot } from '@/lib/outbox'
 
 const PAGE_SIZE = 100
 
@@ -8,7 +10,7 @@ const PAGE_SIZE = 100
  * The whole active catalog: category counts and instant search need every
  * page. The result is mapped to public fields before it reaches the cache.
  */
-async function fetchProducts() {
+async function fetchAllProducts() {
   const first = (await listProducts({ page: 1, pageSize: PAGE_SIZE })).data
   const pages = Math.ceil(first.total / PAGE_SIZE)
   const rest = await Promise.all(
@@ -22,20 +24,45 @@ async function fetchProducts() {
   ])
 }
 
-async function fetchCategories(): Promise<PosCategory[]> {
+async function fetchAllCategories(): Promise<PosCategory[]> {
   const { items } = (await listCategories()).data
   return [...items].sort((a, b) => a.sortOrder - b.sortOrder)
 }
 
+/**
+ * Fetches and keeps a copy on the device. With no connection the last copy is
+ * used, so the register still opens and sells (ADR 0004).
+ */
+async function withSnapshot<T>(key: string, fetcher: () => Promise<T>) {
+  try {
+    const fresh = await fetcher()
+    void saveSnapshot(key, fresh)
+    return fresh
+  } catch (error) {
+    if (parseApiError(error).network) {
+      const saved = await loadSnapshot<T>(key)
+      if (saved) return saved
+    }
+    throw error
+  }
+}
+
+export const productsSnapshotKey = (storeId: string) => `products:${storeId}`
+
+const fetchProducts = (storeId: string): Promise<PosProduct[]> =>
+  withSnapshot(productsSnapshotKey(storeId), fetchAllProducts)
+const fetchCategories = (storeId: string) =>
+  withSnapshot(`categories:${storeId}`, fetchAllCategories)
+
 export function useCatalog(storeId: string) {
   const products = useQuery({
     queryKey: ['pos', storeId, 'products'],
-    queryFn: fetchProducts,
+    queryFn: () => fetchProducts(storeId),
     staleTime: 60_000,
   })
   const categories = useQuery({
     queryKey: ['pos', storeId, 'categories'],
-    queryFn: fetchCategories,
+    queryFn: () => fetchCategories(storeId),
     staleTime: 60_000,
   })
 

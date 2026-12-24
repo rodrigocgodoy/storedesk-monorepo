@@ -1,34 +1,86 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { CashDialog } from '@/components/cash/cash-dialog'
+import { DoneScreen } from '@/components/payment/done-screen'
 import { PaymentScreen } from '@/components/payment/payment-screen'
+import { QuickProductDialog } from '@/components/sale/quick-product-dialog'
+import { SessionSales } from '@/components/sales/session-sales'
 import { ConnectionChip } from '@/components/shared/connection-chip'
 import { Logo } from '@/components/shared/logo'
 import { useBarcode } from '@/hooks/use-barcode'
 import { useCart } from '@/hooks/use-cart'
-import { useCatalog } from '@/hooks/use-catalog'
-import { type CartLine, toCartLine } from '@/lib/cart'
-import { inCategory, matchesSearch, type PosProduct } from '@/lib/catalog'
+import type { PosCashSession } from '@/hooks/use-cash-session'
+import { productsSnapshotKey, useCatalog } from '@/hooks/use-catalog'
+import { useOutbox } from '@/hooks/use-outbox'
+import { useRole } from '@/hooks/use-role'
+import { useSaleDraft } from '@/hooks/use-sale-draft'
+import {
+  type CartLine,
+  lineTotalCents,
+  toCartLine,
+  totalCents,
+} from '@/lib/cart'
+import { cartStorageKey } from '@/lib/cart-storage'
+import {
+  inCategory,
+  matchesSearch,
+  type PosProduct,
+  takeFromStock,
+} from '@/lib/catalog'
+import { loadSnapshot, saveSnapshot } from '@/lib/outbox'
+import { resolveEntry } from '@/lib/search'
+import type { SavedSale } from '@/lib/submit-sale'
 import { openVariantPicker } from '@/stores/modals/open-modals'
 import { CartPanel } from './cart-panel'
 import { CategoryList } from './category-rail'
+import { DiscountDialog } from './discount-dialog'
 import { HeldSales } from './held-sales'
 import { ProductCard } from './product-card'
 import { StoreMenu } from './store-menu'
 
-/** Digits only and long enough to be a barcode rather than a name. */
-const BARCODE = /^\d{6,}$/
-
-export function SaleScreen({ storeId }: { storeId: string }) {
+export function SaleScreen({
+  storeId,
+  session,
+}: {
+  storeId: string
+  session: PosCashSession
+}) {
   const { t } = useTranslation('pos')
   const { products, categories, isPending, isError, refetch } =
     useCatalog(storeId)
-  const { lines, held, dispatch } = useCart()
+  const { lines, orderDiscountCents, held, dispatch } = useCart(
+    cartStorageKey(storeId, session.id),
+  )
+  const [discount, setDiscount] = useState<'order' | string | null>(null)
   const [category, setCategory] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [paying, setPaying] = useState(false)
+  const [done, setDone] = useState<SavedSale | null>(null)
+  const draft = useSaleDraft(session.registerCode)
+  const { canManage } = useRole()
+  const queryClient = useQueryClient()
+  const outbox = useOutbox(storeId)
+  const [cashOpen, setCashOpen] = useState(false)
+  const [salesOpen, setSalesOpen] = useState(false)
   const search = useRef<HTMLInputElement>(null)
+
+  /** A queued sale is not on the server: lower the local stock by hand. */
+  async function takeSoldFromStock(sold: CartLine[]) {
+    queryClient.setQueryData<PosProduct[]>(
+      ['pos', storeId, 'products'],
+      current => current && takeFromStock(current, sold),
+    )
+    const saved = await loadSnapshot<PosProduct[]>(productsSnapshotKey(storeId))
+    if (saved) {
+      void saveSnapshot(
+        productsSnapshotKey(storeId),
+        takeFromStock(saved, sold),
+      )
+    }
+  }
 
   const add = useCallback(
     (line: CartLine) => {
@@ -41,7 +93,16 @@ export function SaleScreen({ storeId }: { storeId: string }) {
     },
     [dispatch, t],
   )
-  const scan = useBarcode(products, add)
+  const [unknownCode, setUnknownCode] = useState<string | null>(null)
+  const onUnknown = useCallback(
+    (code: string) => {
+      // Registering is for owner/manager; the cashier is told who to call.
+      if (canManage) setUnknownCode(code)
+      else toast.error(t('quick.callManager', { code }))
+    },
+    [canManage, t],
+  )
+  const scan = useBarcode(products, add, onUnknown)
 
   // Barcode readers type like a keyboard: send stray typing to the search box.
   useEffect(() => {
@@ -59,27 +120,92 @@ export function SaleScreen({ storeId }: { storeId: string }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [paying])
 
-  function select(product: PosProduct, card: HTMLElement) {
+  // F2 jumps to the search field, F6 opens the sale discount.
+  useEffect(() => {
+    if (paying) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'F2') {
+        event.preventDefault()
+        search.current?.focus()
+        search.current?.select()
+      } else if (event.key === 'F6' && lines.length > 0) {
+        event.preventDefault()
+        setDiscount('order')
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [paying, lines.length])
+
+  /** Back to the search box for the next scan; touch screens keep their keyboard hidden. */
+  function focusSearch() {
+    if (window.matchMedia?.('(pointer: fine)').matches) search.current?.focus()
+  }
+
+  function select(product: PosProduct, card: HTMLElement | null) {
     const [only, ...others] = product.variants
     // Nothing to choose: add straight away.
     if (only && others.length === 0 && product.unit === 'UNIT') {
       add(toCartLine(product, only))
       return
     }
-    const box = card.getBoundingClientRect()
+    const box = card?.getBoundingClientRect()
     openVariantPicker({
       product,
-      from: {
-        x: Math.round(box.x + box.width / 2 - window.innerWidth / 2),
-        y: Math.round(box.y + box.height / 2 - window.innerHeight / 2),
-      },
+      from: box
+        ? {
+            x: Math.round(box.x + box.width / 2 - window.innerWidth / 2),
+            y: Math.round(box.y + box.height / 2 - window.innerHeight / 2),
+          }
+        : { x: 0, y: 0 },
       onAdd: (variant, quantityMilli) =>
         add(toCartLine(product, variant, quantityMilli)),
+      onClosed: focusSearch,
     })
   }
 
+  if (done) {
+    return (
+      <DoneScreen
+        sale={done}
+        onNewSale={() => {
+          setDone(null)
+          // Stock changed: the next sale starts from fresh numbers. A queued
+          // sale is not on the server yet, so its local count stays.
+          if (!done.queued) {
+            queryClient.invalidateQueries({
+              queryKey: ['pos', storeId, 'products'],
+            })
+          }
+        }}
+      />
+    )
+  }
   if (paying) {
-    return <PaymentScreen lines={lines} onBack={() => setPaying(false)} />
+    return (
+      <PaymentScreen
+        storeId={storeId}
+        session={session}
+        lines={lines}
+        orderDiscountCents={orderDiscountCents}
+        draft={draft}
+        canManage={canManage}
+        onBack={() => setPaying(false)}
+        onReprice={prices => dispatch({ type: 'reprice', prices })}
+        onSessionClosed={() => {
+          setPaying(false)
+          queryClient.invalidateQueries({
+            queryKey: ['pos', storeId, 'cash-session'],
+          })
+        }}
+        onDone={sale => {
+          if (sale.queued) void takeSoldFromStock(lines)
+          dispatch({ type: 'clear' })
+          setPaying(false)
+          setDone(sale)
+        }}
+      />
+    )
   }
 
   const visible = products.filter(
@@ -87,6 +213,7 @@ export function SaleScreen({ storeId }: { storeId: string }) {
       inCategory(product, category, categories) &&
       matchesSearch(product, query),
   )
+  const discountLine = lines.find(line => line.variantId === discount)
   const inCart = (product: PosProduct) =>
     lines
       .filter(line =>
@@ -98,7 +225,10 @@ export function SaleScreen({ storeId }: { storeId: string }) {
     <div className="grid h-dvh grid-cols-[232px_minmax(0,1fr)_372px] overflow-hidden [grid-template-areas:'rail_main_cart'] max-[1180px]:grid-cols-[minmax(0,1fr)_330px] max-[1180px]:grid-rows-[auto_minmax(0,1fr)] max-[1180px]:[grid-template-areas:'rail_rail'_'main_cart']">
       <header className="flex min-h-0 flex-col gap-5 border-r px-4 pt-5.5 pb-4 [grid-area:rail] max-[1180px]:flex-row max-[1180px]:items-center max-[1180px]:gap-3 max-[1180px]:border-r-0 max-[1180px]:border-b max-[1180px]:py-3">
         <Logo />
-        <StoreMenu locked={lines.length > 0 || held.length > 0} />
+        <StoreMenu
+          locked={lines.length > 0 || held.length > 0}
+          hasOpenSale={lines.length > 0 || held.length > 0}
+        />
         <CategoryList
           categories={categories}
           products={products}
@@ -110,8 +240,45 @@ export function SaleScreen({ storeId }: { storeId: string }) {
             held={held}
             onResume={number => dispatch({ type: 'resume', number })}
           />
+          <button
+            type="button"
+            onClick={() => setCashOpen(true)}
+            className="press h-10 rounded-full bg-secondary px-4 font-medium text-sm"
+          >
+            {t('cash.button')} {session.registerCode}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSalesOpen(true)}
+            className="press h-10 rounded-full bg-secondary px-4 font-medium text-sm"
+          >
+            {t('sales.button')}
+            {outbox.problems.length > 0 && (
+              <span className="ml-2 rounded-full bg-warning px-2 py-0.5 text-warning-foreground text-xs">
+                {outbox.problems.length}
+              </span>
+            )}
+          </button>
           <ConnectionChip />
         </div>
+        <QuickProductDialog
+          code={unknownCode}
+          onClose={() => setUnknownCode(null)}
+          onCreated={add}
+        />
+        <SessionSales
+          sessionId={session.id}
+          open={salesOpen}
+          onOpenChange={setSalesOpen}
+          storeId={storeId}
+        />
+        <CashDialog
+          storeId={storeId}
+          session={session}
+          open={cashOpen}
+          onOpenChange={setCashOpen}
+          closeBlocked={outbox.count > 0}
+        />
       </header>
 
       <main className="flex min-h-0 min-w-0 flex-col px-6 pt-5.5 [grid-area:main] max-[1180px]:px-4 max-[1180px]:pt-4">
@@ -119,11 +286,14 @@ export function SaleScreen({ storeId }: { storeId: string }) {
           <form
             onSubmit={event => {
               event.preventDefault()
-              const code = query.trim()
-              if (!BARCODE.test(code)) return
+              const entry = resolveEntry(products, query, visible)
+              if (entry.kind === 'none') return
               // Cleared before the lookup so the next scan is never held back.
               setQuery('')
-              scan(code)
+              if (entry.kind === 'barcode') scan(entry.code)
+              else if (entry.kind === 'variant')
+                add(toCartLine(entry.product, entry.variant))
+              else select(entry.product, null)
             }}
             className="flex h-11.5 shrink-0 items-center gap-2.5 rounded-md border bg-card px-4 text-muted-foreground focus-within:border-primary"
           >
@@ -134,6 +304,7 @@ export function SaleScreen({ storeId }: { storeId: string }) {
               autoFocus
               value={query}
               onChange={event => setQuery(event.target.value)}
+              onKeyDown={event => event.key === 'Escape' && setQuery('')}
               aria-label={t('search.placeholder')}
               placeholder={t('search.placeholder')}
               autoComplete="off"
@@ -184,12 +355,39 @@ export function SaleScreen({ storeId }: { storeId: string }) {
 
       <CartPanel
         lines={lines}
+        orderDiscountCents={orderDiscountCents}
+        onLineDiscount={setDiscount}
+        onOrderDiscount={() => setDiscount('order')}
         onStep={(variantId, direction) =>
           dispatch({ type: 'step', variantId, direction })
         }
         onRemove={variantId => dispatch({ type: 'remove', variantId })}
         onHold={() => dispatch({ type: 'hold' })}
         onCharge={() => setPaying(true)}
+      />
+      <DiscountDialog
+        key={discount ?? 'closed'}
+        open={discount !== null && (discount === 'order' || !!discountLine)}
+        onOpenChange={open => !open && setDiscount(null)}
+        title={t(discount === 'order' ? 'discount.sale' : 'discount.line')}
+        baseCents={
+          discount === 'order'
+            ? totalCents(lines)
+            : discountLine
+              ? lineTotalCents({ ...discountLine, discountCents: 0 })
+              : 0
+        }
+        currentCents={
+          discount === 'order'
+            ? orderDiscountCents
+            : (discountLine?.discountCents ?? 0)
+        }
+        onApply={cents =>
+          discount === 'order'
+            ? dispatch({ type: 'orderDiscount', cents })
+            : discount &&
+              dispatch({ type: 'lineDiscount', variantId: discount, cents })
+        }
       />
     </div>
   )

@@ -1,0 +1,143 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  enqueueSale,
+  listOutbox,
+  listWholeOutbox,
+  type OutboxEntry,
+  removeFromOutbox,
+} from '@/lib/outbox'
+import { buildSaleBody } from '@/lib/sale'
+import { syncOutbox } from '@/lib/sync-outbox'
+
+const api = vi.hoisted(() => ({ createSale: vi.fn() }))
+vi.mock('@repo/api-client/hooks', () => api)
+
+const line = {
+  variantId: 'v1',
+  name: 'Camiseta',
+  color: null,
+  size: null,
+  variantName: 'M',
+  unit: 'UNIT' as const,
+  priceCents: 5990,
+  stockMilli: 5000,
+  quantityMilli: 1000,
+  discountCents: 0,
+  imageUrl: null,
+}
+
+const entry = (id: string, at: string, storeId = 'st'): OutboxEntry => ({
+  id,
+  storeId,
+  createdAt: at,
+  state: 'pending',
+  totalCents: 5990,
+  changeCents: 0,
+  body: buildSaleBody({
+    clientRequestId: id,
+    code: `CX1-00000${id}`,
+    cashSessionId: 'sess-1',
+    lines: [line],
+    orderDiscountCents: 0,
+    payments: [{ method: 'CASH', amountCents: 5990, tenderedCents: 5990 }],
+    origin: 'OFFLINE_SYNC',
+    occurredAt: at,
+  }),
+})
+
+const problem = (status: number, data: Record<string, unknown> = {}) =>
+  Object.assign(new Error('x'), { response: { status, data } })
+
+beforeEach(async () => {
+  api.createSale.mockReset()
+  for (const item of await listWholeOutbox()) await removeFromOutbox(item.id)
+})
+
+describe('outbox', () => {
+  it('survives and lists oldest first, per store', async () => {
+    await enqueueSale(entry('2', '2026-12-24T10:02:00Z'))
+    await enqueueSale(entry('1', '2026-12-24T10:01:00Z'))
+    await enqueueSale(entry('9', '2026-12-24T10:00:00Z', 'other'))
+    expect((await listOutbox('st')).map(item => item.id)).toEqual(['1', '2'])
+  })
+
+  it('replays in order with the original id, code, time, session and price', async () => {
+    await enqueueSale(entry('2', '2026-12-24T10:02:00Z'))
+    await enqueueSale(entry('1', '2026-12-24T10:01:00Z'))
+    api.createSale.mockResolvedValue({
+      status: 201,
+      data: { hasStockConflict: false },
+    })
+
+    const result = await syncOutbox('st')
+
+    expect(result).toMatchObject({ sent: 2, problems: 0, stopped: false })
+    expect(
+      api.createSale.mock.calls.map(call => call[0].clientRequestId),
+    ).toEqual(['1', '2'])
+    expect(api.createSale.mock.calls[0][0]).toMatchObject({
+      origin: 'OFFLINE_SYNC',
+      code: 'CX1-000001',
+      occurredAt: '2026-12-24T10:01:00Z',
+      cashSessionId: 'sess-1',
+      items: [{ variantId: 'v1', unitPriceCents: 5990 }],
+    })
+    expect(await listOutbox('st')).toHaveLength(0)
+  })
+
+  it('counts a stock conflict but still removes the sale', async () => {
+    await enqueueSale(entry('1', '2026-12-24T10:01:00Z'))
+    api.createSale.mockResolvedValue({
+      status: 201,
+      data: { hasStockConflict: true },
+    })
+    expect(await syncOutbox('st')).toMatchObject({ sent: 1, conflicts: 1 })
+    expect(await listOutbox('st')).toHaveLength(0)
+  })
+
+  it('stops on a network failure and keeps everything queued', async () => {
+    await enqueueSale(entry('1', '2026-12-24T10:01:00Z'))
+    await enqueueSale(entry('2', '2026-12-24T10:02:00Z'))
+    api.createSale.mockRejectedValue(new Error('Network Error'))
+    expect(await syncOutbox('st')).toMatchObject({ sent: 0, stopped: true })
+    expect(api.createSale).toHaveBeenCalledTimes(1)
+    expect(await listOutbox('st')).toHaveLength(2)
+  })
+
+  it('moves a 422 sale to problems and goes on with the next', async () => {
+    await enqueueSale(entry('1', '2026-12-24T10:01:00Z'))
+    await enqueueSale(entry('2', '2026-12-24T10:02:00Z'))
+    api.createSale
+      .mockRejectedValueOnce(problem(422, { code: 'cash_session_closed' }))
+      .mockResolvedValueOnce({ status: 201, data: { hasStockConflict: false } })
+    expect(await syncOutbox('st')).toMatchObject({ sent: 1, problems: 1 })
+    const left = await listOutbox('st')
+    expect(left).toHaveLength(1)
+    expect(left[0]).toMatchObject({
+      id: '1',
+      state: 'problem',
+      problem: { status: 422, code: 'cash_session_closed' },
+    })
+  })
+
+  it('keeps the request id and changes only the code when the code is taken', async () => {
+    await enqueueSale(entry('1', '2026-12-24T10:01:00Z'))
+    api.createSale
+      .mockRejectedValueOnce(problem(409, { code: 'sale_code_taken' }))
+      .mockResolvedValueOnce({ status: 201, data: { hasStockConflict: false } })
+    await syncOutbox('st')
+    const [first, second] = api.createSale.mock.calls.map(call => call[0])
+    expect(second.clientRequestId).toBe(first.clientRequestId)
+    expect(second.code).not.toBe(first.code)
+  })
+
+  it('does not send problem sales again by itself', async () => {
+    const bad = {
+      ...entry('1', '2026-12-24T10:01:00Z'),
+      state: 'problem' as const,
+    }
+    await enqueueSale(bad)
+    expect(await syncOutbox('st')).toMatchObject({ sent: 0, stopped: false })
+    expect(api.createSale).not.toHaveBeenCalled()
+  })
+})

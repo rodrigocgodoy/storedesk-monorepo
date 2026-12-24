@@ -5,6 +5,9 @@ import { CartPanel } from '@/components/sale/cart-panel'
 import { render } from './helpers/render'
 
 const handlers = () => ({
+  orderDiscountCents: 0,
+  onLineDiscount: vi.fn(),
+  onOrderDiscount: vi.fn(),
   onStep: vi.fn(),
   onRemove: vi.fn(),
   onHold: vi.fn(),
@@ -34,6 +37,7 @@ describe('CartPanel', () => {
             priceCents: 61728,
             stockMilli: 2000,
             quantityMilli: 2000,
+            discountCents: 0,
             imageUrl: null,
           },
         ]}
@@ -67,6 +71,7 @@ describe('CartPanel', () => {
             priceCents: 5990,
             stockMilli: 8000,
             quantityMilli: 1000,
+            discountCents: 0,
             imageUrl: null,
           },
         ]}
@@ -77,5 +82,38 @@ describe('CartPanel', () => {
     await userEvent.click(screen.getByRole('button', { name: /Remover/ }))
     expect(actions.onRemove).toHaveBeenCalledWith('v2')
     expect(actions.onStep).not.toHaveBeenCalled()
+  })
+
+  it('shows discounts and opens the discount dialogs', async () => {
+    const actions = handlers()
+    await render(
+      <CartPanel
+        {...actions}
+        orderDiscountCents={500}
+        lines={[
+          {
+            variantId: 'v1',
+            name: 'Camiseta',
+            color: null,
+            size: null,
+            variantName: 'Única',
+            unit: 'UNIT',
+            priceCents: 5000,
+            stockMilli: 5000,
+            quantityMilli: 2000,
+            discountCents: 1000,
+            imageUrl: null,
+          },
+        ]}
+      />,
+    )
+    expect(screen.getByText(/^−R\$\s15,00$/)).toBeInTheDocument()
+    expect(screen.getByText(/^−R\$\s10,00$/)).toBeInTheDocument()
+    await userEvent.click(
+      screen.getByRole('button', { name: /Desconto em Camiseta/ }),
+    )
+    expect(actions.onLineDiscount).toHaveBeenCalledWith('v1')
+    await userEvent.click(screen.getByRole('button', { name: /^DescontoF6/ }))
+    expect(actions.onOrderDiscount).toHaveBeenCalled()
   })
 })

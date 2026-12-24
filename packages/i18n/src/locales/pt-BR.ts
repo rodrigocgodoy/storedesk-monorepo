@@ -361,6 +361,20 @@ export const ptBR = {
     title: 'Conta',
     description: 'Gerencie seus dados e sua conta.',
     back: 'Voltar',
+    approvalPin: {
+      title: 'PIN de aprovação do caixa',
+      description:
+        'Com este PIN você autoriza, no caixa, descontos acima do limite, venda sem estoque e cancelamentos feitos por operadores. Use de 4 a 8 números e não compartilhe.',
+      status_set: 'PIN definido.',
+      status_unset:
+        'Nenhum PIN definido. O caixa não consegue pedir sua aprovação.',
+      pin: 'Novo PIN',
+      action_set: 'Salvar PIN',
+      action_change: 'Trocar PIN',
+      invalid: 'Use de 4 a 8 números.',
+      saved: 'PIN salvo.',
+      failed: 'Não foi possível salvar o PIN.',
+    },
     export: {
       title: 'Exportar meus dados',
       description:
@@ -568,20 +582,35 @@ export const ptBR = {
     store: {
       switch: 'Trocar de loja',
       lockedHint: 'Finalize ou limpe as vendas abertas para trocar de loja.',
+      signOutConfirm: {
+        title: 'Sair com uma venda aberta?',
+        body: 'Há itens no carrinho ou vendas em espera. Eles ficam guardados neste computador até o caixa ser fechado.',
+        stay: 'Continuar vendendo',
+        leave: 'Sair mesmo assim',
+      },
       signOut: 'Sair',
       loading: 'Carregando a loja…',
       none: 'Sua conta ainda não participa de nenhuma loja.',
     },
+    error: {
+      title: 'Não foi possível abrir o caixa',
+      body: 'O servidor não respondeu. Suas vendas guardadas neste computador continuam salvas.',
+      retry: 'Tentar de novo',
+    },
     connection: {
       online: 'Conectado',
       offline: 'Sem conexão',
+      offlineQueue_one: 'Sem conexão · {{count}} venda na fila',
+      offlineQueue_other: 'Sem conexão · {{count}} vendas na fila',
+      sending_one: 'Enviando {{count}} venda…',
+      sending_other: 'Enviando {{count}} vendas…',
     },
     categories: {
       label: 'Categorias',
       all: 'Tudo',
     },
     search: {
-      placeholder: 'Buscar produto ou ler código de barras',
+      placeholder: 'Código, SKU ou nome (F2)',
       notFound: 'Código {{code}} não encontrado.',
       failed: 'Não foi possível consultar o código. Tente de novo.',
     },
@@ -605,6 +634,7 @@ export const ptBR = {
       stockHint: 'estoque por tamanho',
       weight: 'Peso em gramas',
       available: 'Disponível: {{quantity}} kg',
+      overStock: 'O peso passa do estoque: só há {{quantity}} kg.',
       add: 'Adicionar · {{amount}}',
     },
     cart: {
@@ -627,6 +657,126 @@ export const ptBR = {
       outOfStock: '{{name}} está esgotado.',
       stockLimit: 'Sem mais estoque de {{name}}.',
     },
+    cash: {
+      title: 'Caixa {{register}}',
+      opened: 'Aberto por {{name}}',
+      closedTitle: 'Caixa fechado',
+      closedHint:
+        'Informe o troco inicial para abrir o caixa e começar a vender.',
+      openingFloat: 'Troco inicial',
+      open: 'Abrir caixa',
+      openFailed: 'Não foi possível abrir o caixa. Tente de novo.',
+      alreadyOpen: 'Você já tem um caixa aberto. Atualize a tela.',
+      registerBusy: 'Esse caixa está aberto por outra pessoa.',
+      needsInternet: 'Sem internet. Conecte para continuar.',
+      actionFailed: 'Não foi possível concluir. Tente de novo.',
+      mode: {
+        SUPPLY: 'Suprimento',
+        WITHDRAWAL: 'Sangria',
+        CLOSE: 'Fechar caixa',
+      },
+      amount: 'Valor',
+      reason: 'Motivo',
+      counted: 'Dinheiro contado na gaveta',
+      blindHint:
+        'Conte o dinheiro da gaveta e informe o total. O sistema confere depois.',
+      countMismatch: 'A contagem por cédula não bate com o total informado.',
+      closeBlocked:
+        'Há vendas esperando para serem enviadas. Conecte antes de fechar.',
+      confirmMove: 'Registrar',
+      confirmClose: 'Fechar caixa',
+      supplied: 'Suprimento registrado.',
+      withdrawn: 'Sangria registrada.',
+      closedDone: 'Caixa fechado',
+      closedDoneHint: 'Contagem registrada. Bom descanso!',
+      ok: 'Ok',
+      loading: 'Carregando o caixa...',
+      loadFailed: 'Não foi possível carregar o caixa.',
+      button: 'Caixa',
+    },
+    discount: {
+      base: 'Sobre {{amount}}',
+      value: 'Valor (R$)',
+      percent: 'Percentual (%)',
+      valueLabel: 'Desconto em reais',
+      percentLabel: 'Desconto em percentual',
+      result: 'Desconto de {{amount}}',
+      apply: 'Aplicar desconto',
+      remove: 'Remover',
+      line: 'Desconto no item',
+      sale: 'Desconto na venda',
+      lineButton: 'Desconto em {{name}}',
+      discounts: 'Descontos',
+    },
+    receipt: {
+      title: 'Recibo',
+      view: 'Ver recibo',
+      print: 'Imprimir',
+      loading: 'Carregando recibo…',
+      failed: 'Não foi possível carregar o recibo.',
+      sale: 'Venda {{code}}',
+      cancelled: 'VENDA CANCELADA',
+      discount: 'Desconto',
+      notFiscal: 'Documento sem valor fiscal',
+    },
+    sales: {
+      button: 'Vendas do caixa',
+      title: 'Vendas do caixa',
+      loading: 'Carregando vendas…',
+      failed: 'Não foi possível carregar as vendas.',
+      empty: 'Nenhuma venda neste caixa ainda.',
+      statusCancelled: 'Cancelada',
+      stockConflict: 'Estoque a conferir',
+      cancel: 'Cancelar venda',
+      keep: 'Manter venda',
+      confirmCancel: 'Cancelar esta venda',
+      reason: 'Motivo do cancelamento',
+      needsManager: 'Precisa da senha de um gerente.',
+      cancelled: 'Venda cancelada.',
+      noRefund: 'Nada a devolver.',
+      refundDrawer: 'devolver em dinheiro da gaveta',
+      refundManual: 'devolver à mão (fora do caixa)',
+      errors: {
+        alreadyCancelled: 'Esta venda já foi cancelada.',
+        hasReturns: 'Esta venda tem devoluções e não pode ser cancelada.',
+        noSession: 'Não há caixa aberto para devolver o dinheiro.',
+        network: 'Sem conexão. Tente de novo quando voltar.',
+        generic: 'Não foi possível cancelar a venda.',
+      },
+    },
+    quick: {
+      title: 'Produto não cadastrado',
+      hint: 'Cadastre agora e o item entra na venda. Complete os detalhes depois no painel.',
+      name: 'Nome do produto',
+      price: 'Preço de venda',
+      code: 'Código de barras',
+      cancel: 'Cancelar',
+      save: 'Cadastrar e adicionar',
+      callManager: 'Produto não cadastrado ({{code}}). Chame o gerente.',
+      errors: {
+        network: 'Sem conexão. Tente de novo.',
+        taken: 'Este código já existe na loja.',
+        forbidden: 'Só gerente ou dono pode cadastrar produtos.',
+        generic: 'Não foi possível cadastrar o produto.',
+      },
+    },
+    outbox: {
+      title: 'Vendas na fila (sem internet)',
+      waiting: 'Aguardando envio ao servidor.',
+      refused:
+        'O servidor recusou esta venda ({{reason}}). Confira com o gerente.',
+      retry: 'Tentar de novo',
+      discard: 'Descartar',
+      synced_one: '{{count}} venda enviada.',
+      synced_other: '{{count}} vendas enviadas.',
+      conflicts_one:
+        '{{count}} venda deixou o estoque negativo. Confira o estoque.',
+      conflicts_other:
+        '{{count}} vendas deixaram o estoque negativo. Confira o estoque.',
+      problems_one: '{{count}} venda foi recusada. Veja em Vendas do caixa.',
+      problems_other:
+        '{{count}} vendas foram recusadas. Veja em Vendas do caixa.',
+    },
     held: {
       title: 'Vendas em espera',
       label: 'Em espera',
@@ -634,8 +784,6 @@ export const ptBR = {
     },
     payment: {
       back: 'Voltar à venda',
-      nextMilestone:
-        'Pagamento chega na próxima etapa. Nada é cobrado nem registrado ainda.',
       remaining: 'Falta receber',
       saleTotal: 'Total da venda · {{items}}',
       payments: 'Pagamentos',
@@ -652,6 +800,64 @@ export const ptBR = {
       change: 'Troco',
       erase: 'Apagar',
       confirm: 'Receber {{amount}} e concluir',
+      addPart: 'Lançar {{amount}}',
+      sending: 'Enviando…',
+      retry: 'Tentar de novo',
+      removePayment: 'Remover pagamento',
+      installments: 'Parcelas',
+      priceChanged:
+        'Os preços mudaram. Conferimos o carrinho com os valores novos; refaça o pagamento.',
+      noAnswer:
+        'Sem resposta do servidor. Tente de novo: a venda não será duplicada.',
+      error: {
+        generic:
+          'Não foi possível concluir a venda. Confira os dados e tente de novo.',
+        sale_code_taken:
+          'Não foi possível gerar o número da venda. Tente de novo.',
+        sale_payment_mismatch: 'Os pagamentos não fecham com o total da venda.',
+        sale_tendered_too_low:
+          'O valor recebido em dinheiro é menor que o valor a pagar.',
+        sale_tendered_only_cash: 'Só dinheiro tem valor recebido e troco.',
+        sale_discount_too_high: 'O desconto é maior que o valor da venda.',
+        sale_total_too_large: 'O valor da venda passa do limite.',
+        sale_variant_not_found: 'Um item não existe mais no cadastro.',
+        sale_variant_unavailable:
+          'Um item foi desativado e não pode ser vendido.',
+      },
+    },
+    approval: {
+      title: 'Autorização do gerente',
+      pin: 'PIN do gerente',
+      confirm: 'Autorizar',
+      cancel: 'Cancelar',
+      invalid: 'PIN incorreto. Tente de novo.',
+      wait: 'Muitas tentativas. Aguarde {{seconds}} s para tentar de novo.',
+      reason: {
+        discount: 'Desconto acima de 10% precisa da autorização de um gerente.',
+        stock: 'Vender sem estoque precisa da autorização de um gerente.',
+        cancel: 'Cancelar a venda precisa da autorização de um gerente.',
+        other: 'Esta ação precisa da autorização de um gerente.',
+      },
+    },
+    stock: {
+      title: 'Estoque insuficiente',
+      hintManager:
+        'Estes itens não têm estoque no sistema. Você pode vender mesmo assim.',
+      hintCashier:
+        'Estes itens não têm estoque no sistema. Um gerente pode autorizar a venda.',
+      back: 'Voltar',
+      sellAnyway: 'Vender mesmo assim',
+      callManager: 'Chamar o gerente',
+    },
+    done: {
+      queued:
+        'Sem conexão: venda guardada neste aparelho. Ela será enviada sozinha quando a internet voltar.',
+      title: 'Venda concluída',
+      code: 'Venda {{code}}',
+      total: 'Total',
+      newSale: 'Nova venda',
+      stockConflict:
+        'Esta venda deixou algum item com estoque negativo. O gerente vai conferir.',
     },
   },
   backoffice: {

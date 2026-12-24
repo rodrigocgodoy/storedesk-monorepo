@@ -1,20 +1,23 @@
 import { formatCents, formatQuantity } from '@repo/money/money'
 import { cn } from '@repo/ui/lib/utils'
-import { Minus, Pause, Plus, Trash2 } from 'lucide-react'
+import { Minus, Pause, Plus, Tag, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { RollingAmount } from '@/components/shared/rolling-amount'
 import {
   type CartLine,
   itemCount,
   lineTotalCents,
+  saleTotals,
   stepOf,
-  totalCents,
 } from '@/lib/cart'
 import { swatch } from '@/lib/catalog'
 import { ProductPhoto } from './product-photo'
 
 interface CartPanelProps {
   lines: CartLine[]
+  orderDiscountCents: number
+  onLineDiscount: (variantId: string) => void
+  onOrderDiscount: () => void
   onStep: (variantId: string, direction: 1 | -1) => void
   onRemove: (variantId: string) => void
   onHold: () => void
@@ -23,13 +26,18 @@ interface CartPanelProps {
 
 export function CartPanel({
   lines,
+  orderDiscountCents,
+  onLineDiscount,
+  onOrderDiscount,
   onStep,
   onRemove,
   onHold,
   onCharge,
 }: CartPanelProps) {
   const { t } = useTranslation('pos')
-  const total = formatCents(totalCents(lines))
+  const totals = saleTotals(lines, orderDiscountCents)
+  const total = formatCents(totals.totalCents)
+  const discounts = totals.itemDiscountCents + totals.orderDiscountCents
   const empty = lines.length === 0
 
   return (
@@ -83,8 +91,26 @@ export function CartPanel({
               </div>
               <p className="text-right font-semibold">
                 {formatCents(lineTotalCents(line))}
+                {line.discountCents > 0 && (
+                  <span className="block font-normal text-success text-xs">
+                    −{formatCents(line.discountCents)}
+                  </span>
+                )}
               </p>
               <div className="col-span-2 flex items-center self-end justify-self-end rounded-full bg-background">
+                <button
+                  type="button"
+                  aria-label={t('discount.lineButton', label)}
+                  onClick={() => onLineDiscount(line.variantId)}
+                  className={cn(
+                    'press grid size-10 place-items-center rounded-full hover:text-foreground',
+                    line.discountCents > 0
+                      ? 'text-success'
+                      : 'text-muted-foreground',
+                  )}
+                >
+                  <Tag className="size-3.5" />
+                </button>
                 {/* On the last step, minus becomes remove: one control, no extra row. */}
                 <button
                   type="button"
@@ -128,24 +154,36 @@ export function CartPanel({
       </ul>
 
       <div className="flex gap-2 px-5.5 pb-1.5">
-        {(['cart.customer', 'cart.discount'] as const).map((key, index) => (
-          <button
-            key={key}
-            type="button"
-            disabled
-            title={t('cart.nextStep')}
-            className={`h-10 truncate rounded-full bg-secondary px-3 font-medium text-muted-foreground text-xs disabled:opacity-60 ${index === 0 ? 'flex-[2]' : 'flex-1'}`}
-          >
-            {t(key)}
-          </button>
-        ))}
+        <button
+          type="button"
+          disabled
+          title={t('cart.nextStep')}
+          className="h-10 flex-[2] truncate rounded-full bg-secondary px-3 font-medium text-muted-foreground text-xs disabled:opacity-60"
+        >
+          {t('cart.customer')}
+        </button>
+        <button
+          type="button"
+          disabled={empty}
+          onClick={onOrderDiscount}
+          className="press h-10 flex-1 truncate rounded-full bg-secondary px-3 font-medium text-xs hover:text-foreground disabled:opacity-60"
+        >
+          {t('cart.discount')}
+          <kbd className="ml-1.5 text-muted-foreground">F6</kbd>
+        </button>
       </div>
 
       <div className="grid gap-3 px-5.5 pt-4 pb-5.5">
         <p className="flex justify-between text-muted-foreground text-sm">
           <span>{t('cart.subtotal')}</span>
-          <span>{total}</span>
+          <span>{formatCents(totals.grossCents)}</span>
         </p>
+        {discounts > 0 && (
+          <p className="flex justify-between text-sm text-success">
+            <span>{t('discount.discounts')}</span>
+            <span>−{formatCents(discounts)}</span>
+          </p>
+        )}
         <p className="flex items-baseline justify-between border-t border-dashed pt-3 font-medium">
           <span>{t('cart.total')}</span>
           <strong className="font-semibold text-2xl tracking-tighter">

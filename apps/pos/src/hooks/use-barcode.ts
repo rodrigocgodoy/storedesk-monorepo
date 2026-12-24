@@ -13,6 +13,7 @@ import { findByBarcode, type PosProduct } from '@/lib/catalog'
 export function useBarcode(
   products: PosProduct[],
   add: (line: CartLine) => void,
+  onUnknown?: (code: string) => void,
 ) {
   const { t } = useTranslation('pos')
 
@@ -35,16 +36,21 @@ export function useBarcode(
           priceCents: data.priceCents,
           stockMilli: data.quantityMilli,
           quantityMilli: 1000,
+          discountCents: 0,
           imageUrl: null,
         })
       } catch (error) {
         const status = (error as { response?: { status?: number } }).response
           ?.status
+        if (status === 404 && onUnknown) {
+          onUnknown(code)
+          return
+        }
         toast.error(
           status === 404 ? t('search.notFound', { code }) : t('search.failed'),
         )
       }
     },
-    [products, add, t],
+    [products, add, onUnknown, t],
   )
 }

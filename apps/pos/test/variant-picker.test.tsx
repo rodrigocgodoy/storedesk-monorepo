@@ -72,6 +72,28 @@ describe('VariantPicker', () => {
     )
   })
 
+  it('adds the focused size with Enter, without going to the add button', async () => {
+    const onAdd = await renderPicker()
+
+    screen.getByRole('button', { name: /^M\s*4 un\./ }).focus()
+    await userEvent.keyboard('{Enter}')
+
+    expect(onAdd).toHaveBeenCalledTimes(1)
+    expect(onAdd).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'm-preta' }),
+      1000,
+    )
+  })
+
+  it('does not add a sold out size with Enter', async () => {
+    const onAdd = await renderPicker()
+
+    // Disabled buttons cannot take focus, so Enter on the stock-less size is a no-op.
+    screen.getByRole('button', { name: /^P\s*esgotado/ }).focus()
+    await userEvent.keyboard('{Enter}')
+    expect(onAdd).not.toHaveBeenCalled()
+  })
+
   it('asks the weight in grams and blocks more than the stock', async () => {
     const onAdd = await renderPicker(vi.fn(), {
       ...product,
@@ -85,6 +107,9 @@ describe('VariantPicker', () => {
 
     await userEvent.type(weight, '600')
     expect(add).toBeDisabled()
+    expect(weight).toHaveAccessibleDescription(
+      'O peso passa do estoque: só há 0,5 kg.',
+    )
 
     await userEvent.clear(weight)
     await userEvent.type(weight, '350')
