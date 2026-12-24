@@ -47,6 +47,9 @@ docker compose up -d minio minio-init   # cria o bucket `storedesk`
 pnpm db:seed:demo                        # sobe as fotos de seed-assets/products/
 ```
 
+`db:seed:demo` também cria 3 logins de demo (owner/manager/cashier `@trama-moda.test`,
+só dev; recusa com `ENV=production`). Credenciais: `packages/database/prisma/README.md`.
+
 Sem `S3_*` no `.env`, o seed pula as fotos (uma linha de log) e as rotas de
 upload respondem 503. Convenção dos arquivos: `packages/database/prisma/seed-assets/products/SOURCES.md`.
 

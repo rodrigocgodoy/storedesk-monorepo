@@ -13,12 +13,11 @@ seed skips them with one log line.
 - Accepted extensions: `.jpg`, `.jpeg`, `.png`, `.webp` (max 5 MB, same limit as
   the API). Square images, about 640 px or more, look best on the cashier grid.
 - A product without a file keeps no image. A file that matches no product (or no
-  color) is reported in the seed log and ignored. Files in subfolders
-  (`_unassigned/`) are never read.
+  color) is reported in the seed log and ignored. Files in subfolders are never read.
 - Re-running the seed is idempotent: keys are derived from the file content, so
   nothing is uploaded again unless a file changes.
 
-## Files in place (9 of 40)
+## Files in place (10 of 41)
 
 | Product | Expected file | Exists |
 |---|---|---|
@@ -59,6 +58,7 @@ seed skips them with one log line.
 | Colar Dourado | `colar-dourado.jpg` | no |
 | Óculos de Sol | `oculos-de-sol.jpg` | no |
 | Chapéu de Palha | `chapeu-de-palha.jpg` | no |
+| Saia Midi | `saia-midi.jpg` | yes |
 | Sandália Rasteira | `sandalia-rasteira.jpg` | no |
 | Tênis Casual | `tenis-casual.jpg` | no |
 | Retalho de Tecido (kg) | `retalho-de-tecido-kg.jpg` | no |
@@ -72,9 +72,6 @@ Copied from the v2 mockup folder (`design/mockups/v2/img/`, consulted 2026-12-24
 | `camiseta-basica.jpg`, `calca-jeans-reta.jpg`, `vestido-midi.jpg`, `camisa-social-feminina.jpg`, `jaqueta-jeans.jpg`, `moletom-canguru.jpg`, `bermuda-de-sarja.jpg` | AI-generated (gpt-image-2.6, via OpenBot, Dec 2026): catalog-style product photos on an off-white background, no brand or text | Free to use for this demo |
 | `cinto-de-couro.jpg` | Rawpixel, "Leather belt" (via Openverse, id 9d6ab226-92f3-46b1-947b-78dc1c3730a9); cropped square, background lightened and tinted `#efece7` | CC0 |
 | `bone.jpg` | Wikimedia Commons, `File:Baseball cap.jpg`; padded to square, background tinted `#efece7` | Public domain |
-| `_unassigned/saia.jpg` | AI-generated, same batch (burgundy pleated skirt) | Free to use for this demo |
-
-`_unassigned/saia.jpg` is kept for later: the demo catalog has no skirt. Rename it
-to `<product>.jpg` and move it up if a skirt product is added to the seed.
+| `saia-midi.jpg` | AI-generated, same batch (burgundy pleated skirt) | Free to use for this demo |
 
 The two real photos have a different framing from the AI-generated ones.
