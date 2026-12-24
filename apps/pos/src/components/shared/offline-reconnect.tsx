@@ -1,12 +1,9 @@
 import { authClient } from '@repo/utils/auth-client'
 import { useQueryClient } from '@tanstack/react-query'
-import { useRouter } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
-import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 import { useConnected } from '@/hooks/use-online-status'
-import { clearOperator } from '@/lib/offline-session'
-import { readSession } from '@/lib/session'
+import { useSignInPrompt } from '@/hooks/use-sign-in-prompt'
+import { readSession, refreshAuthState } from '@/lib/session'
 
 /**
  * After an offline start: when the API is back, the real session takes over in
@@ -14,10 +11,9 @@ import { readSession } from '@/lib/session'
  * to sign in; the screen is never taken away from a sale in progress.
  */
 export function OfflineReconnect() {
-  const { t } = useTranslation('pos')
   const connected = useConnected()
   const queryClient = useQueryClient()
-  const router = useRouter()
+  const askToSignIn = useSignInPrompt()
   const done = useRef(false)
 
   useEffect(() => {
@@ -28,34 +24,17 @@ export function OfflineReconnect() {
         const session = await readSession(() => authClient.getSession())
         if (session.data) {
           queryClient.setQueryData(['session'], session)
-          for (const signal of [
-            '$sessionSignal',
-            '$listOrg',
-            '$activeOrgSignal',
-            '$activeMemberSignal',
-          ]) {
-            authClient.$store.notify(signal)
-          }
+          refreshAuthState()
           void queryClient.invalidateQueries({ queryKey: ['pos'] })
           return
         }
-        await clearOperator()
-        toast.warning(t('offline.signInAgain'), {
-          duration: Number.POSITIVE_INFINITY,
-          action: {
-            label: t('offline.signIn'),
-            onClick: () => {
-              queryClient.removeQueries({ queryKey: ['session'] })
-              void router.navigate({ to: '/login' })
-            },
-          },
-        })
+        askToSignIn()
       } catch {
         // Gone again: the next reconnection tries once more.
         done.current = false
       }
     })()
-  }, [connected, queryClient, router, t])
+  }, [connected, queryClient, askToSignIn])
 
   return null
 }

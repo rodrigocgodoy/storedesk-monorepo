@@ -8,15 +8,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import ReactDOM from 'react-dom/client'
+import { CloseLabel } from './components/shared/close-label'
 import './stores/modals/register-modals'
 import { NotFound } from './components/shared/not-found'
 import { RouteError } from './components/shared/route-error'
 import { watchReachability } from './lib/reachability'
 import { registerServiceWorker } from './lib/service-worker'
+import { applyTimeouts } from './lib/timeouts'
 import { routeTree } from './routeTree.gen'
 
 setupApiClient()
 watchReachability()
+applyTimeouts()
 // Built app only: `pnpm dev` never serves from a stale cache.
 if (__IS_BUILD__) registerServiceWorker()
 
@@ -51,10 +54,12 @@ if (!rootElement) {
 ReactDOM.createRoot(rootElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <NiceModal.Provider>
-        <RouterProvider router={router} />
-        <Toaster position="top-center" />
-      </NiceModal.Provider>
+      <CloseLabel>
+        <NiceModal.Provider>
+          <RouterProvider router={router} />
+          <Toaster position="top-center" />
+        </NiceModal.Provider>
+      </CloseLabel>
     </QueryClientProvider>
   </StrictMode>,
 )

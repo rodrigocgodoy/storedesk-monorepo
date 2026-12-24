@@ -1,8 +1,10 @@
 import { axiosInstance } from '@repo/api-client/setup'
 import { useSyncExternalStore } from 'react'
+import { isUnreachable } from './api-error'
 
 const HEARTBEAT_MS = 20_000
 const RETRY_MS = 8_000
+const HEALTH_TIMEOUT_MS = 5_000
 
 let reachable = true
 let timer: ReturnType<typeof setTimeout> | null = null
@@ -27,7 +29,9 @@ function schedule() {
   timer = setTimeout(
     async () => {
       if (document.visibilityState === 'visible') {
-        await axiosInstance.get('/health').catch(() => undefined)
+        await axiosInstance
+          .get('/health', { timeout: HEALTH_TIMEOUT_MS })
+          .catch(() => undefined)
       }
       schedule()
     },
@@ -36,8 +40,9 @@ function schedule() {
 }
 
 /**
- * Whether the API answered its last request. Any answer, even an error status,
- * proves it is reachable; only a request with no answer at all does not.
+ * Whether the API answered its last request. Any answer of its own, even an
+ * error status, proves it is reachable; no answer at all, or a gateway saying it
+ * is down (502, 503, 504), does not.
  */
 export function watchReachability() {
   if (!timer) schedule()
@@ -46,8 +51,9 @@ export function watchReachability() {
       set(true)
       return response
     },
-    (error: { response?: unknown; code?: string }) => {
-      if (error.code !== 'ERR_CANCELED') set(Boolean(error.response))
+    (error: { response?: { status?: number }; code?: string }) => {
+      if (error.code !== 'ERR_CANCELED')
+        set(!isUnreachable(error.response?.status ?? 0))
       return Promise.reject(error)
     },
   )

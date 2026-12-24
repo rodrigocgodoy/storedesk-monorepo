@@ -633,6 +633,11 @@ export const es = {
     store: {
       switch: 'Cambiar de tienda',
       lockedHint: 'Termina o vacía las ventas abiertas para cambiar de tienda.',
+      signOutQueued: {
+        title_one: '¿Salir con {{count}} venta en cola?',
+        title_other: '¿Salir con {{count}} ventas en cola?',
+        body: 'Quedan guardadas en este dispositivo y solo se envían cuando quien las registró vuelva a entrar.',
+      },
       signOutConfirm: {
         title: '¿Salir con una venta abierta?',
         body: 'Hay artículos en el carrito o ventas en espera. Quedan guardados en este equipo hasta cerrar la caja.',
@@ -653,6 +658,8 @@ export const es = {
       offline: 'Sin conexión',
       offlineQueue_one: 'Sin conexión · {{count}} venta en cola',
       offlineQueue_other: 'Sin conexión · {{count}} ventas en cola',
+      queued_one: '{{count}} venta en cola',
+      queued_other: '{{count}} ventas en cola',
       sending_one: 'Enviando {{count}} venta…',
       sending_other: 'Enviando {{count}} ventas…',
     },
@@ -707,6 +714,7 @@ export const es = {
       charge: 'Cobrar {{amount}}',
       hold: 'Poner en espera',
       outOfStock: '{{name}} está agotado.',
+      wholeUnits: 'Este artículo se vende por unidad: usa un número entero.',
       stockLimit: 'No hay más stock de {{name}}.',
     },
     cash: {
@@ -720,6 +728,10 @@ export const es = {
       openFailed: 'No se pudo abrir la caja. Inténtalo de nuevo.',
       alreadyOpen: 'Ya tienes una caja abierta. Actualiza la pantalla.',
       registerBusy: 'Esta caja está abierta por otra persona.',
+      registerBusyBy: 'La caja {{register}} está abierta por {{name}}.',
+      registerBusyHelp: 'Pide al gerente que vea quién la abrió y la cierre.',
+      confirmCounted: '¿Cerrar con {{amount}} contados? No se puede deshacer.',
+      confirmCountedAction: 'Confirmar cierre',
       needsInternet: 'Sin internet. Conéctate para continuar.',
       actionFailed: 'No se pudo completar. Inténtalo de nuevo.',
       mode: { SUPPLY: 'Aporte', WITHDRAWAL: 'Retiro', CLOSE: 'Cerrar caja' },
@@ -816,10 +828,15 @@ export const es = {
     outbox: {
       title: 'Ventas en cola (sin internet)',
       waiting: 'Esperando el envío al servidor.',
+      waitingFor_one:
+        '{{count}} venta espera que {{name}} entre para enviarse.',
+      waitingFor_other:
+        '{{count}} ventas esperan que {{name}} entre para enviarse.',
       refused:
         'El servidor rechazó esta venta ({{reason}}). Consulta con el gerente.',
       retry: 'Intentar de nuevo',
       discard: 'Descartar',
+      discardConfirm: 'Confirmar descarte',
       synced_one: '{{count}} venta enviada.',
       synced_other: '{{count}} ventas enviadas.',
       conflicts_one: '{{count}} venta dejó el stock negativo. Revisa el stock.',
@@ -857,6 +874,8 @@ export const es = {
       sending: 'Enviando…',
       removePayment: 'Quitar pago',
       installments: 'Cuotas',
+      alreadySaved:
+        'Esta venta ya se había registrado como {{code}} ({{total}}). Revísala en las ventas de la caja y deja en el carrito solo lo que falta cobrar.',
       priceChanged:
         'Los precios cambiaron. El carrito muestra los precios nuevos; ingresa el pago otra vez.',
       error: {

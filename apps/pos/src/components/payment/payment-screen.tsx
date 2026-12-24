@@ -15,10 +15,12 @@ import type { SaleDraft } from '@/hooks/use-sale-draft'
 import {
   type CartLine,
   itemCount,
+  lineLabel,
   lineTotalCents,
   saleTotals,
 } from '@/lib/cart'
 import { popDigit, pushDigits } from '@/lib/cents'
+import { lastOperator } from '@/lib/offline-session'
 import { enqueueSale } from '@/lib/outbox'
 import {
   buildSaleBody,
@@ -27,6 +29,7 @@ import {
   type PaymentEntry,
   paymentTotals,
 } from '@/lib/sale'
+import { reportSessionEnded } from '@/lib/session-ended'
 import { type SavedSale, submitSale } from '@/lib/submit-sale'
 import { StockDialog } from './stock-dialog'
 
@@ -144,21 +147,10 @@ export function PaymentScreen({
     setPhase({ kind: 'sending' })
     setNotice(null)
     try {
-      // The same sale keeps its request id across retries and approvals.
-      const fingerprint = JSON.stringify({
-        session: session.id,
-        lines: lines.map(line => [
-          line.variantId,
-          line.quantityMilli,
-          line.priceCents,
-          line.discountCents,
-        ]),
-        orderDiscountCents,
-        payments: list,
-      })
       const startedAt = new Date().toISOString()
       for (let tries = 0; tries < 5; tries++) {
-        const current = draft.ensure(fingerprint)
+        // Saved with the cart: retries, approvals and reloads reuse it.
+        const current = draft.ensure()
         if (!navigator.onLine) {
           await saveOffline(current, list, startedAt)
           return
@@ -182,6 +174,11 @@ export function PaymentScreen({
           // The server may or may not have it: the queue replays the same
           // request id, so a sale that did arrive is never doubled.
           await saveOffline(current, list, startedAt)
+          return
+        }
+        if (outcome.kind === 'signedOut') {
+          await saveOffline(current, list, startedAt)
+          reportSessionEnded()
           return
         }
         handle(outcome, extra)
@@ -211,6 +208,7 @@ export function PaymentScreen({
       occurredAt,
     })
     const changeCents = paymentTotals(totals.totalCents, list).changeCents
+    const operator = lastOperator()
     try {
       await enqueueSale({
         id: current.clientRequestId,
@@ -221,16 +219,13 @@ export function PaymentScreen({
         createdAt: occurredAt,
         receipt: {
           items: lines.map(line => ({
-            description: [
-              line.name,
-              [line.color, line.size].filter(Boolean).join(' · ') ||
-                line.variantName,
-            ]
-              .filter(Boolean)
-              .join(' '),
+            description: lineLabel(line),
             unit: line.unit,
           })),
         },
+        operator: operator
+          ? { id: operator.userId, name: operator.userName }
+          : undefined,
         state: 'pending',
       })
     } catch {
@@ -258,6 +253,19 @@ export function PaymentScreen({
     switch (outcome.kind) {
       case 'ok':
         draft.renew()
+        if (outcome.sale.differs) {
+          // An earlier request got through: do not treat this cart as paid.
+          setPayments([])
+          setEntered(null)
+          setPhase({ kind: 'idle' })
+          setNotice(
+            t('payment.alreadySaved', {
+              code: outcome.sale.code,
+              total: formatCents(outcome.sale.totalCents),
+            }),
+          )
+          return
+        }
         onDone(outcome.sale)
         return
       case 'approval':
@@ -471,7 +479,7 @@ export function PaymentScreen({
                   >
                     <span className="min-w-0">
                       {formatQuantity(line.quantityMilli)}
-                      {line.unit === 'KG' ? ' kg' : '×'} {line.name}
+                      {line.unit === 'KG' ? ' kg' : '×'} {lineLabel(line)}
                     </span>
                     <strong className="whitespace-nowrap">
                       {formatCents(lineTotalCents(line))}

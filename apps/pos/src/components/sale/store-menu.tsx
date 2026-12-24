@@ -1,11 +1,4 @@
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-} from '@repo/ui/components/dialog'
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -14,50 +7,29 @@ import {
   DropdownMenuTrigger,
 } from '@repo/ui/components/dropdown-menu'
 import { authClient } from '@repo/utils/auth-client'
-import { useQueryClient } from '@tanstack/react-query'
-import { useRouter } from '@tanstack/react-router'
 import { ChevronsUpDown, LogOut } from 'lucide-react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SignOutDialog } from '@/components/shared/sign-out-dialog'
 import { useOfflineOperator } from '@/hooks/use-operator'
-import {
-  clearOperator,
-  clearSignOutPending,
-  markSignOutPending,
-} from '@/lib/offline-session'
+import { useSignOut } from '@/hooks/use-sign-out'
 
 /** Active store (Better Auth organization), store switch and sign out. */
 export function StoreMenu({
+  storeId,
   locked,
   hasOpenSale,
 }: {
+  storeId: string
   locked: boolean
   /** Items in the cart or sales on hold: signing out asks first. */
   hasOpenSale: boolean
 }) {
   const { t } = useTranslation('pos')
-  const router = useRouter()
-  const queryClient = useQueryClient()
   const { data: stores } = authClient.useListOrganizations()
   const { data: active } = authClient.useActiveOrganization()
   const { data: session } = authClient.useSession()
   const offline = useOfflineOperator()
-  const [confirming, setConfirming] = useState(false)
-
-  async function signOut() {
-    // The device forgets the operator first; if the API is away, the server
-    // session is ended as soon as it answers again.
-    await clearOperator()
-    markSignOutPending()
-    try {
-      const { error } = await authClient.signOut()
-      if (!error) clearSignOutPending()
-    } catch {
-      // Stays pending.
-    }
-    queryClient.clear()
-    router.navigate({ to: '/login' })
-  }
+  const leaving = useSignOut(storeId, hasOpenSale)
 
   return (
     <>
@@ -93,39 +65,15 @@ export function StoreMenu({
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            onSelect={() => (hasOpenSale ? setConfirming(true) : signOut())}
+            disabled={leaving.busy}
+            onSelect={() => void leaving.request()}
           >
             <LogOut className="size-4" />
             {t('store.signOut')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <Dialog open={confirming} onOpenChange={setConfirming}>
-        <DialogContent className="max-w-md">
-          <DialogTitle>{t('store.signOutConfirm.title')}</DialogTitle>
-          <DialogDescription>
-            {t('store.signOutConfirm.body')}
-          </DialogDescription>
-          <DialogFooter>
-            <button
-              type="button"
-              // biome-ignore lint/a11y/noAutofocus: the safe answer is the default
-              autoFocus
-              onClick={() => setConfirming(false)}
-              className="press h-11 rounded-full bg-secondary px-5 font-medium"
-            >
-              {t('store.signOutConfirm.stay')}
-            </button>
-            <button
-              type="button"
-              onClick={signOut}
-              className="press h-11 rounded-full bg-primary px-5 font-semibold text-primary-foreground"
-            >
-              {t('store.signOutConfirm.leave')}
-            </button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <SignOutDialog flow={leaving} hasOpenSale={hasOpenSale} />
     </>
   )
 }

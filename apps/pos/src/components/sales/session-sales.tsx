@@ -58,6 +58,7 @@ export function SessionSales({
   const reasonId = useId()
   const [receiptId, setReceiptId] = useState<string | null>(null)
   const [queuedReceipt, setQueuedReceipt] = useState<OutboxEntry | null>(null)
+  const [discarding, setDiscarding] = useState<string | null>(null)
   const [cancelling, setCancelling] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [pending, setPending] = useState(false)
@@ -209,10 +210,22 @@ export function SessionSales({
                           </button>
                           <button
                             type="button"
-                            onClick={() => void removeFromOutbox(entry.id)}
+                            onClick={() => {
+                              // A second tap: the sale is gone for good.
+                              if (discarding !== entry.id) {
+                                setDiscarding(entry.id)
+                                return
+                              }
+                              void removeFromOutbox(entry.id)
+                              setDiscarding(null)
+                            }}
                             className="press h-9 flex-1 rounded-full bg-secondary font-medium text-destructive text-sm"
                           >
-                            {t('outbox.discard')}
+                            {t(
+                              discarding === entry.id
+                                ? 'outbox.discardConfirm'
+                                : 'outbox.discard',
+                            )}
                           </button>
                         </div>
                       </>

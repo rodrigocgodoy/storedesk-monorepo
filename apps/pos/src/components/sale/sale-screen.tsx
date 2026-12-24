@@ -14,11 +14,12 @@ import { useBarcode } from '@/hooks/use-barcode'
 import { useCart } from '@/hooks/use-cart'
 import type { PosCashSession } from '@/hooks/use-cash-session'
 import { productsSnapshotKey, useCatalog } from '@/hooks/use-catalog'
-import { useOutbox } from '@/hooks/use-outbox'
+import { useOutboxEntries } from '@/hooks/use-outbox'
 import { useRole } from '@/hooks/use-role'
 import { useSaleDraft } from '@/hooks/use-sale-draft'
 import {
   type CartLine,
+  lineLabel,
   lineTotalCents,
   toCartLine,
   totalCents,
@@ -28,6 +29,7 @@ import {
   inCategory,
   matchesSearch,
   type PosProduct,
+  type PosVariant,
   takeFromStock,
 } from '@/lib/catalog'
 import { loadSnapshot, saveSnapshot } from '@/lib/outbox'
@@ -52,17 +54,17 @@ export function SaleScreen({
   const { products, categories, isPending, isError, refetch } =
     useCatalog(storeId)
   const cartKey = cartStorageKey(storeId, session.id)
-  const { lines, orderDiscountCents, held, dispatch } = useCart(cartKey)
+  const { lines, orderDiscountCents, held, dispatch, saleId } = useCart(cartKey)
   useEffect(() => pruneOldCarts(storeId, cartKey), [storeId, cartKey])
   const [discount, setDiscount] = useState<'order' | string | null>(null)
   const [category, setCategory] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [paying, setPaying] = useState(false)
   const [done, setDone] = useState<SavedSale | null>(null)
-  const draft = useSaleDraft(session.registerCode)
+  const draft = useSaleDraft(session.registerCode, saleId)
   const { canManage } = useRole()
   const queryClient = useQueryClient()
-  const outbox = useOutbox(storeId)
+  const outbox = useOutboxEntries(storeId)
   const [cashOpen, setCashOpen] = useState(false)
   const [salesOpen, setSalesOpen] = useState(false)
   const search = useRef<HTMLInputElement>(null)
@@ -87,7 +89,7 @@ export function SaleScreen({
       if (dispatch({ type: 'add', line })) return
       toast.warning(
         t(line.stockMilli > 0 ? 'cart.stockLimit' : 'cart.outOfStock', {
-          name: line.name,
+          name: lineLabel(line),
         }),
       )
     },
@@ -99,7 +101,7 @@ export function SaleScreen({
       const line = lines.find(item => item.variantId === variantId)
       dispatch({ type: 'setQuantity', variantId, quantityMilli })
       if (line && quantityMilli > line.stockMilli) {
-        toast.warning(t('cart.stockLimit', { name: line.name }))
+        toast.warning(t('cart.stockLimit', { name: lineLabel(line) }))
       }
     },
     [dispatch, lines, t],
@@ -113,7 +115,19 @@ export function SaleScreen({
     },
     [canManage, t],
   )
-  const scan = useBarcode(products, add, onUnknown)
+  /** A weighed item found by its code still has to be weighed. */
+  const addFound = (product: PosProduct, variant: PosVariant) => {
+    if (product.unit !== 'KG') add(toCartLine(product, variant))
+    else select({ ...product, variants: [variant] }, null)
+  }
+  const onWeigh = useRef(addFound)
+  onWeigh.current = addFound
+  const weigh = useCallback(
+    (product: PosProduct, variant: PosVariant) =>
+      onWeigh.current(product, variant),
+    [],
+  )
+  const scan = useBarcode(products, add, onUnknown, weigh)
 
   // Barcode readers type like a keyboard: send stray typing to the search box.
   useEffect(() => {
@@ -237,6 +251,7 @@ export function SaleScreen({
       <header className="flex min-h-0 flex-col gap-5 border-r px-4 pt-5.5 pb-4 [grid-area:rail] max-[1180px]:flex-row max-[1180px]:items-center max-[1180px]:gap-3 max-[1180px]:border-r-0 max-[1180px]:border-b max-[1180px]:py-3">
         <Logo />
         <StoreMenu
+          storeId={storeId}
           locked={lines.length > 0 || held.length > 0}
           hasOpenSale={lines.length > 0 || held.length > 0}
         />
@@ -288,7 +303,10 @@ export function SaleScreen({
           session={session}
           open={cashOpen}
           onOpenChange={setCashOpen}
-          closeBlocked={outbox.count > 0}
+          // Only this session's sales: someone else's wait for their owner.
+          closeBlocked={outbox.entries.some(
+            entry => entry.body.cashSessionId === session.id,
+          )}
         />
       </header>
 
@@ -303,7 +321,7 @@ export function SaleScreen({
               setQuery('')
               if (entry.kind === 'barcode') scan(entry.code)
               else if (entry.kind === 'variant')
-                add(toCartLine(entry.product, entry.variant))
+                addFound(entry.product, entry.variant)
               else select(entry.product, null)
             }}
             className="flex h-11.5 shrink-0 items-center gap-2.5 rounded-md border bg-card px-4 text-muted-foreground focus-within:border-primary"

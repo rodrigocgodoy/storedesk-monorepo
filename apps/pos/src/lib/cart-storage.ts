@@ -1,4 +1,4 @@
-import { type CartLine, type CartState, emptyCart } from './cart'
+import { type CartLine, type CartState, emptyCart, type SaleId } from './cart'
 
 /** One cart per cash session on this device: a new session starts empty. */
 export const cartStorageKey = (storeId: string, sessionId: string) =>
@@ -22,6 +22,13 @@ function isLine(value: unknown): value is CartLine {
   )
 }
 
+const saleId = (value: unknown): SaleId | undefined => {
+  const id = value as Partial<SaleId> | null | undefined
+  return typeof id?.clientRequestId === 'string' && typeof id.code === 'string'
+    ? { clientRequestId: id.clientRequestId, code: id.code }
+    : undefined
+}
+
 function parse(raw: string): CartState | null {
   const data: unknown = JSON.parse(raw)
   if (!data || typeof data !== 'object') return null
@@ -40,7 +47,13 @@ function parse(raw: string): CartState | null {
       Array.isArray(sale.lines) &&
       sale.lines.every(isLine),
   )
-  return heldOk ? (data as CartState) : null
+  if (!heldOk) return null
+  const cart = data as CartState
+  return {
+    ...cart,
+    draft: saleId(cart.draft),
+    held: cart.held.map(sale => ({ ...sale, draft: saleId(sale.draft) })),
+  }
 }
 
 /** A broken or foreign value never blocks the cashier: start empty. */

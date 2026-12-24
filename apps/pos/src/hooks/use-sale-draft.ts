@@ -1,11 +1,6 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useMemo } from 'react'
+import type { SaleId } from '@/lib/cart'
 import { formatSaleCode } from '@/lib/sale'
-
-interface Draft {
-  clientRequestId: string
-  code: string
-  fingerprint: string
-}
 
 const counterKey = (registerCode: string) => `pos:sale-seq:${registerCode}`
 
@@ -21,43 +16,42 @@ function nextSequence(registerCode: string, bump = 1): number {
   return next
 }
 
-/**
- * One `clientRequestId` and sale code per sale. They survive retries and
- * approvals, and change only after a success, a price refresh, or when the
- * content of the sale is no longer the same.
- */
-export function useSaleDraft(registerCode: string) {
-  const draft = useRef<Draft | null>(null)
+/** Where the id of the open sale is kept: the saved cart. */
+export interface SaleIdStore {
+  read: () => SaleId | undefined
+  write: (id: SaleId | undefined) => void
+}
 
-  const ensure = useCallback(
-    (fingerprint: string) => {
-      if (draft.current?.fingerprint !== fingerprint) {
-        draft.current = {
-          clientRequestId: crypto.randomUUID(),
-          code: formatSaleCode(registerCode, nextSequence(registerCode)),
-          fingerprint,
-        }
-      }
-      return draft.current
-    },
+/**
+ * One `clientRequestId` and sale code per sale. They are saved with the cart, so
+ * a retry, an approval or a reload after a stalled request sends the same ids
+ * and the server cannot charge the sale twice. They change only after a success,
+ * a price refresh or when the cart is cleared.
+ */
+export function useSaleDraft(registerCode: string, store: SaleIdStore) {
+  const newCode = useCallback(
+    () => formatSaleCode(registerCode, nextSequence(registerCode)),
     [registerCode],
   )
 
-  /** The server already has this code: take the next one, keep the request id. */
-  const bumpCode = useCallback(() => {
-    if (draft.current) {
-      draft.current = {
-        ...draft.current,
-        code: formatSaleCode(registerCode, nextSequence(registerCode)),
-      }
-    }
-  }, [registerCode])
-
-  const renew = useCallback(() => {
-    draft.current = null
-  }, [])
-
-  return { ensure, bumpCode, renew }
+  return useMemo(
+    () => ({
+      ensure(): SaleId {
+        const saved = store.read()
+        if (saved) return saved
+        const id = { clientRequestId: crypto.randomUUID(), code: newCode() }
+        store.write(id)
+        return id
+      },
+      /** The server already has this code: take the next one, keep the request id. */
+      bumpCode() {
+        const saved = store.read()
+        if (saved) store.write({ ...saved, code: newCode() })
+      },
+      renew: () => store.write(undefined),
+    }),
+    [store, newCode],
+  )
 }
 
 export type SaleDraft = ReturnType<typeof useSaleDraft>

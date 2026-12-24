@@ -18,6 +18,11 @@ export interface OutboxEntry {
    * same order as `body.items`. Absent on entries saved by older versions.
    */
   receipt?: { items: { description: string; unit: 'UNIT' | 'KG' }[] }
+  /**
+   * Who made the sale: it is only sent under their session. Absent on entries
+   * saved by older versions, which anyone may send.
+   */
+  operator?: { id: string; name: string }
   /** `problem`: the server refused it for good; a person must look at it. */
   state: 'pending' | 'problem'
   problem?: { status: number; code: string | null }

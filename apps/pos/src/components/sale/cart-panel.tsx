@@ -3,6 +3,7 @@ import { cn } from '@repo/ui/lib/utils'
 import { Minus, Pause, Plus, Tag, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { RollingAmount } from '@/components/shared/rolling-amount'
 import {
   type CartLine,
@@ -236,9 +237,13 @@ function QuantityField({
 }) {
   const [draft, setDraft] = useState<string | null>(null)
   const shown = formatQuantity(line.quantityMilli)
-  const pattern = line.unit === 'KG' ? /^[\d.,]*$/ : /^\d*$/
+  const { t } = useTranslation('pos')
 
   function commit() {
+    // Units are whole: "2,5" must not turn into 25 or be dropped in silence.
+    if (line.unit === 'UNIT' && /[.,]/.test(draft ?? '')) {
+      toast.warning(t('cart.wholeUnits'))
+    }
     const quantityMilli = parseQuantity(draft ?? '', line.unit)
     setDraft(null)
     if (quantityMilli !== null && quantityMilli !== line.quantityMilli) {
@@ -258,7 +263,7 @@ function QuantityField({
           event.currentTarget.select()
         }}
         onChange={event => {
-          if (pattern.test(event.target.value)) setDraft(event.target.value)
+          if (/^[\d.,]*$/.test(event.target.value)) setDraft(event.target.value)
         }}
         onBlur={commit}
         onKeyDown={event => {

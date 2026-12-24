@@ -1,5 +1,6 @@
 import { createSale } from '@repo/api-client/hooks'
-import { type ApiProblem, parseApiError } from './api-error'
+import { type ApiProblem, isUnreachable, parseApiError } from './api-error'
+import { replayDiffers } from './replay'
 import type { SaleBody } from './sale'
 
 export interface SavedSale {
@@ -12,6 +13,8 @@ export interface SavedSale {
   replayed: boolean
   /** Saved on this device only; it goes to the server when the network is back. */
   queued?: boolean
+  /** The replayed sale holds other items than the cart that was just sent. */
+  differs?: boolean
 }
 
 export type SubmitOutcome =
@@ -25,13 +28,17 @@ export type SubmitOutcome =
   | { kind: 'priceChanged'; prices: Record<string, number> }
   | { kind: 'codeTaken' }
   | { kind: 'sessionClosed' }
+  /** 401: the sale is fine, the person has to sign in again. */
+  | { kind: 'signedOut' }
   /** No answer: the sale may or may not exist. Retry with the same body. */
   | { kind: 'network' }
   | { kind: 'rejected'; code: string | null; problem: ApiProblem }
 
 /** Maps a failed `POST /sales` to the one thing the screen must do next. */
 export function classifySaleError(problem: ApiProblem): SubmitOutcome {
-  if (problem.network) return { kind: 'network' }
+  // A gateway error or a timeout: the server is in trouble, not the sale.
+  if (isUnreachable(problem.status)) return { kind: 'network' }
+  if (problem.status === 401) return { kind: 'signedOut' }
   switch (problem.code) {
     case 'approval_required':
       return { kind: 'approval', reason: problem.reason }
@@ -81,6 +88,7 @@ export async function submitSale(body: SaleBody): Promise<SubmitOutcome> {
         changeCents: data.changeCents,
         hasStockConflict: data.hasStockConflict,
         replayed: response.status === 200,
+        differs: response.status === 200 && replayDiffers(body, data),
       },
     }
   } catch (error) {

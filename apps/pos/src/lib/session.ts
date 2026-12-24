@@ -90,6 +90,18 @@ async function currentSession() {
   return session
 }
 
+/** Makes Better Auth read the session, stores and role again. */
+export function refreshAuthState() {
+  for (const signal of [
+    '$sessionSignal',
+    '$listOrg',
+    '$activeOrgSignal',
+    '$activeMemberSignal',
+  ]) {
+    authClient.$store.notify(signal)
+  }
+}
+
 /** Shared by the `_app` and `_auth` guards so both read the same cache entry. */
 export function ensureSession(queryClient: QueryClient) {
   return queryClient.ensureQueryData({

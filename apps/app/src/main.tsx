@@ -13,6 +13,7 @@ import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import ReactDOM from 'react-dom/client'
 import { capturePageview, initAnalytics } from './analytics'
+import { CloseLabel } from './components/close-label'
 import { initObservability, ObservabilityBoundary } from './observability'
 // Import com efeito colateral: registra os modais por id. Precisa vir antes do
 // primeiro `show()`, e uma vez só — por isso mora aqui, no entrypoint.
@@ -62,10 +63,12 @@ function App() {
     <QueryClientProvider client={queryClient}>
       {/* Provider dos modais **dentro** do QueryClientProvider: modal que faz
           mutation precisa enxergar o mesmo QueryClient da árvore. */}
-      <NiceModal.Provider>
-        <RouterProvider router={router} />
-        <Toaster />
-      </NiceModal.Provider>
+      <CloseLabel>
+        <NiceModal.Provider>
+          <RouterProvider router={router} />
+          <Toaster />
+        </NiceModal.Provider>
+      </CloseLabel>
     </QueryClientProvider>
   )
 }

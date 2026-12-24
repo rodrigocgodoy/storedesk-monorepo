@@ -22,8 +22,18 @@ const SIGN_OUT_KEY = 'storedesk-pos:sign-out-pending'
 export const cashSessionSnapshotKey = (storeId: string) =>
   `cash-session:${storeId}`
 
-export const saveOperator = (operator: Operator) =>
-  saveSnapshot(OPERATOR_KEY, operator)
+let remembered: Operator | null = null
+
+/**
+ * Who was last at the till in this tab. Kept when the session ends, so a sale
+ * queued at that moment still carries its operator.
+ */
+export const lastOperator = () => remembered
+
+export const saveOperator = (operator: Operator) => {
+  remembered = operator
+  return saveSnapshot(OPERATOR_KEY, operator)
+}
 
 export const clearOperator = () => saveSnapshot(OPERATOR_KEY, null)
 
@@ -38,7 +48,9 @@ export async function loadOfflineOperator(
   const operator = await loadSnapshot<Operator | null>(OPERATOR_KEY)
   if (!operator || !(Date.parse(operator.expiresAt) > now)) return null
   const cash = await loadSnapshot(cashSessionSnapshotKey(operator.storeId))
-  return cash ? operator : null
+  if (!cash) return null
+  remembered = operator
+  return operator
 }
 
 export const isSignOutPending = () =>

@@ -11,7 +11,14 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Logo } from '@/components/shared/logo'
-import { clearOperator, clearSignOutPending } from '@/lib/offline-session'
+import { SIGN_IN_PROMPT_ID } from '@/hooks/use-sign-in-prompt'
+import {
+  clearOperator,
+  clearSignOutPending,
+  isSignOutPending,
+} from '@/lib/offline-session'
+import { refreshAuthState } from '@/lib/session'
+import { resetSyncBackoff } from '@/lib/sync-outbox'
 
 type SignInValues = { email: string; password: string }
 
@@ -36,7 +43,22 @@ export function LoginForm() {
     defaultValues: { email: '', password: '' },
   })
 
+  /** A sign-out made offline: end that server session before a new one. */
+  async function endPendingSession() {
+    if (!isSignOutPending()) return true
+    try {
+      const { error } = await authClient.signOut()
+      return !error
+    } catch {
+      return false
+    }
+  }
+
   async function onSubmit(values: SignInValues) {
+    if (!(await endPendingSession())) {
+      toast.error(t('login.failed'))
+      return
+    }
     const { error } = await authClient.signIn.email(values)
     if (error) {
       toast.error(t('login.failed'))
@@ -45,7 +67,12 @@ export function LoginForm() {
     // A new sign-in replaces whatever the device remembered.
     clearSignOutPending()
     await clearOperator()
+    // Nothing read for the previous session (or for nobody) may stay.
     queryClient.removeQueries({ queryKey: ['session'] })
+    queryClient.removeQueries({ queryKey: ['pos'] })
+    refreshAuthState()
+    resetSyncBackoff()
+    toast.dismiss(SIGN_IN_PROMPT_ID)
     router.history.push(redirect || '/')
   }
 
