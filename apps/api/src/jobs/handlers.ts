@@ -105,4 +105,9 @@ export const handlers = {
   'sweep-trials': async (): Promise<void> => {
     await sweepExpiredTrials()
   },
+  // Public demo only (the schedule exists only with DEMO_MODE=true).
+  'demo-reset': async (): Promise<void> => {
+    const { resetDemoData } = await import('@/modules/demo/service.js')
+    await resetDemoData()
+  },
 }

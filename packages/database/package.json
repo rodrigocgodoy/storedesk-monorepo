@@ -8,6 +8,11 @@
       "import": "./dist/client.js",
       "default": "./dist/client.js"
     },
+    "./seed-demo": {
+      "types": "./dist/seed-demo.d.ts",
+      "import": "./dist/seed-demo.js",
+      "default": "./dist/seed-demo.js"
+    },
     "./seed-images": {
       "types": "./dist/seed-images.d.ts",
       "import": "./dist/seed-images.js",
@@ -29,11 +34,11 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1061.0",
     "@prisma/adapter-pg": "^7.5.0",
-    "@prisma/client": "latest",
+    "@prisma/client": "7.8.0",
     "@prisma/client-runtime-utils": "7.5.0",
     "dotenv": "^17.2.3",
     "pg": "^8.16.3",
-    "prisma": "latest"
+    "prisma": "7.8.0"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",

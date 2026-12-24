@@ -1,0 +1,105 @@
+# Builds the Storedesk images on GitHub and publishes them to GHCR, so the
+# server only pulls (docker-compose.dokploy.yml) and never builds.
+#
+# Runs ONLY on a version tag (`v*`) or by hand. It never runs on a push to a
+# branch. The front-end images bake in the API address at build time, so they
+# read it from two repository VARIABLES (Settings > Secrets and variables >
+# Actions > Variables), not from a file:
+#   DEMO_API_URL   e.g. https://api.<your-domain>
+#   DEMO_APP_URL   e.g. https://app.<your-domain>
+# After the first run, set each package to "Public" (Package settings) so the
+# server can pull without credentials.
+name: publish-images
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Image tag to publish (default: the short commit SHA)'
+        required: false
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-images-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: storedesk-api
+            dockerfile: apps/api/Dockerfile
+            target: api
+          - image: storedesk-worker
+            dockerfile: apps/api/Dockerfile
+            target: worker
+          - image: storedesk-app
+            dockerfile: apps/app/Dockerfile
+            target: app
+          - image: storedesk-pos
+            dockerfile: apps/pos/Dockerfile
+            target: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve names and tag
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          tag="${INPUT_TAG:-}"
+          if [ -z "$tag" ] && [ "$GITHUB_REF_TYPE" = "tag" ]; then tag="$GITHUB_REF_NAME"; fi
+          if [ -z "$tag" ]; then tag="sha-${GITHUB_SHA::7}"; fi
+          echo "registry=ghcr.io/${owner}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Front-end images need the public API/app addresses at build time.
+      - name: Front-end build arguments
+        id: args
+        env:
+          API_URL: ${{ vars.DEMO_API_URL }}
+          APP_URL: ${{ vars.DEMO_APP_URL }}
+          IMAGE: ${{ matrix.image }}
+        run: |
+          case "$IMAGE" in
+            storedesk-app|storedesk-pos)
+              [ -n "$API_URL" ] && [ -n "$APP_URL" ] || { echo "Set the repository variables DEMO_API_URL and DEMO_APP_URL"; exit 1; } ;;
+          esac
+          {
+            echo 'list<<EOF'
+            case "$IMAGE" in
+              storedesk-app) echo "VITE_API_URL=${API_URL}" ;;
+              storedesk-pos) echo "VITE_API_URL=${API_URL}"; echo "VITE_APP_URL=${APP_URL}" ;;
+            esac
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }}
+          build-args: ${{ steps.args.outputs.list }}
+          push: true
+          tags: |
+            ${{ steps.meta.outputs.registry }}/${{ matrix.image }}:${{ steps.meta.outputs.tag }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}

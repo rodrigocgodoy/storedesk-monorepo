@@ -5,6 +5,7 @@ import { barcodesRoute } from '@/modules/barcodes/route.js'
 import { betterAuthRoute } from '@/modules/better-auth/route.js'
 import { cashSessionsRoute } from '@/modules/cash-sessions/route.js'
 import { catalogRoute } from '@/modules/catalog/route.js'
+import { demoRoute } from '@/modules/demo/route.js'
 import { entitlementsRoute } from '@/modules/entitlements/route.js'
 import { financeRoute } from '@/modules/finance/route.js'
 import { meRoute } from '@/modules/me/route.js'
@@ -22,6 +23,7 @@ import { tp } from '@/utils/fastify.js'
 export const routesPlugin = tp(async app => {
   await app.register(betterAuthRoute)
   await app.register(meRoute)
+  await app.register(demoRoute)
   await app.register(paymentRoute)
   await app.register(subscriptionRoute)
   await app.register(entitlementsRoute)

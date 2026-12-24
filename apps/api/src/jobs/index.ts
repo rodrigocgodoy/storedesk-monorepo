@@ -28,6 +28,7 @@ const schemas: JobSchemas<typeof handlers> = {
   'billing-webhook': billingWebhookJobSchema,
   'sweep-subscriptions': noPayloadSchema,
   'sweep-trials': noPayloadSchema,
+  'demo-reset': noPayloadSchema,
 }
 
 // Tipo anotado explicitamente: o tipo inferido referenciaria o `bullmq`
@@ -41,6 +42,10 @@ export const jobs: JobRunner<typeof handlers> = createJobRunner({
     { job: 'sweep-subscriptions', pattern: '0 3 * * *' },
     // Todo dia às 03:30 — expira trials terminados sem conversão.
     { job: 'sweep-trials', pattern: '30 3 * * *' },
+    // Public demo only: wipe and re-seed the demo store.
+    ...(env.DEMO_MODE
+      ? [{ job: 'demo-reset' as const, pattern: env.DEMO_RESET_CRON }]
+      : []),
   ],
 })
 

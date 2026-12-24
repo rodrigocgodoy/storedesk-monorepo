@@ -81,7 +81,7 @@ ENV SENTRY_ORG=$SENTRY_ORG \
     SENTRY_PROJECT=$SENTRY_PROJECT
 RUN --mount=type=secret,id=sentry_token,required=false \
     SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_token 2>/dev/null || true)" \
-    pnpm build --filter=@repo/app
+    NODE_ENV=production pnpm build --filter=@repo/app
 
 # ── Runtime: nginx ───────────────────────────────────────────────────────────
 # O resultado do build é HTML/CSS/JS estático — não há Node em runtime. nginx
@@ -110,6 +110,6 @@ EXPOSE 8080
 # `wget` já vem na imagem alpine do nginx (via busybox), então não instalamos
 # nada só para o healthcheck.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -q --spider http://localhost:8080/ || exit 1
+  CMD wget -q --spider http://127.0.0.1:8080/ || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]

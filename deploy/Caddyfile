@@ -1,0 +1,26 @@
+# Reverse proxy used only by the optional `proxy` profile of
+# docker-compose.prod.yml (plain `docker compose` on a VPS). With a panel such
+# as Dokploy or Coolify, leave the profile off and add the domains there.
+#
+# PUBLIC_SCHEME=https lets Caddy get and renew certificates by itself (the
+# domains must already point at the server). PUBLIC_SCHEME=http serves plain
+# HTTP, for local tests.
+{$PUBLIC_SCHEME:https}://{$API_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:3333
+}
+
+{$PUBLIC_SCHEME:https}://{$APP_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:8080
+}
+
+{$PUBLIC_SCHEME:https}://{$POS_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy pos:8080
+}
+
+# Object storage (product photos and presigned browser uploads).
+{$PUBLIC_SCHEME:https}://{$STORAGE_DOMAIN} {
+	reverse_proxy minio:9000
+}
