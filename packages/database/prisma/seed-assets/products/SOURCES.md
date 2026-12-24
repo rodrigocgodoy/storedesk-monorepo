@@ -66,7 +66,7 @@ seed skips them with one log line.
 
 ## Sources and licences
 
-All 40 product photos are real photos, consulted 2026-12-24, none AI-generated.
+All 41 product photos are real photos, consulted 2026-12-24, none AI-generated.
 Each was cropped or padded to 1000x1000 px and saved as JPEG under 200 KB.
 Attribution is a courtesy, not required by the licence. Several garments are
 shown on a model cropped so that no face is visible.
@@ -74,9 +74,9 @@ shown on a model cropped so that no face is visible.
 | File | Source | Author | Licence |
 |---|---|---|---|
 | `baby-look.jpg` | https://unsplash.com/photos/fRYiPM3mNXQ | @marylooo | Unsplash License |
-| `bermuda-de-sarja.jpg` | https://unsplash.com/photos/ABHLcp7juXU | @bynikolavu | Unsplash License |
-| `blusa-canelada.jpg` | https://unsplash.com/photos/KvsMHsr0Z38 | @tottoko323 | Unsplash License |
-| `blusa-cropped.jpg` | https://unsplash.com/photos/yNjt6nDSQlg | @mstyazhkin | Unsplash License |
+| `bermuda-de-sarja.jpg` | https://unsplash.com/photos/MnAJPIs7G9Q | @enginakyurt | Unsplash License |
+| `blusa-canelada.jpg` | https://unsplash.com/photos/xEraWP_ZRGU | @shelter | Unsplash License |
+| `blusa-cropped.jpg` | https://unsplash.com/photos/kxhXxfrgRao | @florenciasimonini | Unsplash License |
 | `blusa-manga-longa.jpg` | https://unsplash.com/photos/jo_Hv1_JJSs | @bwl667 | Unsplash License |
 | `bolsa-tiracolo.jpg` | https://unsplash.com/photos/hWs4qKwJkD4 | @maryamnemati | Unsplash License |
 | `bone.jpg` | https://unsplash.com/photos/t8HiP3e5abg | @mediamodifier | Unsplash License |
@@ -93,27 +93,26 @@ shown on a model cropped so that no face is visible.
 | `camiseta-polo.jpg` | https://unsplash.com/photos/WagwAh8U6LU | @blueeyeaa | Unsplash License |
 | `camiseta-regata.jpg` | https://unsplash.com/photos/CNZsYXeyF2E | @anthonycamerlo | Unsplash License |
 | `carteira.jpg` | https://unsplash.com/photos/vCLzqu_xpzw | @fzfte | Unsplash License |
-| `casaco-de-trico.jpg` | https://unsplash.com/photos/Dy_WYJHrhO8 | @rapitaihor | Unsplash License |
+| `casaco-de-trico.jpg` | https://unsplash.com/photos/m2chM9O-ZHs | @rapitaihor | Unsplash License |
 | `chapeu-de-palha.jpg` | https://unsplash.com/photos/Sh1pYWLZQlM | @enginakyurt | Unsplash License |
 | `cinto-de-couro.jpg` | https://unsplash.com/photos/4dnwmUzfqRY | @fashionneedles | Unsplash License |
 | `colar-dourado.jpg` | https://unsplash.com/photos/aldDZePniqg | @sfhashemi | Unsplash License |
 | `colete-matelasse.jpg` | https://unsplash.com/photos/AV2Hal4UGT8 | @miinrad | Unsplash License |
 | `jaqueta-jeans.jpg` | https://unsplash.com/photos/LdekusMFSsA | @enginakyurt | Unsplash License |
-| `lenco-de-seda.jpg` | https://unsplash.com/photos/uI8UxlC3pPM | @petermode | Unsplash License |
+| `lenco-de-seda.jpg` | https://unsplash.com/photos/h-tSpD7gWyg | @bharath9110 | Unsplash License |
 | `macacao-longo.jpg` | https://unsplash.com/photos/1W8epaKGscU | @enginakyurt | Unsplash License |
 | `meia-cano-medio.jpg` | https://unsplash.com/photos/YHmZBuNCLvQ | @mockupgraphics | Unsplash License |
-| `moletom-canguru.jpg` | https://unsplash.com/photos/ikLELWYbyxk | @camsaadat | Unsplash License |
+| `moletom-canguru.jpg` | https://unsplash.com/photos/kJXGTOY1wLQ | @mediamodifier | Unsplash License |
 | `moletom-com-ziper.jpg` | https://unsplash.com/photos/gCFwcwxhBlM | @moaztobok | Unsplash License |
 | `oculos-de-sol.jpg` | https://unsplash.com/photos/iGlXrsB6YVw | @jespernice | Unsplash License |
 | `retalho-de-tecido-kg.jpg` | https://unsplash.com/photos/4byBtNuIyIg | @melpoole | Unsplash License |
+| `saia-midi.jpg` | https://unsplash.com/photos/MD7Opr6g9cU | @zulfugarkarimov | Unsplash License |
 | `sandalia-rasteira.jpg` | https://unsplash.com/photos/o6-egTrK1_s | @w_jibola | Unsplash License |
 | `short-jeans.jpg` | https://unsplash.com/photos/Hd4nlxLgIbA | @enginakyurt | Unsplash License |
 | `tenis-casual.jpg` | https://unsplash.com/photos/jVerIoX3y7c | @pixelapse | Unsplash License |
 | `vestido-curto-floral.jpg` | https://unsplash.com/photos/WwQ-qtCRMH4 | @lisaanna195 | Unsplash License |
-| `vestido-longo.jpg` | https://unsplash.com/photos/DnOgzmRYFeg | @lashleyrich | Unsplash License |
+| `vestido-longo.jpg` | https://unsplash.com/photos/xQDJE4DzDiU | @roosso | Unsplash License |
 | `vestido-midi.jpg` | https://unsplash.com/photos/UbrPTBBxaE8 | @enginakyurt | Unsplash License |
 | `vestido-tubinho.jpg` | https://unsplash.com/photos/XsvTM2-aQ2Y | @thisismcfollis | Unsplash License |
 
-`saia-midi.jpg` (burgundy pleated skirt) is the only AI-generated photo still in
-use (gpt-image-2.6, via OpenBot, Dec 2026, 640 px). A licensed replacement is
-pending. `_unassigned/saia.jpg` is the same AI image and is not read by the seed.
+No AI-generated image is used by the demo.
