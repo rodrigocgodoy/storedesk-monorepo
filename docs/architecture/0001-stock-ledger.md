@@ -50,3 +50,10 @@ erase sales made between counting and applying.
 Two writes per stock change, and the rule "never write one without the other"
 lives in one service (`stock`), which is the only code allowed to insert
 movements.
+
+## Addendum: stock never counted
+
+A product registered at the counter has no balance to trust. Its variant is
+`stockPending`: online sales are not refused for stock and do not count as a
+conflict. The first movement that is not a sale or a cancellation (purchase,
+adjustment, count) clears the flag.

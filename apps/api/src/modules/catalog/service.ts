@@ -341,13 +341,18 @@ export class CatalogService {
     const used = new Set(taken.map(t => t.sku))
     let sku = input.barcode
     for (let n = 2; used.has(sku); n++) sku = `${input.barcode}-${n}`
-    return this.createProduct(organizationId, userId, {
+    const product = await this.createProduct(organizationId, userId, {
       name: input.name,
       unit: input.unit,
       variants: [
         { sku, priceCents: input.priceCents, barcodes: [input.barcode] },
       ],
     })
+    await prisma.productVariants.updateMany({
+      where: { organizationId, productId: product.id },
+      data: { stockPending: true },
+    })
+    return this.getProduct(organizationId, product.id)
   }
 
   async updateProduct(

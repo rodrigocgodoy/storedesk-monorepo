@@ -732,6 +732,7 @@ export const catalogRoute = tp(async scope => {
             : null,
         priceCents: v.priceCents,
         quantityMilli: v.stockLevel?.quantityMilli ?? 0,
+        stockPending: v.stockPending,
       }
       return reply
         .status(200)

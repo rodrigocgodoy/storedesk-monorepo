@@ -1,8 +1,10 @@
 import type { CardFeeRules, FinancialCategories } from '@repo/database'
+import { z } from 'zod'
 import { tp } from '@/utils/fastify.js'
 import { requireStore, storeGuard } from '@/utils/store.js'
 import { dayOf } from '@/utils/store-time.js'
 import {
+  cardFeeRuleParamsSchema,
   cardFeeRuleSchema,
   cashFlowQuerySchema,
   cashFlowResponseSchema,
@@ -331,6 +333,26 @@ export const financeRoute = tp(async scope => {
         request.body,
       )
       return reply.status(200).send(ruleView(rule))
+    },
+  )
+
+  scope.delete(
+    '/card-fee-rules/:ruleId',
+    {
+      preValidation: storeGuard(scope, manageFees),
+      schema: {
+        tags: ['Finance'],
+        operationId: 'deleteCardFeeRule',
+        summary: 'Delete a fee rule (owner only); past sales keep their fee',
+        params: cardFeeRuleParamsSchema,
+        response: { 204: z.null(), ...conflicts, 404: conflicts[409] },
+      },
+    },
+    async (request, reply) => {
+      const ctx = await requireStore(scope, request, reply, manageFees)
+      if (!ctx) return reply
+      await finance.deleteCardFeeRule(ctx.organizationId, request.params.ruleId)
+      return reply.status(204).send(null)
     },
   )
 

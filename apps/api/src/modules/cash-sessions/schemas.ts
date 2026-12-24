@@ -9,6 +9,10 @@ const cents = z.number().int().min(0).max(100_000_000)
 export const cashErrorSchema = problemSchema.extend({
   code: z.string().optional(),
   cashSessionId: uuid.optional(),
+  /** Only on `approval_required`. */
+  reason: z.enum(['withdrawal']).optional(),
+  /** Only on `approval_rate_limited`. */
+  retryAfterSeconds: z.number().int().optional(),
   /** Only on `cash_register_busy`: who opened the register, and when. */
   holder: z
     .object({
@@ -64,6 +68,13 @@ export const addMovementBodySchema = z.object({
   reason: z.string().trim().min(1).max(200),
   /** Idempotency key generated on the device (UUID v7). */
   clientRequestId: uuid.optional(),
+  /**
+   * Manager PIN. Only needed by a cashier after 3 refused withdrawals in the
+   * session (403 `approval_required`, reason `withdrawal`).
+   */
+  approval: z
+    .object({ pin: z.string().regex(/^\d{4,8}$/, '4 to 8 digits') })
+    .optional(),
 })
 
 /** Count per note or coin: face value in cents → how many (e.g. "10000": 2). */

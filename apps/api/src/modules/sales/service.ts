@@ -98,6 +98,15 @@ export class SaleService {
     })
   }
 
+  /** A replayed id answers with the sale only to who made it, or to a manager. */
+  private assertMayReplay(ctx: StoreContext, sale: { cashierId: string }) {
+    if (ctx.role === 'cashier' && sale.cashierId !== ctx.userId) {
+      throw new DomainError(409, 'sale:requestIdReused', {
+        code: 'sale_request_id_reused',
+      })
+    }
+  }
+
   /** A cashier sees only sales of sessions they opened; a missing one is a 404. */
   private scopeFor(ctx: StoreContext): Prisma.SalesWhereInput {
     return ctx.role === 'cashier'
@@ -117,6 +126,7 @@ export class SaleService {
       input.clientRequestId,
     )
     if (existing) {
+      this.assertMayReplay(ctx, existing)
       return { sale: existing, replayed: true, priceWarnings: [] }
     }
 
@@ -305,6 +315,7 @@ export class SaleService {
           const lines: {
             variantId: string
             quantityMilli: number
+            unlimited: boolean
             saleItemId: string
             unitCostCents: number
           }[] = []
@@ -333,6 +344,7 @@ export class SaleService {
             lines.push({
               variantId: variant.id,
               quantityMilli: item.quantityMilli,
+              unlimited: variant.stockPending,
               saleItemId: row.id,
               unitCostCents: variant.costCents,
             })
@@ -386,7 +398,11 @@ export class SaleService {
             userId: ctx.userId,
             occurredAt,
           })
-          const conflict = movements.some(m => m.balanceAfterMilli < 0)
+          // A balance nobody counted yet going below zero is not a conflict.
+          const conflict = movements.some(
+            m =>
+              m.balanceAfterMilli < 0 && !byId.get(m.variantId)?.stockPending,
+          )
           // A conflict a manager allowed online is not something to review.
           if (conflict && !online) reasons.push('STOCK_CONFLICT')
           if (conflict || overrideApproverId) {
@@ -415,7 +431,10 @@ export class SaleService {
           organizationId,
           input.clientRequestId,
         )
-        if (winner) return { sale: winner, replayed: true, priceWarnings: [] }
+        if (winner) {
+          this.assertMayReplay(ctx, winner)
+          return { sale: winner, replayed: true, priceWarnings: [] }
+        }
         throw new DomainError(409, 'sale:codeTaken', {
           code: 'sale_code_taken',
         })
@@ -475,7 +494,14 @@ export class SaleService {
     const [items, total] = await Promise.all([
       prisma.sales.findMany({
         where,
-        include: { _count: { select: { items: true } } },
+        include: {
+          _count: { select: { items: true } },
+          payments: {
+            select: { method: true },
+            orderBy: { createdAt: 'asc' },
+          },
+          cashSession: { select: { register: { select: { code: true } } } },
+        },
         orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
         ...pageMeta(query.page, query.pageSize),
       }),
@@ -486,7 +512,13 @@ export class SaleService {
 
   /** Marks a flagged sale as looked at: once, with who, when and a note. */
   async review(ctx: StoreContext, saleId: string, note?: string) {
-    await this.getDetail(ctx, saleId)
+    const target = await this.getDetail(ctx, saleId)
+    // A second pair of eyes: only the owner may review a sale they made.
+    if (ctx.role === 'manager' && target.cashierId === ctx.userId) {
+      throw new DomainError(403, 'sale:reviewOwnSale', {
+        code: 'sale_review_own',
+      })
+    }
     const { count } = await prisma.sales.updateMany({
       where: {
         id: saleId,

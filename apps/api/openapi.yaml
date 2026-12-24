@@ -6206,6 +6206,9 @@
                                       "minimum": -9007199254740991,
                                       "maximum": 9007199254740991
                                     },
+                                    "stockPending": {
+                                      "type": "boolean"
+                                    },
                                     "imageKey": {
                                       "anyOf": [
                                         {
@@ -6275,6 +6278,7 @@
                                     "priceCents",
                                     "minStockMilli",
                                     "quantityMilli",
+                                    "stockPending",
                                     "imageKey",
                                     "imageUrl",
                                     "isActive",
@@ -6467,6 +6471,9 @@
                                       "minimum": -9007199254740991,
                                       "maximum": 9007199254740991
                                     },
+                                    "stockPending": {
+                                      "type": "boolean"
+                                    },
                                     "imageKey": {
                                       "anyOf": [
                                         {
@@ -6531,6 +6538,7 @@
                                     "priceCents",
                                     "minStockMilli",
                                     "quantityMilli",
+                                    "stockPending",
                                     "imageKey",
                                     "imageUrl",
                                     "isActive",
@@ -6998,6 +7006,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -7067,6 +7078,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -7229,6 +7241,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -7293,6 +7308,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -7784,6 +7800,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -7853,6 +7872,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -8015,6 +8035,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -8079,6 +8102,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -8506,6 +8530,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -8575,6 +8602,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -8737,6 +8765,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -8801,6 +8832,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -9207,6 +9239,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -9276,6 +9311,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -9438,6 +9474,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -9502,6 +9541,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -9993,6 +10033,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -10062,6 +10105,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -10224,6 +10268,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -10288,6 +10335,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -10665,6 +10713,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -10734,6 +10785,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -10896,6 +10948,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -10960,6 +11015,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -11411,6 +11467,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -11480,6 +11539,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -11642,6 +11702,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -11706,6 +11769,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -12252,6 +12316,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -12321,6 +12388,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -12483,6 +12551,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -12547,6 +12618,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -13038,6 +13110,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -13107,6 +13182,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -13269,6 +13345,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -13333,6 +13412,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -14111,6 +14191,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -14180,6 +14263,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -14342,6 +14426,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -14406,6 +14493,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -14924,6 +15012,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -14993,6 +15084,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -15155,6 +15247,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -15219,6 +15314,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -15731,6 +15827,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -15800,6 +15899,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -15962,6 +16062,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -16026,6 +16129,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -16460,6 +16564,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -16529,6 +16636,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -16691,6 +16799,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -16755,6 +16866,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -17059,6 +17171,9 @@
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
                         },
+                        "stockPending": {
+                          "type": "boolean"
+                        },
                         "costCents": {
                           "type": "integer",
                           "minimum": -9007199254740991,
@@ -17077,6 +17192,7 @@
                         "attributes",
                         "priceCents",
                         "quantityMilli",
+                        "stockPending",
                         "costCents"
                       ],
                       "additionalProperties": false
@@ -17153,6 +17269,9 @@
                           "type": "integer",
                           "minimum": -9007199254740991,
                           "maximum": 9007199254740991
+                        },
+                        "stockPending": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -17166,7 +17285,8 @@
                         "variantName",
                         "attributes",
                         "priceCents",
-                        "quantityMilli"
+                        "quantityMilli",
+                        "stockPending"
                       ],
                       "additionalProperties": false
                     }
@@ -17943,6 +18063,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -18012,6 +18135,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -18174,6 +18298,9 @@
                                 "minimum": -9007199254740991,
                                 "maximum": 9007199254740991
                               },
+                              "stockPending": {
+                                "type": "boolean"
+                              },
                               "imageKey": {
                                 "anyOf": [
                                   {
@@ -18238,6 +18365,7 @@
                               "priceCents",
                               "minStockMilli",
                               "quantityMilli",
+                              "stockPending",
                               "imageKey",
                               "imageUrl",
                               "isActive",
@@ -22880,7 +23008,7 @@
     "/approval-pin": {
       "put": {
         "operationId": "setApprovalPin",
-        "summary": "Set or change my approval PIN (owner and manager)",
+        "summary": "Set my approval PIN, or change it with the current PIN or password (owner and manager)",
         "tags": [
           "Approvals"
         ],
@@ -22894,6 +23022,15 @@
                   "pin": {
                     "type": "string",
                     "pattern": "^\\d{4,8}$"
+                  },
+                  "currentPin": {
+                    "type": "string",
+                    "pattern": "^\\d{4,8}$"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
                   }
                 },
                 "required": [
@@ -22977,7 +23114,8 @@
                       "enum": [
                         "discount",
                         "stock",
-                        "cancel"
+                        "cancel",
+                        "withdrawal"
                       ]
                     },
                     "retryAfterSeconds": {
@@ -23050,7 +23188,8 @@
                       "enum": [
                         "discount",
                         "stock",
-                        "cancel"
+                        "cancel",
+                        "withdrawal"
                       ]
                     },
                     "retryAfterSeconds": {
@@ -23123,7 +23262,82 @@
                       "enum": [
                         "discount",
                         "stock",
-                        "cancel"
+                        "cancel",
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "discount",
+                        "stock",
+                        "cancel",
+                        "withdrawal"
                       ]
                     },
                     "retryAfterSeconds": {
@@ -23224,7 +23438,8 @@
                       "enum": [
                         "discount",
                         "stock",
-                        "cancel"
+                        "cancel",
+                        "withdrawal"
                       ]
                     },
                     "retryAfterSeconds": {
@@ -23297,7 +23512,8 @@
                       "enum": [
                         "discount",
                         "stock",
-                        "cancel"
+                        "cancel",
+                        "withdrawal"
                       ]
                     },
                     "retryAfterSeconds": {
@@ -23370,7 +23586,8 @@
                       "enum": [
                         "discount",
                         "stock",
-                        "cancel"
+                        "cancel",
+                        "withdrawal"
                       ]
                     },
                     "retryAfterSeconds": {
@@ -23499,7 +23716,8 @@
                       "enum": [
                         "discount",
                         "stock",
-                        "cancel"
+                        "cancel",
+                        "withdrawal"
                       ]
                     },
                     "retryAfterSeconds": {
@@ -23572,7 +23790,8 @@
                       "enum": [
                         "discount",
                         "stock",
-                        "cancel"
+                        "cancel",
+                        "withdrawal"
                       ]
                     },
                     "retryAfterSeconds": {
@@ -23645,7 +23864,8 @@
                       "enum": [
                         "discount",
                         "stock",
-                        "cancel"
+                        "cancel",
+                        "withdrawal"
                       ]
                     },
                     "retryAfterSeconds": {
@@ -23718,7 +23938,8 @@
                       "enum": [
                         "discount",
                         "stock",
-                        "cancel"
+                        "cancel",
+                        "withdrawal"
                       ]
                     },
                     "retryAfterSeconds": {
@@ -23847,6 +24068,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -23931,6 +24163,17 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "holder": {
                       "type": "object",
@@ -24017,6 +24260,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -24101,6 +24355,17 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "holder": {
                       "type": "object",
@@ -24256,6 +24521,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -24340,6 +24616,17 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "holder": {
                       "type": "object",
@@ -24426,6 +24713,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -24511,6 +24809,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -24595,6 +24904,17 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "holder": {
                       "type": "object",
@@ -24757,6 +25077,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -24841,6 +25172,17 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "holder": {
                       "type": "object",
@@ -24927,6 +25269,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -25011,6 +25364,17 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "holder": {
                       "type": "object",
@@ -25376,6 +25740,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -25460,6 +25835,17 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "holder": {
                       "type": "object",
@@ -25546,6 +25932,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -25631,6 +26028,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -25715,6 +26123,17 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "holder": {
                       "type": "object",
@@ -26110,6 +26529,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -26194,6 +26624,17 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "holder": {
                       "type": "object",
@@ -26280,6 +26721,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -26364,6 +26816,17 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "holder": {
                       "type": "object",
@@ -26704,6 +27167,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -26788,6 +27262,17 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "holder": {
                       "type": "object",
@@ -26874,6 +27359,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -26959,6 +27455,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -27028,6 +27535,18 @@
                     "type": "string",
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "approval": {
+                    "type": "object",
+                    "properties": {
+                      "pin": {
+                        "type": "string",
+                        "pattern": "^\\d{4,8}$"
+                      }
+                    },
+                    "required": [
+                      "pin"
+                    ]
                   }
                 },
                 "required": [
@@ -27268,6 +27787,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -27352,6 +27882,17 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "holder": {
                       "type": "object",
@@ -27438,6 +27979,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -27522,6 +28074,17 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "holder": {
                       "type": "object",
@@ -27608,6 +28171,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -27692,6 +28266,113 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "holder": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "openedAt": {
+                          "type": "string"
+                        },
+                        "registerCode": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "openedAt",
+                        "registerCode"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "cashSessionId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "holder": {
                       "type": "object",
@@ -28080,6 +28761,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -28164,6 +28856,17 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "holder": {
                       "type": "object",
@@ -28250,6 +28953,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -28335,6 +29049,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -28419,6 +29144,17 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "holder": {
                       "type": "object",
@@ -28829,6 +29565,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -28913,6 +29660,17 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "holder": {
                       "type": "object",
@@ -28999,6 +29757,17 @@
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
                     "holder": {
                       "type": "object",
                       "properties": {
@@ -29083,6 +29852,17 @@
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "reason": {
+                      "type": "string",
+                      "enum": [
+                        "withdrawal"
+                      ]
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "holder": {
                       "type": "object",
@@ -29316,6 +30096,21 @@
                     "cashierName": {
                       "type": "string"
                     },
+                    "registerCode": {
+                      "type": "string"
+                    },
+                    "paymentMethods": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "CASH",
+                          "PIX",
+                          "DEBIT_CARD",
+                          "CREDIT_CARD"
+                        ]
+                      }
+                    },
                     "occurredAt": {
                       "type": "string"
                     },
@@ -29639,6 +30434,8 @@
                     "cashSessionId",
                     "cashierId",
                     "cashierName",
+                    "registerCode",
+                    "paymentMethods",
                     "occurredAt",
                     "createdAt",
                     "subtotalCents",
@@ -29705,6 +30502,21 @@
                     "cashierName": {
                       "type": "string"
                     },
+                    "registerCode": {
+                      "type": "string"
+                    },
+                    "paymentMethods": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "CASH",
+                          "PIX",
+                          "DEBIT_CARD",
+                          "CREDIT_CARD"
+                        ]
+                      }
+                    },
                     "occurredAt": {
                       "type": "string"
                     },
@@ -30028,6 +30840,8 @@
                     "cashSessionId",
                     "cashierId",
                     "cashierName",
+                    "registerCode",
+                    "paymentMethods",
                     "occurredAt",
                     "createdAt",
                     "subtotalCents",
@@ -31047,6 +31861,21 @@
                           "cashierName": {
                             "type": "string"
                           },
+                          "registerCode": {
+                            "type": "string"
+                          },
+                          "paymentMethods": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "CASH",
+                                "PIX",
+                                "DEBIT_CARD",
+                                "CREDIT_CARD"
+                              ]
+                            }
+                          },
                           "occurredAt": {
                             "type": "string"
                           },
@@ -31153,6 +31982,8 @@
                           "cashSessionId",
                           "cashierId",
                           "cashierName",
+                          "registerCode",
+                          "paymentMethods",
                           "occurredAt",
                           "createdAt",
                           "subtotalCents",
@@ -31718,6 +32549,21 @@
                     "cashierName": {
                       "type": "string"
                     },
+                    "registerCode": {
+                      "type": "string"
+                    },
+                    "paymentMethods": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "CASH",
+                          "PIX",
+                          "DEBIT_CARD",
+                          "CREDIT_CARD"
+                        ]
+                      }
+                    },
                     "occurredAt": {
                       "type": "string"
                     },
@@ -32041,6 +32887,8 @@
                     "cashSessionId",
                     "cashierId",
                     "cashierName",
+                    "registerCode",
+                    "paymentMethods",
                     "occurredAt",
                     "createdAt",
                     "subtotalCents",
@@ -32622,6 +33470,21 @@
                     "cashierName": {
                       "type": "string"
                     },
+                    "registerCode": {
+                      "type": "string"
+                    },
+                    "paymentMethods": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "CASH",
+                          "PIX",
+                          "DEBIT_CARD",
+                          "CREDIT_CARD"
+                        ]
+                      }
+                    },
                     "occurredAt": {
                       "type": "string"
                     },
@@ -32980,6 +33843,8 @@
                     "cashSessionId",
                     "cashierId",
                     "cashierName",
+                    "registerCode",
+                    "paymentMethods",
                     "occurredAt",
                     "createdAt",
                     "subtotalCents",
@@ -33777,6 +34642,21 @@
                     "cashierName": {
                       "type": "string"
                     },
+                    "registerCode": {
+                      "type": "string"
+                    },
+                    "paymentMethods": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "CASH",
+                          "PIX",
+                          "DEBIT_CARD",
+                          "CREDIT_CARD"
+                        ]
+                      }
+                    },
                     "occurredAt": {
                       "type": "string"
                     },
@@ -34100,6 +34980,8 @@
                     "cashSessionId",
                     "cashierId",
                     "cashierName",
+                    "registerCode",
+                    "paymentMethods",
                     "occurredAt",
                     "createdAt",
                     "subtotalCents",
@@ -40244,6 +41126,374 @@
         }
       }
     },
+    "/card-fee-rules/{ruleId}": {
+      "delete": {
+        "operationId": "deleteCardFeeRule",
+        "summary": "Delete a fee rule (owner only); past sales keep their fee",
+        "tags": [
+          "Finance"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "ruleId",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Default Response"
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "instance": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "message"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "title",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/finance/cash-flow": {
       "get": {
         "operationId": "getCashFlow",
@@ -40286,6 +41536,11 @@
                     },
                     "to": {
                       "type": "string"
+                    },
+                    "openingBalanceCents": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
                     },
                     "days": {
                       "type": "array",
@@ -40362,6 +41617,7 @@
                   "required": [
                     "from",
                     "to",
+                    "openingBalanceCents",
                     "days",
                     "totals"
                   ],

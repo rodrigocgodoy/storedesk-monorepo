@@ -66,6 +66,17 @@ cash sessions. This one records the defaults chosen while building the API.
 **Cost fields**: `unitCostCents` and `feeCents` are sent only to roles with
 `stockCost:read` (owner, manager).
 
+## Addendum (fourth QA round)
+
+- Refusing a withdrawal above the drawer lets the operator probe the expected
+  amount. After **3 refusals in one session** every new withdrawal of a cashier
+  needs a manager PIN (403 `approval_required`, reason `withdrawal`), whatever
+  the amount. The count is stored on the session and changed under its lock.
+- Changing an approval PIN needs the current PIN or the account password.
+- Over the store limit, a requester is held back only after 2 own wrong PINs.
+- A replayed `clientRequestId` returns the sale only to its cashier or to an
+  owner or manager.
+
 ## Not done (on purpose)
 
 - Fiscal document, real card/Pix, customers, public receipt link

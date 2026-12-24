@@ -43,14 +43,15 @@ pointing at a store that does not exist.
 - **In-memory limiters**: the PIN failure counters and the barcode lookup limiter live in one process and reset on restart. Move them to Redis before running more than one API instance.
 - **Barcode suggestion**: the suggested photo is only previewed (not imported into storage), there is no brand column (brand is appended to the name).
 - **Purchases**: no purchase orders, partial receiving, undo of a receipt or link to payables.
-- **Sales**: no financial entries for card and Pix (the cash flow derives them, ADR 0012), card and Pix refunds on cancel are manual, no public receipt link, no approval limit for withdrawals, cashiers cannot quick-register a product (owner and manager only).
+- **Sales**: no financial entries for card and Pix (the cash flow derives them, ADR 0012), card and Pix refunds on cancel are manual, no public receipt link, no approval for large withdrawals (only after 3 refused ones, ADR 0010), cashiers cannot quick-register a product (owner and manager only).
 - **Fresh worktree**: `pnpm api-client` fails before the first build because its typecheck needs `@repo/env` built. Run `pnpm turbo run build` first, or make the script depend on the build.
 
 ## Review notes (24/12/2026)
 
 Still open after the M2 QA fixes and the offline start:
 
-- Audit rows written before the fix keep raw ids as target labels.
+- Audit rows of members written before the fix keep raw ids as target labels.
+  The audit page still shows the internal action key.
 - Offline POS: a device that starts with no connection sells under the saved
   operator until the session expiry date, even when the session was revoked or
   the role changed on the server. The server applies its own checks when the
@@ -72,11 +73,22 @@ Still open after the M2 QA fixes and the offline start:
   `VITE_` variables, like `apps/pos`. No bundle was ever published. The
   boilerplate still has the old line; nothing checks a built bundle for
   server variables in CI yet.
-- Back office sales list: the rows carry no payment methods or register code
-  (the API does not return them), so the filters have no matching columns.
-- Finance screens (`/finance`): the cash flow shows the balance of the
-  period only, because the API returns no opening balance; a card fee rule
-  can be edited but not deleted (no endpoint).
+- Screens not wired yet (the API is ready since `fix/server-qa-4`): payment
+  methods and register code on the sales list, opening balance of the cash
+  flow, deleting a card fee rule, the current PIN or password when changing
+  the approval PIN, the manager PIN for a withdrawal after 3 refusals, and
+  no stock limit on `stockPending` variants.
+- Blind count: after 3 refusals withdrawals need a manager, but a patient
+  operator can still narrow the drawer down with many accepted withdrawals
+  and supplies between the refusals. Every one is in the audit; alert the
+  manager, or require approval for supplies too, if it happens.
+- Offline sale sent with another operator's `clientRequestId` by a cashier
+  gets 409 `sale_request_id_reused`; the POS has no text of its own for it.
+- Offline POS: the PIN check of a queued discount still reveals to the cashier
+  whether the PIN was right (`discountApprovedById`), limited by the PIN
+  attempt counter.
+- Product categories (not the financial ones) still accept names that differ
+  only by case.
 - POS: a sale that stalled, was reloaded, had its cart changed and was then
   paid offline lands in the queue as a problem (`sale_already_recorded`),
   because the first attempt may already be recorded with the old items. The

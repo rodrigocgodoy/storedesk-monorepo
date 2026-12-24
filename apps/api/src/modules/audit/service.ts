@@ -66,7 +66,14 @@ export class AuditService {
         ),
       ),
     ]
-    const [users, members] = await Promise.all([
+    const targetIds = (type: string) => [
+      ...new Set(
+        logs.flatMap(l =>
+          l.targetType === type && l.targetId ? [l.targetId] : [],
+        ),
+      ),
+    ]
+    const [users, members, sessions, pinOwners] = await Promise.all([
       prisma.users.findMany({
         where: { id: { in: actorIds } },
         select: { id: true, name: true, email: true },
@@ -75,11 +82,29 @@ export class AuditService {
         where: { id: { in: memberIds }, organizationId },
         select: { id: true, users: { select: { name: true, email: true } } },
       }),
+      prisma.cashSessions.findMany({
+        where: { id: { in: targetIds('cash_session') }, organizationId },
+        select: {
+          id: true,
+          register: { select: { code: true, name: true } },
+        },
+      }),
+      prisma.users.findMany({
+        where: { id: { in: targetIds('approval_pin') } },
+        select: { id: true, name: true, email: true },
+      }),
     ])
     const actor = new Map(users.map(u => [u.id, u.name || u.email]))
     const member = new Map(
       members.map(m => [m.id, m.users.name || m.users.email]),
     )
+    // Ids that would otherwise be shown raw: the drawer, or whose PIN it is.
+    const readable = new Map([
+      ...sessions.map(
+        s => [s.id, `${s.register.code} · ${s.register.name}`] as const,
+      ),
+      ...pinOwners.map(u => [u.id, u.name || u.email] as const),
+    ])
     return logs.map(log => {
       const meta = (log.metadata ?? {}) as Record<string, unknown>
       const name = typeof meta.name === 'string' ? meta.name : null
@@ -87,7 +112,9 @@ export class AuditService {
         ...log,
         actorName: log.actorId ? (actor.get(log.actorId) ?? null) : null,
         targetLabel:
-          (log.targetId ? member.get(log.targetId) : undefined) ??
+          (log.targetId
+            ? (member.get(log.targetId) ?? readable.get(log.targetId))
+            : undefined) ??
           (log.targetType !== 'member' ? name : null) ??
           log.targetId ??
           null,

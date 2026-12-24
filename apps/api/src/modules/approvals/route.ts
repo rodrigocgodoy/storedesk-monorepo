@@ -27,9 +27,14 @@ export const approvalsRoute = tp(async scope => {
       schema: {
         tags: ['Approvals'],
         operationId: 'setApprovalPin',
-        summary: 'Set or change my approval PIN (owner and manager)',
+        summary:
+          'Set my approval PIN, or change it with the current PIN or password (owner and manager)',
         body: setPinBodySchema,
-        response: { 200: pinStatusSchema, ...errors },
+        response: {
+          200: pinStatusSchema,
+          ...errors,
+          429: approvalErrorSchema,
+        },
       },
     },
     async (request, reply) => {
@@ -37,6 +42,11 @@ export const approvalsRoute = tp(async scope => {
         approvalPin: ['manage'],
       })
       if (!ctx) return reply
+      await approvals.confirmChange(
+        ctx.organizationId,
+        ctx.userId,
+        request.body,
+      )
       await approvals.setPin(ctx.organizationId, ctx.userId, request.body.pin)
       await audit.record({
         action: AUDIT_ACTIONS.approvalPinSet,
