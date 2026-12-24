@@ -25,7 +25,11 @@ import { Route as AppAuditRouteImport } from './routes/_app/audit'
 import { Route as AppApiKeysRouteImport } from './routes/_app/api-keys'
 import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppPaidRouteImport } from './routes/_app/_paid'
+import { Route as AppSalesIndexRouteImport } from './routes/_app/sales/index'
+import { Route as AppRegistersIndexRouteImport } from './routes/_app/registers/index'
 import { Route as AppProductsIndexRouteImport } from './routes/_app/products/index'
+import { Route as AppSalesSaleIdRouteImport } from './routes/_app/sales/$saleId'
+import { Route as AppRegistersSessionIdRouteImport } from './routes/_app/registers/$sessionId'
 import { Route as AppProductsNewRouteImport } from './routes/_app/products/new'
 import { Route as AppProductsProductIdRouteImport } from './routes/_app/products/$productId'
 import { Route as AppAcceptInvitationInvitationIdRouteImport } from './routes/_app/accept-invitation.$invitationId'
@@ -108,9 +112,29 @@ const AppPaidRoute = AppPaidRouteImport.update({
   id: '/_paid',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSalesIndexRoute = AppSalesIndexRouteImport.update({
+  id: '/sales/',
+  path: '/sales/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRegistersIndexRoute = AppRegistersIndexRouteImport.update({
+  id: '/registers/',
+  path: '/registers/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProductsIndexRoute = AppProductsIndexRouteImport.update({
   id: '/products/',
   path: '/products/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSalesSaleIdRoute = AppSalesSaleIdRouteImport.update({
+  id: '/sales/$saleId',
+  path: '/sales/$saleId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRegistersSessionIdRoute = AppRegistersSessionIdRouteImport.update({
+  id: '/registers/$sessionId',
+  path: '/registers/$sessionId',
   getParentRoute: () => AppRoute,
 } as any)
 const AppProductsNewRoute = AppProductsNewRouteImport.update({
@@ -153,7 +177,11 @@ export interface FileRoutesByFullPath {
   '/accept-invitation/$invitationId': typeof AppAcceptInvitationInvitationIdRoute
   '/products/$productId': typeof AppProductsProductIdRoute
   '/products/new': typeof AppProductsNewRoute
+  '/registers/$sessionId': typeof AppRegistersSessionIdRoute
+  '/sales/$saleId': typeof AppSalesSaleIdRoute
   '/products/': typeof AppProductsIndexRoute
+  '/registers/': typeof AppRegistersIndexRoute
+  '/sales/': typeof AppSalesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
@@ -173,7 +201,11 @@ export interface FileRoutesByTo {
   '/accept-invitation/$invitationId': typeof AppAcceptInvitationInvitationIdRoute
   '/products/$productId': typeof AppProductsProductIdRoute
   '/products/new': typeof AppProductsNewRoute
+  '/registers/$sessionId': typeof AppRegistersSessionIdRoute
+  '/sales/$saleId': typeof AppSalesSaleIdRoute
   '/products': typeof AppProductsIndexRoute
+  '/registers': typeof AppRegistersIndexRoute
+  '/sales': typeof AppSalesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -197,7 +229,11 @@ export interface FileRoutesById {
   '/_app/accept-invitation/$invitationId': typeof AppAcceptInvitationInvitationIdRoute
   '/_app/products/$productId': typeof AppProductsProductIdRoute
   '/_app/products/new': typeof AppProductsNewRoute
+  '/_app/registers/$sessionId': typeof AppRegistersSessionIdRoute
+  '/_app/sales/$saleId': typeof AppSalesSaleIdRoute
   '/_app/products/': typeof AppProductsIndexRoute
+  '/_app/registers/': typeof AppRegistersIndexRoute
+  '/_app/sales/': typeof AppSalesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -219,7 +255,11 @@ export interface FileRouteTypes {
     | '/accept-invitation/$invitationId'
     | '/products/$productId'
     | '/products/new'
+    | '/registers/$sessionId'
+    | '/sales/$saleId'
     | '/products/'
+    | '/registers/'
+    | '/sales/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -239,7 +279,11 @@ export interface FileRouteTypes {
     | '/accept-invitation/$invitationId'
     | '/products/$productId'
     | '/products/new'
+    | '/registers/$sessionId'
+    | '/sales/$saleId'
     | '/products'
+    | '/registers'
+    | '/sales'
   id:
     | '__root__'
     | '/_app'
@@ -262,7 +306,11 @@ export interface FileRouteTypes {
     | '/_app/accept-invitation/$invitationId'
     | '/_app/products/$productId'
     | '/_app/products/new'
+    | '/_app/registers/$sessionId'
+    | '/_app/sales/$saleId'
     | '/_app/products/'
+    | '/_app/registers/'
+    | '/_app/sales/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -384,11 +432,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPaidRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/sales/': {
+      id: '/_app/sales/'
+      path: '/sales'
+      fullPath: '/sales/'
+      preLoaderRoute: typeof AppSalesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/registers/': {
+      id: '/_app/registers/'
+      path: '/registers'
+      fullPath: '/registers/'
+      preLoaderRoute: typeof AppRegistersIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/products/': {
       id: '/_app/products/'
       path: '/products'
       fullPath: '/products/'
       preLoaderRoute: typeof AppProductsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sales/$saleId': {
+      id: '/_app/sales/$saleId'
+      path: '/sales/$saleId'
+      fullPath: '/sales/$saleId'
+      preLoaderRoute: typeof AppSalesSaleIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/registers/$sessionId': {
+      id: '/_app/registers/$sessionId'
+      path: '/registers/$sessionId'
+      fullPath: '/registers/$sessionId'
+      preLoaderRoute: typeof AppRegistersSessionIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/products/new': {
@@ -449,7 +525,11 @@ interface AppRouteChildren {
   AppAcceptInvitationInvitationIdRoute: typeof AppAcceptInvitationInvitationIdRoute
   AppProductsProductIdRoute: typeof AppProductsProductIdRoute
   AppProductsNewRoute: typeof AppProductsNewRoute
+  AppRegistersSessionIdRoute: typeof AppRegistersSessionIdRoute
+  AppSalesSaleIdRoute: typeof AppSalesSaleIdRoute
   AppProductsIndexRoute: typeof AppProductsIndexRoute
+  AppRegistersIndexRoute: typeof AppRegistersIndexRoute
+  AppSalesIndexRoute: typeof AppSalesIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -468,7 +548,11 @@ const AppRouteChildren: AppRouteChildren = {
   AppAcceptInvitationInvitationIdRoute: AppAcceptInvitationInvitationIdRoute,
   AppProductsProductIdRoute: AppProductsProductIdRoute,
   AppProductsNewRoute: AppProductsNewRoute,
+  AppRegistersSessionIdRoute: AppRegistersSessionIdRoute,
+  AppSalesSaleIdRoute: AppSalesSaleIdRoute,
   AppProductsIndexRoute: AppProductsIndexRoute,
+  AppRegistersIndexRoute: AppRegistersIndexRoute,
+  AppSalesIndexRoute: AppSalesIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

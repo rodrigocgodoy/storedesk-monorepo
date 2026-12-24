@@ -18,9 +18,7 @@ test.skip(
   'precisa da stack completa — use `pnpm test:e2e` na raiz',
 )
 
-test('criar conta leva ao dashboard com os dados do GET /me', async ({
-  page,
-}) => {
+test('criar conta leva ao painel e sair volta ao login', async ({ page }) => {
   // E-mail único por execução: o banco é efêmero, mas retries dentro da mesma
   // execução reusariam o e-mail e esbarrariam no cadastro duplicado.
   const email = `e2e-${randomUUID()}@test.dev`
@@ -42,19 +40,19 @@ test('criar conta leva ao dashboard com os dados do GET /me', async ({
     .getByRole('button')
     .click()
 
-  // O redirect pós-cadastro é o dashboard.
-  await page.waitForURL(/\/dashboard/)
+  // O redirect pós-cadastro é o painel, na raiz.
+  await page.waitForURL(url => url.pathname === '/')
 
-  // Escopado no `<dl>` que o dashboard preenche com a resposta do `GET /me`.
-  // Sem esse escopo, o nome também casaria com o seletor de organização (o
-  // signup cria uma org pessoal homônima) — e o teste passaria sem provar que
-  // a requisição aconteceu.
-  const meFields = page.locator('dl')
-  await expect(meFields.getByText(email)).toBeVisible()
-  await expect(meFields.getByText(name)).toBeVisible()
+  // Escopado no menu da conta: o nome também casaria com o seletor de
+  // organização (o signup cria uma org pessoal homônima).
+  await page
+    .getByRole('button', { name: /sua conta|your account|tu cuenta/i })
+    .click()
+  await expect(page.getByRole('menu').getByText(email)).toBeVisible()
+  await expect(page.getByRole('menu').getByText(name)).toBeVisible()
 
   // Logout devolve ao login e a rota protegida deixa de abrir.
-  await page.getByRole('button', { name: /sair|sign out|salir/i }).click()
+  await page.getByRole('menuitem', { name: /sair|sign out|salir/i }).click()
   await page.waitForURL(/\/login/)
 
   await page.goto('/dashboard')

@@ -18,7 +18,9 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { NotificationBell } from '@/components/notification-bell'
 import { OrgSwitcher } from '@/components/org-switcher'
+import { UserMenu } from '@/components/shell/user-menu'
 import { POS_URL } from '@/lib/config'
 import { useStoreRole } from '@/lib/use-store-role'
 
@@ -47,7 +49,14 @@ function NavLink({
   label,
   badge,
 }: {
-  to: '/dashboard' | '/products' | '/stock' | '/suppliers' | '/organization'
+  to:
+    | '/'
+    | '/sales'
+    | '/registers'
+    | '/products'
+    | '/stock'
+    | '/suppliers'
+    | '/organization'
   icon: LucideIcon
   label: string
   badge?: number
@@ -56,6 +65,7 @@ function NavLink({
     <Link
       to={to}
       title={label}
+      activeOptions={{ exact: to === '/', includeSearch: false }}
       className={cn(
         ITEM,
         'press text-muted-foreground hover:bg-secondary hover:text-foreground data-[status=active]:bg-secondary data-[status=active]:text-foreground',
@@ -122,13 +132,17 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <nav aria-label={t('nav.label')} className="flex flex-col gap-4">
           <Group label={t('nav.store')}>
-            <NavLink
-              to="/dashboard"
-              icon={LayoutDashboard}
-              label={t('nav.dashboard')}
-            />
-            <Coming icon={Receipt} label={t('nav.sales')} />
-            <Coming icon={Monitor} label={t('nav.registers')} />
+            <NavLink to="/" icon={LayoutDashboard} label={t('nav.dashboard')} />
+            {canManage && (
+              <>
+                <NavLink to="/sales" icon={Receipt} label={t('nav.sales')} />
+                <NavLink
+                  to="/registers"
+                  icon={Monitor}
+                  label={t('nav.registers')}
+                />
+              </>
+            )}
             <a
               href={POS_URL}
               target="_blank"
@@ -193,15 +207,19 @@ export function AppShell({ children }: { children: ReactNode }) {
               {t('nav.coming')}
             </span>
           </div>
-          <a
-            href={POS_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="press inline-flex h-[38px] shrink-0 items-center gap-2 rounded-full bg-secondary px-4 font-semibold text-sm"
-          >
-            {t('nav.openRegister')}
-            <ExternalLink aria-hidden className="size-4" />
-          </a>
+          <div className="flex shrink-0 items-center gap-2">
+            <NotificationBell />
+            <UserMenu />
+            <a
+              href={POS_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="press inline-flex h-[38px] shrink-0 items-center gap-2 rounded-full bg-secondary px-4 font-semibold text-sm"
+            >
+              {t('nav.openRegister')}
+              <ExternalLink aria-hidden className="size-4" />
+            </a>
+          </div>
         </div>
         <main className="flex min-w-0 flex-1 flex-col">{children}</main>
       </div>
