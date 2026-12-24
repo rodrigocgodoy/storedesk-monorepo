@@ -693,6 +693,34 @@ export const en = {
     form: {
       fillFromBarcode: 'Fill from barcode',
       internalCode: 'Generate internal code',
+      suggest: {
+        needCode: 'Type a barcode on a variant first.',
+        loading: 'Looking up code {{code}}…',
+        title: 'Suggestion for code {{code}}',
+        brand: 'Brand: {{brand}}',
+        photo: 'Suggested photo (preview only, not saved)',
+        noPhoto: 'No suggested photo.',
+        replaceTitle: 'Replace the name?',
+        replaceDescription:
+          'You already typed “{{current}}”. The suggestion is “{{suggested}}”. Replace it with the suggested name?',
+        replaceConfirm: 'Replace name',
+        errors: {
+          invalid: 'This code is not valid. Check the digits and try again.',
+          notFound:
+            'We did not find this code in the public database. Fill in the product by hand.',
+          rateLimited:
+            'Too many lookups in a row. Wait a minute and try again.',
+          unavailable:
+            'Code lookup is turned off or down. Fill in by hand: saving works as usual.',
+          failed: 'Could not look up the code right now.',
+        },
+      },
+      generate: {
+        hint: 'Save the product first: only saved variants without a code get an internal code.',
+        done_one: 'Internal code generated.',
+        done_other: '{{count}} internal codes generated.',
+        failed: 'Could not generate the internal code.',
+      },
       newTitle: 'New product',
       name: 'Name',
       noCategory: 'No category',

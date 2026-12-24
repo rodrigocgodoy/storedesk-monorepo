@@ -702,6 +702,35 @@ export const ptBR = {
     form: {
       fillFromBarcode: 'Preencher pelo código',
       internalCode: 'Gerar código interno',
+      suggest: {
+        needCode: 'Digite um código de barras em uma variação primeiro.',
+        loading: 'Consultando o código {{code}}…',
+        title: 'Sugestão para o código {{code}}',
+        brand: 'Marca: {{brand}}',
+        photo: 'Foto sugerida (só pré-visualização, não é salva)',
+        noPhoto: 'Sem foto sugerida.',
+        replaceTitle: 'Trocar o nome?',
+        replaceDescription:
+          'Você já digitou “{{current}}”. A sugestão é “{{suggested}}”. Trocar pelo nome sugerido?',
+        replaceConfirm: 'Trocar nome',
+        errors: {
+          invalid:
+            'Esse código não é válido. Confira os números e tente de novo.',
+          notFound:
+            'Não achamos esse código na base pública. Preencha o produto à mão.',
+          rateLimited:
+            'Muitas consultas seguidas. Espere um minuto e tente de novo.',
+          unavailable:
+            'A consulta por código está desligada ou fora do ar. Preencha à mão: o cadastro funciona normalmente.',
+          failed: 'Não foi possível consultar o código agora.',
+        },
+      },
+      generate: {
+        hint: 'Salve o produto antes: só variações salvas e sem código ganham um código interno.',
+        done_one: 'Código interno gerado.',
+        done_other: '{{count}} códigos internos gerados.',
+        failed: 'Não foi possível gerar o código interno.',
+      },
       newTitle: 'Novo produto',
       name: 'Nome',
       noCategory: 'Sem categoria',

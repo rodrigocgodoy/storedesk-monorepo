@@ -703,6 +703,35 @@ export const es = {
     form: {
       fillFromBarcode: 'Completar por código',
       internalCode: 'Generar código interno',
+      suggest: {
+        needCode: 'Escribe primero un código de barras en una variante.',
+        loading: 'Consultando el código {{code}}…',
+        title: 'Sugerencia para el código {{code}}',
+        brand: 'Marca: {{brand}}',
+        photo: 'Foto sugerida (solo vista previa, no se guarda)',
+        noPhoto: 'Sin foto sugerida.',
+        replaceTitle: '¿Cambiar el nombre?',
+        replaceDescription:
+          'Ya escribiste “{{current}}”. La sugerencia es “{{suggested}}”. ¿Cambiarlo por el nombre sugerido?',
+        replaceConfirm: 'Cambiar nombre',
+        errors: {
+          invalid:
+            'Este código no es válido. Revisa los números e inténtalo de nuevo.',
+          notFound:
+            'No encontramos este código en la base pública. Completa el producto a mano.',
+          rateLimited:
+            'Demasiadas consultas seguidas. Espera un minuto e inténtalo de nuevo.',
+          unavailable:
+            'La consulta por código está apagada o fuera de servicio. Completa a mano: el registro funciona normalmente.',
+          failed: 'No se pudo consultar el código ahora.',
+        },
+      },
+      generate: {
+        hint: 'Guarda el producto antes: solo las variantes guardadas y sin código reciben un código interno.',
+        done_one: 'Código interno generado.',
+        done_other: '{{count}} códigos internos generados.',
+        failed: 'No se pudo generar el código interno.',
+      },
       newTitle: 'Nuevo producto',
       name: 'Nombre',
       noCategory: 'Sin categoría',

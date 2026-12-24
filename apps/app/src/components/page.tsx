@@ -100,7 +100,7 @@ export function Thumb({
       )}
     >
       {src ? (
-        <img src={src} alt="" className="size-full object-contain" />
+        <img src={src} alt="" className="size-full object-cover" />
       ) : (
         <ImageIcon aria-hidden className="size-4 text-input" />
       )}

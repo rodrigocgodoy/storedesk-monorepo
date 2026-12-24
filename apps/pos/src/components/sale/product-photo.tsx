@@ -2,7 +2,7 @@ import { cn } from '@repo/ui/lib/utils'
 import { ImageIcon } from 'lucide-react'
 import { useState } from 'react'
 
-/** Photo on the light `--photo` surface, never cropped; placeholder without one. */
+/** Photo filling its box (cropped to cover, never letterboxed); placeholder without one. */
 export function ProductPhoto({
   url,
   className,
@@ -25,7 +25,7 @@ export function ProductPhoto({
           alt=""
           loading="lazy"
           onError={() => setFailedUrl(url)}
-          className="absolute inset-0 size-full object-contain mix-blend-multiply"
+          className="absolute inset-0 size-full object-cover mix-blend-multiply"
         />
       ) : (
         <ImageIcon
