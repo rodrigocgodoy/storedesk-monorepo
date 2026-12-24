@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { CashDialog } from '@/components/cash/cash-dialog'
 import { DoneScreen } from '@/components/payment/done-screen'
 import { PaymentScreen } from '@/components/payment/payment-screen'
+import { SessionSales } from '@/components/sales/session-sales'
 import { ConnectionChip } from '@/components/shared/connection-chip'
 import { Logo } from '@/components/shared/logo'
 import { useBarcode } from '@/hooks/use-barcode'
@@ -51,6 +52,7 @@ export function SaleScreen({
   const { canManage } = useRole()
   const queryClient = useQueryClient()
   const [cashOpen, setCashOpen] = useState(false)
+  const [salesOpen, setSalesOpen] = useState(false)
   const search = useRef<HTMLInputElement>(null)
 
   const add = useCallback(
@@ -195,8 +197,20 @@ export function SaleScreen({
           >
             {t('cash.button')} {session.registerCode}
           </button>
+          <button
+            type="button"
+            onClick={() => setSalesOpen(true)}
+            className="press h-10 rounded-full bg-secondary px-4 font-medium text-sm"
+          >
+            {t('sales.button')}
+          </button>
           <ConnectionChip />
         </div>
+        <SessionSales
+          sessionId={session.id}
+          open={salesOpen}
+          onOpenChange={setSalesOpen}
+        />
         <CashDialog
           storeId={storeId}
           session={session}
