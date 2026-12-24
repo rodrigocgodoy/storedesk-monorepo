@@ -11,6 +11,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ErrorState, Panel } from '@/components/page'
 import { dayBound } from '@/lib/dates'
+import { loadFailed } from '@/lib/load-failed'
 import { formatCents } from '@/lib/money'
 import { variantLabel } from '@/lib/variant-label'
 
@@ -57,7 +58,7 @@ export function Attention({
   return (
     <Panel className="p-5">
       <h2 className="font-semibold text-sm">{t('home.attention')}</h2>
-      {queries.some(query => query.isError) ? (
+      {queries.some(loadFailed) ? (
         <ErrorState
           onRetry={() => {
             for (const query of queries) query.refetch()

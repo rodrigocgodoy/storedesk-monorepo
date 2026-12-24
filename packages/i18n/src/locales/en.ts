@@ -749,6 +749,9 @@ export const en = {
       registerBusyHelp: 'Ask a manager to close that register.',
       registerBusyClose:
         'You can close that register in the back office, under Registers.',
+      otherRegister: 'Open on another register',
+      registerOption: '{{code}} · {{name}}',
+      registerOptionsFailed: 'Could not load the list of registers.',
       confirmCounted: 'Close with {{amount}} counted? This cannot be undone.',
       confirmCountedAction: 'Confirm close',
       needsInternet: 'No internet. Connect to continue.',
@@ -804,6 +807,8 @@ export const en = {
       pending: 'Pending sync',
       pendingHint:
         'Sale not sent to the server yet. This receipt is provisional.',
+      paper: 'Paper width',
+      orderDiscount: 'Order discount',
       itemFallback: 'Item',
       notFiscal: 'Not a fiscal document',
     },
@@ -893,6 +898,8 @@ export const en = {
       sending: 'Sending…',
       removePayment: 'Remove payment',
       installments: 'Installments',
+      pixNeedsInternet:
+        'Pix needs internet. Pick another payment method or wait for the connection to return.',
       alreadySaved:
         'This sale had already been recorded as {{code}} ({{total}}). The items already paid were removed from the cart. Check Register sales.',
       priceChanged:
@@ -944,6 +951,9 @@ export const en = {
       title: 'Sale complete',
       code: 'Sale {{code}}',
       total: 'Total',
+      refused:
+        'The server refused this sale and it was not recorded. Call the manager before handing over the goods.',
+      codeChanged: 'The final sale number is {{code}}.',
       newSale: 'New sale',
       stockConflict:
         'This sale left an item with negative stock. The manager will review it.',
@@ -1185,6 +1195,11 @@ export const en = {
         invalidRange: 'Choose a period of up to 93 days.',
         empty: 'Add bills to see the forecast.',
         inOut: 'In {{in}} · out {{out}}',
+        hiddenDays_one: '{{count}} day with no movement hidden',
+        hiddenDays_other: '{{count}} days with no movement hidden',
+        showAllDays: 'Show all days',
+        hideEmptyDays: 'Hide days with no movement',
+        allDaysShown: 'All days are shown',
         day: 'Day',
         columns: {
           forecastIn: 'Coming in',

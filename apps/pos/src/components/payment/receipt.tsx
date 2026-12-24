@@ -2,11 +2,18 @@ import { getSaleReceipt } from '@repo/api-client/hooks'
 import { formatQuantity } from '@repo/money/money'
 import { ReceiptSheet } from '@repo/ui/components/receipt-sheet'
 import { formatCents } from '@repo/ui/lib/money'
+import type { PaperWidth } from '@repo/ui/lib/print-receipt'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 /** Loads the receipt of a sale and lays it out with the shared sheet. */
-export function Receipt({ saleId }: { saleId: string }) {
+export function Receipt({
+  saleId,
+  paper,
+}: {
+  saleId: string
+  paper?: PaperWidth
+}) {
   const { t, i18n } = useTranslation('pos')
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ['pos', 'receipt', saleId],
@@ -35,6 +42,7 @@ export function Receipt({ saleId }: { saleId: string }) {
   return (
     <ReceiptSheet
       data={data}
+      paper={paper}
       locale={i18n.language}
       formatCents={formatCents}
       formatQuantity={formatQuantity}
@@ -43,6 +51,7 @@ export function Receipt({ saleId }: { saleId: string }) {
         cancelled: t('receipt.cancelled'),
         discount: t('receipt.discount'),
         discounts: t('discount.discounts'),
+        orderDiscount: t('receipt.orderDiscount'),
         subtotal: t('cart.subtotal'),
         total: t('cart.total'),
         change: t('payment.change'),

@@ -40,8 +40,20 @@ const store = () => {
 }
 
 const listeners = new Set<() => void>()
-const emit = () => {
+const notify = () => {
   for (const listener of listeners) listener()
+}
+
+/** Tells the other tabs of this device that the queue changed. */
+const channel =
+  typeof BroadcastChannel === 'undefined'
+    ? null
+    : new BroadcastChannel('storedesk-pos-outbox')
+channel?.addEventListener('message', notify)
+
+const emit = () => {
+  notify()
+  channel?.postMessage('changed')
 }
 
 export function onOutboxChange(listener: () => void) {
@@ -117,4 +129,31 @@ export async function loadSnapshot<T>(key: string): Promise<T | undefined> {
   } catch {
     return undefined
   }
+}
+
+/** What the server answered for a queued sale once it was sent. */
+export interface SentSale {
+  id: string
+  code: string
+  hasStockConflict: boolean
+}
+
+const SENT_KEY = 'sent-sales'
+const SENT_KEEP = 50
+
+/**
+ * Keeps the answer for the last queued sales that were sent, so a "sale done"
+ * screen can show the final number after a reload or when another tab sent it.
+ */
+export async function saveSentSale(requestId: string, sent: SentSale) {
+  const all = (await loadSnapshot<Record<string, SentSale>>(SENT_KEY)) ?? {}
+  delete all[requestId]
+  const recent = Object.entries({ ...all, [requestId]: sent }).slice(-SENT_KEEP)
+  await saveSnapshot(SENT_KEY, Object.fromEntries(recent))
+}
+
+export async function loadSentSale(
+  requestId: string,
+): Promise<SentSale | undefined> {
+  return (await loadSnapshot<Record<string, SentSale>>(SENT_KEY))?.[requestId]
 }

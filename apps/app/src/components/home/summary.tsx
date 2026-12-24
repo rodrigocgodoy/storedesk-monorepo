@@ -70,17 +70,19 @@ export function Summary({
 
   return (
     <Panel className="grid grid-cols-[1.4fr_1fr_1fr_1fr] divide-x divide-border max-[1180px]:grid-cols-2 max-[1180px]:divide-x-0">
-      <div className="p-5">
+      <div className="min-w-0 p-5">
         <p className="text-muted-foreground text-xs">{t('home.revenue')}</p>
-        <p className="font-[680] text-3xl text-primary tabular-nums tracking-[-0.04em]">
+        <p className="font-[680] text-2xl text-primary tabular-nums tracking-[-0.04em] [overflow-wrap:anywhere] sm:text-3xl">
           {formatCents(data.revenueCents)}
         </p>
         {change(data.revenueCents, previous.revenueCents)}
       </div>
       {figures.map(figure => (
-        <div key={figure.label} className="p-5">
+        <div key={figure.label} className="min-w-0 p-5">
           <p className="text-muted-foreground text-xs">{figure.label}</p>
-          <p className="font-[640] text-xl tabular-nums">{figure.value}</p>
+          <p className="font-[640] text-xl tabular-nums [overflow-wrap:anywhere]">
+            {figure.value}
+          </p>
           <p className="text-muted-foreground text-xs">{figure.note}</p>
           {figure.change}
         </div>

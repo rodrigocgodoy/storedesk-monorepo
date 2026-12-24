@@ -96,13 +96,13 @@ function NotificationsPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
-      <header className="flex items-center justify-between gap-3">
+    <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-6 [&>*]:min-w-0">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-semibold text-2xl">{t('title')}</h1>
           <p className="text-muted-foreground text-sm">{t('description')}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
             size="sm"
@@ -122,7 +122,7 @@ function NotificationsPage() {
 
       {/* Lista */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-3">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
           <CardTitle>{t('title')}</CardTitle>
           <Button
             variant="ghost"
@@ -146,7 +146,7 @@ function NotificationsPage() {
                 onClick={() => !n.read && handleMarkRead(n.id)}
                 className={`flex flex-col gap-1 rounded-md border p-3 text-left ${n.read ? 'opacity-60' : 'bg-accent/30'}`}
               >
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {!n.read && (
                     <span className="size-2 rounded-full bg-primary" />
                   )}

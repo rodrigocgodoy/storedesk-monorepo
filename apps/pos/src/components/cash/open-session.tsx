@@ -5,7 +5,7 @@ import { CentsInput } from '@/components/shared/cents-input'
 import { ConnectionChip } from '@/components/shared/connection-chip'
 import { Logo } from '@/components/shared/logo'
 import { SignOutDialog } from '@/components/shared/sign-out-dialog'
-import { useCashActions } from '@/hooks/use-cash-session'
+import { useCashActions, useRegisters } from '@/hooks/use-cash-session'
 import { useRole } from '@/hooks/use-role'
 import { useSignOut } from '@/hooks/use-sign-out'
 import { type ApiProblem, parseApiError } from '@/lib/api-error'
@@ -18,33 +18,42 @@ export function OpenSession({ storeId }: { storeId: string }) {
   const [float, setFloat] = useState<number | null>(0)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [registerId, setRegisterId] = useState('')
   const [holder, setHolder] = useState<ApiProblem['holder']>(null)
   const { canManage } = useRole()
   const leaving = useSignOut(storeId)
   const fieldId = useId()
+  const registerFieldId = useId()
+  // Once the default register was busy, the picker stays for this screen.
+  const [picker, setPicker] = useState(false)
+  const registers = useRegisters(storeId, picker)
   const tooHigh = float !== null && float > MAX_CASH_CENTS
 
   function submit() {
     if (float === null || tooHigh || open.isPending) return
     setError(null)
     setBusy(false)
-    open.mutate(float, {
-      onError: failure => {
-        const problem = parseApiError(failure)
-        const { code, network } = problem
-        setHolder(problem.holder)
-        setBusy(code === 'cash_register_busy')
-        setError(
-          network
-            ? t('cash.needsInternet')
-            : code === 'cash_register_busy'
-              ? t('cash.registerBusy')
-              : code === 'cash_session_already_open'
-                ? t('cash.alreadyOpen')
-                : t('cash.openFailed'),
-        )
+    open.mutate(
+      { openingFloatCents: float, ...(registerId ? { registerId } : {}) },
+      {
+        onError: failure => {
+          const problem = parseApiError(failure)
+          const { code, network } = problem
+          setHolder(problem.holder)
+          setBusy(code === 'cash_register_busy')
+          if (code === 'cash_register_busy') setPicker(true)
+          setError(
+            network
+              ? t('cash.needsInternet')
+              : code === 'cash_register_busy'
+                ? t('cash.registerBusy')
+                : code === 'cash_session_already_open'
+                  ? t('cash.alreadyOpen')
+                  : t('cash.openFailed'),
+          )
+        },
       },
-    })
+    )
   }
 
   return (
@@ -77,6 +86,32 @@ export function OpenSession({ storeId }: { storeId: string }) {
             </p>
           )}
         </div>
+        {picker && registers.data && registers.data.length > 1 && (
+          <div className="grid gap-2 font-medium text-sm">
+            <label htmlFor={registerFieldId}>{t('cash.otherRegister')}</label>
+            <select
+              id={registerFieldId}
+              value={registerId}
+              onChange={event => setRegisterId(event.target.value)}
+              className="h-12 w-full rounded-md border bg-card px-3 text-base outline-none focus:border-primary"
+            >
+              <option value="">—</option>
+              {registers.data.map(item => (
+                <option key={item.id} value={item.id}>
+                  {t('cash.registerOption', {
+                    code: item.code,
+                    name: item.name,
+                  })}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        {picker && registers.isError && (
+          <p role="alert" className="text-destructive text-sm">
+            {t('cash.registerOptionsFailed')}
+          </p>
+        )}
         {error && (
           <div role="alert" className="grid gap-1 text-destructive text-sm">
             <p>{error}</p>

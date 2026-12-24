@@ -4,6 +4,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@repo/ui/components/dialog'
+import { PaperToggle, usePaperWidth } from '@repo/ui/components/receipt-paper'
+import { printReceipt } from '@repo/ui/lib/print-receipt'
 import { Printer } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { OutboxEntry } from '@/lib/outbox'
@@ -24,12 +26,13 @@ export function ReceiptDialog({
   onClose,
 }: ReceiptDialogProps) {
   const { t } = useTranslation('pos')
+  const [paper, setPaper] = usePaperWidth()
   return (
     <Dialog
       open={saleId !== null || queued !== null}
       onOpenChange={open => !open && onClose()}
     >
-      <DialogContent className="max-h-[92dvh] max-w-md grid-rows-[auto_auto_minmax(0,1fr)_auto] gap-3 overflow-hidden rounded-xl bg-card p-5">
+      <DialogContent className="max-h-[92dvh] max-w-md grid-rows-[auto_auto_minmax(0,1fr)_auto_auto] gap-3 overflow-hidden rounded-xl bg-card p-5">
         <DialogTitle className="font-semibold text-lg tracking-tight">
           {t('receipt.title')}
         </DialogTitle>
@@ -38,14 +41,19 @@ export function ReceiptDialog({
         </DialogDescription>
         <div className="min-h-0 overflow-auto rounded-md border bg-white">
           {queued ? (
-            <QueuedReceipt entry={queued} />
+            <QueuedReceipt entry={queued} paper={paper} />
           ) : (
-            saleId && <Receipt saleId={saleId} />
+            saleId && <Receipt saleId={saleId} paper={paper} />
           )}
         </div>
+        <PaperToggle
+          value={paper}
+          onChange={setPaper}
+          label={t('receipt.paper')}
+        />
         <button
           type="button"
-          onClick={() => window.print()}
+          onClick={() => printReceipt(paper)}
           className="press flex h-12 items-center justify-center gap-2 rounded-full bg-primary font-bold text-primary-foreground"
         >
           <Printer aria-hidden className="size-4" />

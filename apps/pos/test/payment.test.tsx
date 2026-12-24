@@ -258,6 +258,19 @@ describe('PaymentScreen: one request id per sale', () => {
     online.mockRestore()
   })
 
+  it('does not queue a Pix payment when the network drops', async () => {
+    api.createSale.mockRejectedValueOnce(new Error('Network Error'))
+    const { onDone } = await mount()
+    const before = (await listOutbox('store-1')).length
+    await click(/Pix/)
+    await click(/Receber/)
+    expect(
+      await screen.findByText(/Pix precisa de internet/),
+    ).toBeInTheDocument()
+    expect(onDone).not.toHaveBeenCalled()
+    expect(await listOutbox('store-1')).toHaveLength(before)
+  })
+
   it('takes the next sale code on sale_code_taken and keeps the request id', async () => {
     api.createSale
       .mockImplementationOnce(() => problem(409, { code: 'sale_code_taken' }))

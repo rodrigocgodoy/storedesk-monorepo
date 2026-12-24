@@ -193,8 +193,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-border border-b px-7">
-          <div className="relative w-full max-w-md">
+        <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-border border-b px-4 sm:px-7">
+          <div className="relative w-full min-w-0 max-w-md">
             <Search
               aria-hidden
               className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -204,9 +204,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               disabled
               aria-label={t('search.label')}
               placeholder={t('search.placeholder')}
-              className="h-9 w-full cursor-default rounded-md border border-border bg-card pr-20 pl-9 text-sm placeholder:text-muted-foreground"
+              className="h-9 w-full min-w-0 cursor-default rounded-md border border-border bg-card pr-3 pl-9 text-sm placeholder:text-muted-foreground sm:pr-20"
             />
-            <span className="absolute top-1/2 right-3 -translate-y-1/2 text-2xs text-muted-foreground">
+            <span className="absolute top-1/2 right-3 hidden -translate-y-1/2 text-2xs text-muted-foreground sm:inline">
               {t('nav.coming')}
             </span>
           </div>
@@ -217,9 +217,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               href={POS_URL}
               target="_blank"
               rel="noreferrer"
-              className="press inline-flex h-[38px] shrink-0 items-center gap-2 rounded-full bg-secondary px-4 font-semibold text-sm"
+              aria-label={t('nav.openRegister')}
+              className="press inline-flex h-[38px] shrink-0 items-center gap-2 rounded-full bg-secondary px-3 font-semibold text-sm sm:px-4"
             >
-              {t('nav.openRegister')}
+              <span className="hidden sm:inline">{t('nav.openRegister')}</span>
               <ExternalLink aria-hidden className="size-4" />
             </a>
           </div>

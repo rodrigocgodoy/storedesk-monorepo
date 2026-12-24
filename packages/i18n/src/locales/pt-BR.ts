@@ -762,6 +762,9 @@ export const ptBR = {
       registerBusyHelp: 'Peça ao gerente para fechar esse caixa.',
       registerBusyClose:
         'Você pode fechar esse caixa na retaguarda, em Caixas.',
+      otherRegister: 'Abrir em outro caixa',
+      registerOption: '{{code}} · {{name}}',
+      registerOptionsFailed: 'Não foi possível carregar a lista de caixas.',
       confirmCounted: 'Fechar com {{amount}} contados? Não dá para desfazer.',
       confirmCountedAction: 'Confirmar fechamento',
       needsInternet: 'Sem internet. Conecte para continuar.',
@@ -818,6 +821,8 @@ export const ptBR = {
       pending: 'Aguardando envio',
       pendingHint:
         'Venda ainda não enviada ao servidor. Este recibo vale como comprovante provisório.',
+      paper: 'Largura do papel',
+      orderDiscount: 'Desconto do pedido',
       itemFallback: 'Item',
       notFiscal: 'Documento sem valor fiscal',
     },
@@ -911,6 +916,8 @@ export const ptBR = {
       sending: 'Enviando…',
       removePayment: 'Remover pagamento',
       installments: 'Parcelas',
+      pixNeedsInternet:
+        'O Pix precisa de internet. Escolha outra forma de pagamento ou espere a conexão voltar.',
       alreadySaved:
         'Esta venda já tinha sido registrada como {{code}} ({{total}}). Os itens já pagos saíram do carrinho. Confira em Vendas do caixa.',
       priceChanged:
@@ -966,6 +973,9 @@ export const ptBR = {
       title: 'Venda concluída',
       code: 'Venda {{code}}',
       total: 'Total',
+      refused:
+        'O servidor recusou esta venda e ela não foi registrada. Chame o gerente antes de entregar o produto.',
+      codeChanged: 'O número final da venda é {{code}}.',
       newSale: 'Nova venda',
       stockConflict:
         'Esta venda deixou algum item com estoque negativo. O gerente vai conferir.',
@@ -1210,6 +1220,11 @@ export const ptBR = {
         invalidRange: 'Escolha um período de até 93 dias.',
         empty: 'Lance contas para ver a previsão.',
         inOut: 'Entra {{in}} · sai {{out}}',
+        hiddenDays_one: '{{count}} dia sem movimento oculto',
+        hiddenDays_other: '{{count}} dias sem movimento ocultos',
+        showAllDays: 'Mostrar todos os dias',
+        hideEmptyDays: 'Ocultar dias sem movimento',
+        allDaysShown: 'Todos os dias estão visíveis',
         day: 'Dia',
         columns: {
           forecastIn: 'A entrar',

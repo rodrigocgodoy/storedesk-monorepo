@@ -21,6 +21,7 @@ import {
 } from '@/components/page'
 import { POS_URL } from '@/lib/config'
 import { useDateFormat } from '@/lib/dates'
+import { loadFailed } from '@/lib/load-failed'
 import { useStoreRole } from '@/lib/use-store-role'
 import { openStockEntry } from '@/stores/modals/open-modals'
 
@@ -139,7 +140,7 @@ function Dashboard() {
         </Button>
       </PageHead>
 
-      {dashboard.isError ? (
+      {loadFailed(dashboard) ? (
         <Panel>
           <ErrorState onRetry={() => dashboard.refetch()} />
         </Panel>

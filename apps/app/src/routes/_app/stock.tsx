@@ -180,7 +180,7 @@ function StockPage() {
       </PageHead>
 
       <div className="flex flex-wrap items-center gap-2">
-        <nav aria-label={t('stock.title')} className="flex gap-1">
+        <nav aria-label={t('stock.title')} className="flex flex-wrap gap-1">
           {tabs.map(item => (
             <button
               key={item.id}
@@ -260,7 +260,7 @@ function StockPage() {
           </div>
         ) : (
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            <div className="relative w-72">
+            <div className="relative w-full sm:w-72">
               <Search
                 aria-hidden
                 className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"

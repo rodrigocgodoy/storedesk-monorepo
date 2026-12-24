@@ -1,5 +1,6 @@
 import { useGetCashFlow } from '@repo/api-client/hooks'
 import type { GetCashFlow200 } from '@repo/api-client/models'
+import { Button } from '@repo/ui/components/button'
 import {
   Table,
   TableBody,
@@ -9,6 +10,7 @@ import {
   TableRow,
 } from '@repo/ui/components/table'
 import { cn } from '@repo/ui/lib/utils'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DateField } from '@/components/finance/date-field'
 import {
@@ -22,6 +24,7 @@ import {
 } from '@/components/page'
 import { useDateFormat } from '@/lib/dates'
 import { localDay } from '@/lib/finance'
+import { loadFailed } from '@/lib/load-failed'
 import { formatCents } from '@/lib/money'
 
 const MAX_DAYS = 93
@@ -106,6 +109,7 @@ export function CashFlow({
   const end = to ?? localDay(30)
   const last = localDay(MAX_DAYS - 1, new Date(`${start}T12:00:00`))
   const valid = start <= end && end <= last
+  const [showAll, setShowAll] = useState(false)
   const query = useGetCashFlow(
     { from: start, to: end },
     { query: { enabled: valid } },
@@ -116,6 +120,9 @@ export function CashFlow({
     balance += forecast(day)
     return { day, balance }
   })
+
+  const hidden = rows.filter(row => !moved(row.day)).length
+  const shown = showAll ? rows : rows.filter(row => moved(row.day))
 
   return (
     <>
@@ -142,7 +149,7 @@ export function CashFlow({
         <Panel>
           <EmptyState message={t('finance.flow.invalidRange')} />
         </Panel>
-      ) : query.isError ? (
+      ) : loadFailed(query) ? (
         <Panel>
           <ErrorState onRetry={() => query.refetch()} />
         </Panel>
@@ -198,6 +205,25 @@ export function CashFlow({
             <Bars days={data.days} />
           </Panel>
           <Panel>
+            {hidden > 0 || showAll ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-border border-b px-4 py-3 text-muted-foreground text-xs">
+                <p>
+                  {!showAll
+                    ? t('finance.flow.hiddenDays', { count: hidden })
+                    : t('finance.flow.allDaysShown')}
+                </p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-pressed={showAll}
+                  onClick={() => setShowAll(value => !value)}
+                >
+                  {showAll
+                    ? t('finance.flow.hideEmptyDays')
+                    : t('finance.flow.showAllDays')}
+                </Button>
+              </div>
+            ) : null}
             <Table>
               <TableHeader>
                 <TableRow className="border-border">
@@ -218,34 +244,30 @@ export function CashFlow({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows
-                  .filter(row => moved(row.day))
-                  .map(({ day, balance }) => (
-                    <TableRow key={day.date} className={TR}>
-                      <TableCell className={TD}>
-                        {format.day(day.date)}
+                {shown.map(({ day, balance }) => (
+                  <TableRow key={day.date} className={TR}>
+                    <TableCell className={TD}>{format.day(day.date)}</TableCell>
+                    {[
+                      day.forecastInCents,
+                      day.forecastOutCents,
+                      day.realizedInCents,
+                      day.realizedOutCents,
+                      balance,
+                    ].map((value, column) => (
+                      <TableCell
+                        // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns
+                        key={column}
+                        className={cn(
+                          TD,
+                          'whitespace-nowrap text-right tabular-nums',
+                          value < 0 && 'text-destructive',
+                        )}
+                      >
+                        {formatCents(value)}
                       </TableCell>
-                      {[
-                        day.forecastInCents,
-                        day.forecastOutCents,
-                        day.realizedInCents,
-                        day.realizedOutCents,
-                        balance,
-                      ].map((value, column) => (
-                        <TableCell
-                          // biome-ignore lint/suspicious/noArrayIndexKey: fixed columns
-                          key={column}
-                          className={cn(
-                            TD,
-                            'whitespace-nowrap text-right tabular-nums',
-                            value < 0 && 'text-destructive',
-                          )}
-                        >
-                          {formatCents(value)}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
+                    ))}
+                  </TableRow>
+                ))}
               </TableBody>
             </Table>
           </Panel>

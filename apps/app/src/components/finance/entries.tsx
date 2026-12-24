@@ -41,6 +41,7 @@ import { SideSheet } from '@/components/side-sheet'
 import { errorMessage } from '@/lib/api-error'
 import { useDateFormat } from '@/lib/dates'
 import { useReloadFinance } from '@/lib/finance'
+import { loadFailed } from '@/lib/load-failed'
 import { formatCents } from '@/lib/money'
 
 const PAGE_SIZE = 20
@@ -196,7 +197,7 @@ export function Entries({
       </div>
 
       <Panel>
-        {query.isError ? (
+        {loadFailed(query) ? (
           <ErrorState onRetry={() => query.refetch()} />
         ) : !data ? (
           <TableSkeleton />
