@@ -662,6 +662,7 @@ export const es = {
       emptyHint: 'Toca un producto para empezar la venta.',
       decrease: 'Disminuir {{name}}',
       increase: 'Aumentar {{name}}',
+      quantity: 'Cantidad de {{name}}',
       remove: 'Quitar {{name}}',
       customer: 'Cliente · Consumidor final',
       discount: 'Descuento',

@@ -6,6 +6,7 @@ import {
   cartReducer,
   emptyCart,
   itemCount,
+  parseQuantity,
   percentOf,
   saleTotals,
   totalCents,
@@ -167,5 +168,24 @@ describe('discounts and totals', () => {
     expect(state.orderDiscountCents).toBe(0)
     state = cartReducer(state, { type: 'resume', number: 1 })
     expect(state.orderDiscountCents).toBe(500)
+  })
+})
+
+describe('parseQuantity', () => {
+  it('reads whole units for regular products', () => {
+    expect(parseQuantity('3', 'UNIT')).toBe(3000)
+    expect(parseQuantity(' 12 ', 'UNIT')).toBe(12000)
+  })
+  it('rejects decimals, zero and junk for regular products', () => {
+    for (const text of ['2,5', '0', '', 'abc', '-1']) {
+      expect(parseQuantity(text, 'UNIT')).toBeNull()
+    }
+  })
+  it('reads up to three decimals for weighed products', () => {
+    expect(parseQuantity('0,35', 'KG')).toBe(350)
+    expect(parseQuantity('1.5', 'KG')).toBe(1500)
+    expect(parseQuantity('2', 'KG')).toBe(2000)
+    expect(parseQuantity('0,0005', 'KG')).toBeNull()
+    expect(parseQuantity('0,000', 'KG')).toBeNull()
   })
 })

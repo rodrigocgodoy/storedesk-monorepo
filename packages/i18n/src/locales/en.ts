@@ -646,6 +646,7 @@ export const en = {
       emptyHint: 'Tap a product to start the sale.',
       decrease: 'Decrease {{name}}',
       increase: 'Increase {{name}}',
+      quantity: 'Quantity of {{name}}',
       remove: 'Remove {{name}}',
       customer: 'Customer · Walk-in',
       discount: 'Discount',

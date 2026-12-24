@@ -1,12 +1,14 @@
 import { formatCents, formatQuantity } from '@repo/money/money'
 import { cn } from '@repo/ui/lib/utils'
 import { Minus, Pause, Plus, Tag, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RollingAmount } from '@/components/shared/rolling-amount'
 import {
   type CartLine,
   itemCount,
   lineTotalCents,
+  parseQuantity,
   saleTotals,
   stepOf,
 } from '@/lib/cart'
@@ -19,6 +21,8 @@ interface CartPanelProps {
   onLineDiscount: (variantId: string) => void
   onOrderDiscount: () => void
   onStep: (variantId: string, direction: 1 | -1) => void
+  /** A quantity typed on the line, in thousandths. */
+  onQuantity: (variantId: string, quantityMilli: number) => void
   onRemove: (variantId: string) => void
   onHold: () => void
   onCharge: () => void
@@ -30,6 +34,7 @@ export function CartPanel({
   onLineDiscount,
   onOrderDiscount,
   onStep,
+  onQuantity,
   onRemove,
   onHold,
   onCharge,
@@ -134,10 +139,13 @@ export function CartPanel({
                     <Minus className="size-3.5" />
                   )}
                 </button>
-                <span className="min-w-5 text-center font-semibold text-sm">
-                  {formatQuantity(line.quantityMilli)}
-                  {line.unit === 'KG' && ' kg'}
-                </span>
+                <QuantityField
+                  line={line}
+                  label={t('cart.quantity', label)}
+                  onCommit={quantityMilli =>
+                    onQuantity(line.variantId, quantityMilli)
+                  }
+                />
                 <button
                   type="button"
                   aria-label={t('cart.increase', label)}
@@ -158,7 +166,7 @@ export function CartPanel({
           type="button"
           disabled
           title={t('cart.nextStep')}
-          className="h-10 flex-[2] truncate rounded-full bg-secondary px-3 font-medium text-muted-foreground text-xs disabled:opacity-60"
+          className="h-10 min-w-0 flex-1 truncate rounded-full bg-secondary px-3 font-medium text-muted-foreground text-xs disabled:opacity-60"
         >
           {t('cart.customer')}
         </button>
@@ -166,7 +174,7 @@ export function CartPanel({
           type="button"
           disabled={empty}
           onClick={onOrderDiscount}
-          className="press h-10 flex-1 truncate rounded-full bg-secondary px-3 font-medium text-xs hover:text-foreground disabled:opacity-60"
+          className="press h-10 shrink-0 whitespace-nowrap rounded-full bg-secondary px-4 font-medium text-xs hover:text-foreground disabled:opacity-60"
         >
           {t('cart.discount')}
           <kbd className="ml-1.5 text-muted-foreground">F6</kbd>
@@ -209,5 +217,65 @@ export function CartPanel({
         </button>
       </div>
     </aside>
+  )
+}
+
+/**
+ * The quantity on a cart line, typed directly. The change applies on Enter or
+ * when leaving the field, so half-typed text never reaches the cart; text that
+ * is not a valid quantity just goes back to what the line had.
+ */
+function QuantityField({
+  line,
+  label,
+  onCommit,
+}: {
+  line: CartLine
+  label: string
+  onCommit: (quantityMilli: number) => void
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const shown = formatQuantity(line.quantityMilli)
+  const pattern = line.unit === 'KG' ? /^[\d.,]*$/ : /^\d*$/
+
+  function commit() {
+    const quantityMilli = parseQuantity(draft ?? '', line.unit)
+    setDraft(null)
+    if (quantityMilli !== null && quantityMilli !== line.quantityMilli) {
+      onCommit(quantityMilli)
+    }
+  }
+
+  return (
+    <span className="flex items-baseline">
+      <input
+        aria-label={label}
+        inputMode={line.unit === 'KG' ? 'decimal' : 'numeric'}
+        autoComplete="off"
+        value={draft ?? shown}
+        onFocus={event => {
+          setDraft(shown)
+          event.currentTarget.select()
+        }}
+        onChange={event => {
+          if (pattern.test(event.target.value)) setDraft(event.target.value)
+        }}
+        onBlur={commit}
+        onKeyDown={event => {
+          if (event.key === 'Enter') event.currentTarget.blur()
+          if (event.key === 'Escape') {
+            setDraft(null)
+            event.currentTarget.blur()
+          }
+        }}
+        className="h-9 rounded-md bg-transparent px-1 text-center font-semibold text-sm tabular-nums outline-none focus:bg-secondary focus:ring-2 focus:ring-ring"
+        style={{
+          width: `${Math.max(shown.length, draft?.length ?? 0, 2) + 1}ch`,
+        }}
+      />
+      {line.unit === 'KG' && (
+        <span className="pr-1.5 text-muted-foreground text-xs">kg</span>
+      )}
+    </span>
   )
 }

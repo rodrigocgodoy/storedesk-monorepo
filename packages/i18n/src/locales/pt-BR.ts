@@ -658,6 +658,7 @@ export const ptBR = {
       emptyHint: 'Toque em um produto para começar a venda.',
       decrease: 'Diminuir {{name}}',
       increase: 'Aumentar {{name}}',
+      quantity: 'Quantidade de {{name}}',
       remove: 'Remover {{name}}',
       customer: 'Cliente · Consumidor final',
       discount: 'Desconto',
