@@ -2,7 +2,7 @@ import { formatQuantity } from '@repo/money/money'
 import { formatCents } from '@repo/ui/lib/money'
 import { cn } from '@repo/ui/lib/utils'
 import { Minus, Pause, Plus, Tag, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { RollingAmount } from '@/components/shared/rolling-amount'
@@ -237,10 +237,18 @@ function QuantityField({
   onCommit: (quantityMilli: number) => void
 }) {
   const [draft, setDraft] = useState<string | null>(null)
+  // Esc sets this so the blur it triggers drops the edit instead of applying it
+  // (the blur handler still sees the typed draft from the current render).
+  const cancelled = useRef(false)
   const shown = formatQuantity(line.quantityMilli)
   const { t } = useTranslation('pos')
 
   function commit() {
+    if (cancelled.current) {
+      cancelled.current = false
+      setDraft(null)
+      return
+    }
     // Units are whole: "2,5" must not turn into 25 or be dropped in silence.
     const decimalUnit = line.unit === 'UNIT' && /[.,]/.test(draft ?? '')
     if (decimalUnit) toast.warning(t('cart.wholeUnits'))
@@ -272,6 +280,7 @@ function QuantityField({
         onKeyDown={event => {
           if (event.key === 'Enter') event.currentTarget.blur()
           if (event.key === 'Escape') {
+            cancelled.current = true
             setDraft(null)
             event.currentTarget.blur()
           }

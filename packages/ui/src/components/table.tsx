@@ -20,7 +20,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<'thead'>) {
   return (
     <thead
       data-slot="table-header"
-      className={cn('border-stone-200 [&_tr]:border-b', className)}
+      className={cn('border-border [&_tr]:border-b', className)}
       {...props}
     />
   )
@@ -41,7 +41,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<'tfoot'>) {
     <tfoot
       data-slot="table-footer"
       className={cn(
-        'border-stone-200 border-t bg-stone-50 font-medium',
+        'border-border border-t bg-muted/50 font-medium',
         className,
       )}
       {...props}
@@ -54,7 +54,7 @@ function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
     <tr
       data-slot="table-row"
       className={cn(
-        'border-stone-200 border-b transition-colors hover:bg-stone-50 data-[state=selected]:bg-stone-100',
+        'border-border border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted',
         className,
       )}
       {...props}
@@ -67,7 +67,7 @@ function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
     <th
       data-slot="table-head"
       className={cn(
-        'h-10 px-3 text-left align-middle font-medium text-stone-500 text-xs uppercase tracking-wide',
+        'h-10 px-3 text-left align-middle font-medium text-muted-foreground text-xs uppercase tracking-wide',
         className,
       )}
       {...props}
@@ -79,7 +79,10 @@ function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
   return (
     <td
       data-slot="table-cell"
-      className={cn('px-3 py-3 align-middle text-sm text-stone-900', className)}
+      className={cn(
+        'px-3 py-3 align-middle text-foreground text-sm',
+        className,
+      )}
       {...props}
     />
   )
@@ -92,7 +95,7 @@ function TableCaption({
   return (
     <caption
       data-slot="table-caption"
-      className={cn('mt-4 text-sm text-stone-500', className)}
+      className={cn('mt-4 text-muted-foreground text-sm', className)}
       {...props}
     />
   )

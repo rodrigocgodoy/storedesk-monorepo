@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CashDialog } from '@/components/cash/cash-dialog'
@@ -16,6 +16,10 @@ const api = vi.hoisted(() => ({
 vi.mock('@repo/api-client/hooks', () => api)
 const auth = vi.hoisted(() => ({
   useActiveMember: vi.fn(),
+  useListOrganizations: vi.fn(),
+  useActiveOrganization: vi.fn(),
+  useSession: vi.fn(),
+  organization: { setActive: vi.fn() },
   getSession: vi.fn(),
   signOut: vi.fn(),
   $store: { notify: vi.fn() },
@@ -40,6 +44,16 @@ beforeEach(() => {
   localStorage.clear()
   auth.useActiveMember.mockReturnValue({ data: { role: 'cashier' } })
   auth.signOut.mockResolvedValue({ error: null })
+  auth.useListOrganizations.mockReturnValue({
+    data: [
+      { id: 'st', name: 'Own Store' },
+      { id: 'st2', name: 'Trama Moda' },
+    ],
+  })
+  auth.useActiveOrganization.mockReturnValue({
+    data: { id: 'st', name: 'Own Store' },
+  })
+  auth.useSession.mockReturnValue({ data: { user: { name: 'Operator' } } })
   api.listRegisters.mockResolvedValue({ data: { items: [] } })
 })
 
@@ -99,6 +113,19 @@ describe('opening the cash session', () => {
         registerId: 'r2',
       }),
     )
+  })
+
+  it('names the active store and lets an operator switch before opening', async () => {
+    await render(<OpenSession storeId="st" />)
+    const menu = within(screen.getByTestId('open-session-store'))
+    expect(menu.getByText('Own Store')).toBeInTheDocument()
+    await userEvent.click(menu.getByRole('button'))
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: 'Trama Moda' }),
+    )
+    expect(auth.organization.setActive).toHaveBeenCalledWith({
+      organizationId: 'st2',
+    })
   })
 
   it('warns about the highest opening float and does not send it', async () => {

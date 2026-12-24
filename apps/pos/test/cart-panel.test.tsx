@@ -143,6 +143,22 @@ describe('CartPanel', () => {
     expect(actions.onQuantity).toHaveBeenCalledWith('v1', 3000)
   })
 
+  it('drops the typed quantity when Esc is pressed', async () => {
+    const actions = handlers()
+    await render(<CartPanel {...actions} lines={[unitLine]} />)
+    const field = screen.getByRole('textbox', {
+      name: /Quantidade de Camiseta/,
+    })
+    await userEvent.click(field)
+    await userEvent.keyboard('{Control>}a{/Control}7{Escape}')
+    expect(actions.onQuantity).not.toHaveBeenCalled()
+    expect(field).toHaveValue('1')
+    // The next edit still applies normally.
+    await userEvent.click(field)
+    await userEvent.keyboard('{Control>}a{/Control}4{Enter}')
+    expect(actions.onQuantity).toHaveBeenCalledWith('v1', 4000)
+  })
+
   it('refuses letters, decimals and zero on a regular product', async () => {
     const actions = handlers()
     await render(<CartPanel {...actions} lines={[unitLine]} />)
