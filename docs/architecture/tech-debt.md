@@ -42,7 +42,7 @@ pointing at a store that does not exist.
 - **Manager PIN can be guessed over time**: 5 wrong tries per requester in 15 minutes still allows about 480 tries a day against a 4-digit PIN. Add a growing lockout and tell the approver after repeated failures; require 6 digits for new PINs. A right PIN clears the requester's count, so whoever knows one approver's PIN can keep guessing another's.
 - **In-memory limiters**: the PIN failure counters and the barcode lookup limiter live in one process and reset on restart. Move them to Redis before running more than one API instance.
 - **Barcode suggestion**: the suggested photo is only previewed (not imported into storage), there is no brand column (brand is appended to the name).
-- **Purchases**: no purchase orders, partial receiving, undo of a receipt or link to payables.
+- **Purchases**: no purchase orders, partial receiving or undo of a receipt.
 - **Sales**: no financial entries for card and Pix (the cash flow derives them, ADR 0012), card and Pix refunds (on cancel and on returns) are manual, no public receipt link, no approval for large withdrawals (only after 3 refused ones, ADR 0010).
 - **Fresh worktree**: `pnpm api-client` fails before the first build because its typecheck needs `@repo/env` built. Run `pnpm turbo run build` first, or make the script depend on the build.
 

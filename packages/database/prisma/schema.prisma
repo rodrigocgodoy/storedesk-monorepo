@@ -801,6 +801,8 @@ model Purchases {
   totalCents       Int                @default(0)
   notes            String?
   createdById      String             @db.Uuid
+  /// retry key of a receipt: sending the same one again returns the first
+  clientRequestId  String?            @db.Uuid
   receivedAt       DateTime?
   receivedById     String?            @db.Uuid
   createdAt        DateTime           @default(now())
@@ -808,6 +810,7 @@ model Purchases {
   items            PurchaseItems[]
   financialEntries FinancialEntries[]
 
+  @@unique([organizationId, clientRequestId])
   @@index([organizationId, status, createdAt])
   @@map("purchases")
 }

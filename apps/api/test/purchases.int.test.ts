@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { prisma } from '@repo/database'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
@@ -368,5 +369,58 @@ describeDb('purchases API (integração)', () => {
     expect((await cashier.get(`/purchases/${made.id}`)).statusCode).toBe(403)
     expect((await as(app, a.owner).get('/purchases')).statusCode).toBe(200)
     expect(await prisma.purchases.count()).toBe(1)
+  })
+
+  it('a receipt can create an account payable; a resend creates nothing twice', async () => {
+    const [v] = await makeVariants(a.manager, ['P-PAY'])
+    const supplier = (
+      await as(app, a.manager).post('/suppliers', { name: 'Sup' })
+    ).json()
+    const body = {
+      clientRequestId: randomUUID(),
+      supplierId: supplier.id,
+      invoiceNumber: 'NF-9',
+      items: [{ variantId: v?.id, quantityMilli: 2000, unitCostCents: 1500 }],
+      payable: { dueDate: '2027-01-15' },
+    }
+    const first = await as(app, a.manager).post('/purchases', body)
+    expect(first.statusCode).toBe(201)
+    expect(first.json().payable).toMatchObject({
+      dueDate: '2027-01-15',
+      amountCents: 3000,
+    })
+    const entry = await prisma.financialEntries.findFirstOrThrow({
+      where: { purchaseId: first.json().id },
+      include: { category: true },
+    })
+    expect(entry).toMatchObject({
+      direction: 'PAYABLE',
+      status: 'OPEN',
+      supplierId: supplier.id,
+    })
+    expect(entry.category.systemKey).toBe('suppliers')
+
+    const again = await as(app, a.manager).post('/purchases', body)
+    expect(again.statusCode).toBe(200)
+    expect(again.json().id).toBe(first.json().id)
+    expect(again.json().payable.id).toBe(first.json().payable.id)
+    expect(await prisma.purchases.count()).toBe(1)
+    expect(
+      await prisma.financialEntries.count({
+        where: { purchaseId: entry.purchaseId },
+      }),
+    ).toBe(1)
+    expect((await state(v?.id ?? '')).balance).toBe(12_000)
+
+    // custom amount; no payable when not asked for
+    const custom = await as(app, a.manager).post('/purchases', {
+      items: [{ variantId: v?.id, quantityMilli: 1000, unitCostCents: 1000 }],
+      payable: { dueDate: '2027-02-01', amountCents: 1200 },
+    })
+    expect(custom.json().payable.amountCents).toBe(1200)
+    const none = await as(app, a.manager).post('/purchases', {
+      items: [{ variantId: v?.id, quantityMilli: 1000, unitCostCents: 1000 }],
+    })
+    expect(none.json().payable).toBeNull()
   })
 })

@@ -806,7 +806,9 @@ export class SaleService {
           for (const p of priced) {
             await tx.saleItems.update({
               where: { id: p.item.id },
-              data: { returnedQuantityMilli: { increment: p.wanted.quantityMilli } },
+              data: {
+                returnedQuantityMilli: { increment: p.wanted.quantityMilli },
+              },
             })
           }
 
