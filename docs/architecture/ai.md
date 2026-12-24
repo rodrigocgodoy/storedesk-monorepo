@@ -42,17 +42,16 @@ with `origin: "ai"`.
 
 ## Public demo
 
-`AI_DEMO_ORG_ID` points to a demonstration store. Suggested questions are answered
-from a generated cache (`demo-cache.ts`) at zero cost. Typed questions use the model,
-limited per visitor per day (`AI_DEMO_FREE_QUESTIONS`) and by a daily cap
-(`AI_DEMO_DAILY_BUDGET_USD`). There is no free upload.
-
-Fill the cache once the key exists (one small paid round, stops at `--max-usd`):
-
-```bash
-ANTHROPIC_API_KEY=... AI_DEMO_ORG_ID=<demo store id> \
-  pnpm --filter @repo/api ai:fill-demo-cache -- --max-usd 0.5
-```
+With `DEMO_MODE=true` the demo store is found by its seed slug on every request (its
+id changes at each daily reset); `AI_DEMO_ORG_ID` is only an override outside demo
+mode. Suggested questions are answered from `modules/ai/demo-cache.json` (committed,
+written only by `ai:fill-demo-cache`) at zero cost. An answer is served only while it
+is still true: `stable` questions always, `daily` ones (periods that end today) only on
+the date they were generated (`DEMO_QUESTION_FACTS`). Otherwise, and for typed
+questions, the model is used, limited per visitor per day (`AI_DEMO_FREE_QUESTIONS`)
+and by a daily cap (`AI_DEMO_DAILY_BUDGET_USD`). Photo upload is closed for visitors
+and AI draft confirms respect the demo daily caps. Full operating notes, env and
+one-time commands: `docs/deploy-vps.md`, section "AI in the demo".
 
 ## Tests and eval
 

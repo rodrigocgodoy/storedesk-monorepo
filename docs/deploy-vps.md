@@ -129,6 +129,7 @@ by an upgrade is closed by default.
 | Sales in the demo store | 500 per day | 429 `demo_quota_reached` |
 | Products in the demo store | 200 per day | 429 `demo_quota_reached` |
 | Financial entries in the demo store | 200 per day | 429 `demo_quota_reached` |
+| Purchases in the demo store | 100 per day | 429 `demo_quota_reached` |
 
 "Per day" is the last 24 hours. The upload count is kept in the API process
 memory (the demo runs one API) and starts again when the process restarts and at
@@ -141,6 +142,70 @@ the demo bucket for the demo only.
 
 Code that needs to behave differently in the demo (the AI features, for one)
 calls `isDemoMode()` from `apps/api/src/modules/demo/guard.ts`.
+
+### AI in the demo
+
+The AI features (see `docs/architecture/ai.md`) work in the public demo with no
+manual store id: with `DEMO_MODE=true` the API finds the demo store by its seed
+slug (`trama-moda`) on every request, because the daily reset gives the store a
+new id. `AI_DEMO_ORG_ID` is only an optional override for a demo store on a
+normal (non-demo) database.
+
+Env needed, all in the API container:
+
+| Variable | Value | Note |
+|---|---|---|
+| `DEMO_MODE` | `true` | already set for the demo |
+| `ANTHROPIC_API_KEY` | the key | without it the demo still serves cached answers, typed questions answer 503 |
+| `AI_DEMO_DAILY_BUDGET_USD` | `0.25` (default) | daily spend cap for ALL visitors together |
+| `AI_DEMO_FREE_QUESTIONS` | `5` (default) | typed questions per visitor per day |
+| `AI_MODEL_CHAT` | `claude-haiku-5-5` (default) | the cheap model, keep it for the demo |
+
+What visitors can and cannot do:
+
+- Suggested questions are answered from `apps/api/src/modules/ai/demo-cache.json`
+  (committed): no model call, no cost. The reset truncates the database, not
+  this file, so it survives.
+- Typed questions, and a suggested question whose cached answer is not valid
+  today, call the model: counted per visitor and against the daily cap above
+  (429 `ai:demoVisitorLimit` / `ai:demoBudgetReached` when reached).
+- Photo and invoice reading (`POST /ai/extractions`) is closed for visitors
+  (403 `demo_action_disabled`), because each read costs money. Only the sample
+  images listed in `DEMO_SAMPLE_IMAGE_SHA256` (`modules/ai/drafts.ts`, empty for
+  now) can be read.
+- Confirming an AI draft goes through the same services as the normal screens,
+  so the daily caps apply: products 200, purchases 100 per day
+  (429 `demo_quota_reached`).
+- A reset in the middle of a request answers 503 ("try again"), never 500.
+
+Which cached answers stay true after a reseed. The seeded sales are keyed by
+calendar date, so a reseed on the same day gives the same numbers, but on
+another day the "last 7 days / this month" window moves:
+
+| Question | Valid | Behaviour when not valid |
+|---|---|---|
+| What is running low in stock? | always (stock is the same at every reseed) | n/a |
+| Today, last 7 days, 5 best sellers this month, payments this week, gross profit this month | only on the date the answer was generated (`asOf`) | asked live under the caps above; 404 without a key |
+
+So after the first day only the stock question stays cached; the others cost a
+typed-question slot (a fraction of a cent on Haiku) until the file is filled
+again. Filling again is optional and paid, never automatic.
+
+One-time commands, run on a developer machine (not on the VPS), with a freshly
+seeded local database so the numbers are the seed's own:
+
+```sh
+pnpm db:seed:demo
+DEMO_MODE=true ANTHROPIC_API_KEY=... \
+  pnpm --filter @repo/api ai:fill-demo-cache -- --max-usd 0.5   # about US$ 0.02 to 0.05 on Haiku (estimate)
+git add apps/api/src/modules/ai/demo-cache.json && git commit
+pnpm --filter @repo/ai eval:ai    # optional quality check, stops above US$ 3, about US$ 0.05 on Haiku (estimate)
+```
+
+`ai:fill-demo-cache` asks 6 questions in 3 languages (18 calls), stops when the
+spend passes `--max-usd`, and never writes a partial file. The figures are
+estimates from the price table in `packages/ai/src/models.ts`; the real bill is
+the Anthropic console.
 
 The demo passwords are public by design. Never turn demo mode on for a real
 store.

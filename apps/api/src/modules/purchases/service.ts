@@ -1,4 +1,5 @@
 import { type Prisma, prisma } from '@repo/database'
+import { assertDemoQuota } from '@/modules/demo/quota.js'
 import { DomainError, notFound } from '@/utils/domain-error.js'
 import { pageMeta } from '@/utils/pagination.js'
 import { dateValue } from '@/utils/store-time.js'
@@ -123,6 +124,8 @@ export class PurchaseService {
       const first = await this.replayOf(organizationId, input.clientRequestId)
       if (first) return first
     }
+    // After the replay: a resend of a receipt that already exists is not new.
+    await assertDemoQuota('purchases', organizationId)
 
     const variantIds = [...new Set(input.items.map(i => i.variantId))]
     const variants = await prisma.productVariants.findMany({

@@ -1,7 +1,16 @@
 import { z } from 'zod'
 import { problemSchema } from '@/utils/problem.js'
 
-export const aiErrorSchema = problemSchema
+/**
+ * Problem body of the AI routes. `code`, `resource` and `limit` are set by the
+ * demo guard (`demo_action_disabled`, `demo_quota_reached`), so the demo UI can
+ * tell "turned off in the demo" and "daily demo limit" from a plain refusal.
+ */
+export const aiErrorSchema = problemSchema.extend({
+  code: z.string().optional(),
+  resource: z.string().optional(),
+  limit: z.number().int().optional(),
+})
 
 const uuid = z.string().uuid()
 

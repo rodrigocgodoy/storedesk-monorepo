@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto'
 import { EXTRACTION_SYSTEM, extractionSchema, jsonSchemaOf } from '@repo/ai'
 import { Prisma, prisma } from '@repo/database'
 import { AUDIT_ACTIONS } from '@/modules/audit/actions.js'
 import type { AuditService } from '@/modules/audit/service.js'
 import type { CatalogService } from '@/modules/catalog/service.js'
+import { demoActionDisabled, isDemoMode } from '@/modules/demo/guard.js'
 import type { PurchaseService } from '@/modules/purchases/service.js'
 import { DomainError, notFound } from '@/utils/domain-error.js'
 import { env } from '@/utils/environment.js'
@@ -15,6 +17,13 @@ import {
 import { type AiContext, type AiService, parseJsonBlock } from './service.js'
 
 const DRAFT_TTL_MS = 48 * 3600 * 1000
+
+/**
+ * SHA-256 (hex) of the sample images the public demo may read. In demo mode a
+ * visitor cannot send their own photo (each read costs money), only one of
+ * these. Empty until the sample images exist: the upload stays closed.
+ */
+export const DEMO_SAMPLE_IMAGE_SHA256 = new Set<string>()
 
 export type ConfirmLine = {
   lineId: number
@@ -71,6 +80,13 @@ export class AiDraftService {
 
   async extract(ctx: AiContext, dataBase64: string, locale: string) {
     const bytes = Buffer.from(dataBase64, 'base64')
+    if (
+      isDemoMode() &&
+      !DEMO_SAMPLE_IMAGE_SHA256.has(
+        createHash('sha256').update(bytes).digest('hex'),
+      )
+    )
+      throw demoActionDisabled()
     if (bytes.length > MAX_IMAGE_BYTES)
       throw new DomainError(413, 'ai:fileTooLarge')
     const mediaType = detectImageType(bytes)
