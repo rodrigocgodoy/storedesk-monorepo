@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
   useArchiveProduct,
+  useGenerateBarcode,
   useListCategories,
   useListSuppliers,
   useRestoreProduct,
@@ -12,7 +13,7 @@ import { NativeSelect } from '@repo/ui/components/native-select'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ChevronLeft, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -20,7 +21,15 @@ import { MoneyInput } from '@/components/decimal-input'
 import { Page, PageHead, Panel, PILL, Tag } from '@/components/page'
 import { apiProblem, errorMessage } from '@/lib/api-error'
 import { findBarcodeOwner } from '@/lib/barcode'
+import {
+  fetchSuggestion,
+  firstCode,
+  type Suggestion,
+  suggestedName,
+  suggestionError,
+} from '@/lib/barcode-suggestion'
 import { formatCents, margin } from '@/lib/money'
+import { useStoreRole } from '@/lib/use-store-role'
 import {
   axisValues,
   BARCODE_PATTERN,
@@ -37,6 +46,7 @@ import {
   toValues,
 } from './product-values'
 import { fetchProduct, type PendingPhotos, saveProduct } from './save-product'
+import { type Lookup, SuggestionNotice } from './suggestion-notice'
 import { PhotoError } from './upload-photo'
 import { VariantGrid } from './variant-grid'
 
@@ -55,7 +65,12 @@ export function ProductForm({
   const suppliers = useListSuppliers({ pageSize: 100 })
   const archive = useArchiveProduct()
   const restore = useRestoreProduct()
+  const generate = useGenerateBarcode()
+  const { canManage } = useStoreRole()
   const [photos, setPhotos] = useState<PendingPhotos>({})
+  const [lookup, setLookup] = useState<Lookup | null>(null)
+  const lookupId = useRef(0)
+  const autoLookedUp = useRef(false)
 
   // Codes another variant holds, by row; `text` drops the message once edited.
   const [taken, setTaken] = useState<
@@ -84,6 +99,107 @@ export function ProductForm({
     if (apiProblem(error).status === 503) return t('form.photos.noStorage')
     if (error instanceof PhotoError) return t(`form.photos.${error.reason}`)
     return errorMessage(error, t('form.photos.upload'))
+  }
+
+  /** Puts the suggested name in; a name the user typed is only replaced if they agree. */
+  async function applyName(suggestion: Suggestion) {
+    const next = suggestedName(suggestion)
+    const typed = form.getValues('name').trim()
+    if (typed.toLowerCase() === next.toLowerCase()) return
+    if (typed) {
+      const replace = await openConfirm({
+        title: t('form.suggest.replaceTitle'),
+        description: t('form.suggest.replaceDescription', {
+          current: typed,
+          suggested: next,
+        }),
+        confirmLabel: t('form.suggest.replaceConfirm'),
+      })
+      if (!replace) return
+    }
+    form.setValue('name', next, { shouldDirty: true, shouldValidate: true })
+  }
+
+  async function fillFromBarcode(code = firstCode(form.getValues('variants'))) {
+    if (!code) return setLookup({ kind: 'error', key: 'needCode' })
+    const id = ++lookupId.current
+    setLookup({ kind: 'loading', code })
+    try {
+      const suggestion = await fetchSuggestion(code)
+      if (id !== lookupId.current) return
+      setLookup({ kind: 'ok', data: suggestion })
+      await applyName(suggestion)
+    } catch (error) {
+      if (id !== lookupId.current) return
+      setLookup({ kind: 'error', key: suggestionError(error) })
+    }
+  }
+
+  // A new product opened from "add by barcode" looks the scanned code up once.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once per opened form
+  useEffect(() => {
+    if (!barcode || product || !canManage || autoLookedUp.current) return
+    autoLookedUp.current = true
+    fillFromBarcode(barcode)
+  }, [canManage])
+
+  /** Saved variants that have no code yet: the only ones that can get one. */
+  const withoutCode = canManage
+    ? rows.filter(
+        row =>
+          row.variantId &&
+          !row.barcodes.trim() &&
+          current.find(v => v.id === row.variantId)?.barcodes.length === 0,
+      )
+    : []
+
+  async function generateCodes() {
+    const codes = new Map<string, string>()
+    let failure: unknown
+    for (const row of withoutCode) {
+      try {
+        const { data } = await generate.mutateAsync({
+          variantId: row.variantId as string,
+        })
+        const code = data.variants.find(v => v.id === row.variantId)
+          ?.barcodes[0]?.code
+        if (code) codes.set(row.key, code)
+      } catch (error) {
+        failure = error
+        break
+      }
+    }
+    // Only the code field of those rows changes: the rest of the form is kept.
+    const adopt = (found: Map<string, string>) =>
+      form.setValue(
+        'variants',
+        form
+          .getValues('variants')
+          .map(row =>
+            found.has(row.key) && !row.barcodes.trim()
+              ? { ...row, barcodes: found.get(row.key) as string }
+              : row,
+          ),
+      )
+    adopt(codes)
+    if (failure && product) {
+      // 409: another session gave the variant a code meanwhile. Show what is stored.
+      if (apiProblem(failure).status === 409) {
+        const saved = liveVariants(await fetchProduct(product.id))
+        adopt(
+          new Map(
+            rows.flatMap(row => {
+              const code = saved.find(v => v.id === row.variantId)?.barcodes[0]
+              return code ? [[row.key, code.code] as const] : []
+            }),
+          ),
+        )
+      }
+      toast.error(errorMessage(failure, t('form.generate.failed')))
+    }
+    if (codes.size)
+      toast.success(t('form.generate.done', { count: codes.size }))
+    await queryClient.invalidateQueries()
   }
 
   async function checkBarcodes(row: VariantRow) {
@@ -262,6 +378,7 @@ export function ProductForm({
                   </Field>
                 )}
               />
+              {lookup && <SuggestionNotice lookup={lookup} />}
               <Controller
                 control={form.control}
                 name="categoryId"
@@ -428,21 +545,35 @@ export function ProductForm({
               <h2 className="mr-auto font-[640] text-md">
                 {t('form.variants')}
               </h2>
-              {(['fillFromBarcode', 'internalCode'] as const).map(action => (
-                <Button
-                  key={action}
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  className="rounded-full"
-                  disabled
-                >
-                  {t(`form.${action}`)}
-                  <span className="text-muted-foreground text-xs">
-                    {t('nav.coming')}
-                  </span>
-                </Button>
-              ))}
+              {canManage && (
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="rounded-full"
+                    disabled={lookup?.kind === 'loading'}
+                    onClick={() => fillFromBarcode()}
+                  >
+                    {t('form.fillFromBarcode')}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    className="rounded-full"
+                    disabled={withoutCode.length === 0 || generate.isPending}
+                    title={
+                      withoutCode.length === 0
+                        ? t('form.generate.hint')
+                        : undefined
+                    }
+                    onClick={generateCodes}
+                  >
+                    {t('form.internalCode')}
+                  </Button>
+                </>
+              )}
             </div>
             <Controller
               control={form.control}
