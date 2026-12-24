@@ -57,9 +57,9 @@ const suggestion = {
   name: 'Nutella',
   brand: 'Ferrero',
   imageUrl: 'https://images.example/nutella.jpg',
-  source: 'open-food-facts',
+  source: 'openfoodfacts',
   cached: false,
-  attribution: 'Dados de Open Food Facts contributors (ODbL).',
+  attribution: 'Data from Open Food Facts contributors (ODbL).',
 }
 
 const savedVariant = (barcodes: { id: string; code: string }[]) => ({
@@ -124,12 +124,29 @@ describe('fill from barcode', () => {
       expect(screen.getByLabelText('Nome')).toHaveValue('Nutella Ferrero'),
     )
     expect(screen.getByText('Marca: Ferrero')).toBeInTheDocument()
-    expect(screen.getByText(suggestion.attribution)).toBeInTheDocument()
+    // Translated through i18n; the licence names stay as they are.
+    expect(
+      screen.getByText(
+        /Dados dos colaboradores do Open Food Facts.*ODbL.*CC BY-SA/,
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(suggestion.attribution)).not.toBeInTheDocument()
     expect(screen.getByRole('img', { name: /Foto sugerida/ })).toHaveAttribute(
       'src',
       suggestion.imageUrl,
     )
     expect(openConfirm).not.toHaveBeenCalled()
+  })
+
+  it('falls back to the API text for a source it has no translation for', async () => {
+    api.suggestBarcode.mockResolvedValue({
+      data: { ...suggestion, source: 'other-base' },
+    })
+    await render(<ProductForm />)
+    await userEvent.type(codeField(), '3017620422003')
+    await fill()
+
+    expect(await screen.findByText(suggestion.attribution)).toBeInTheDocument()
   })
 
   it('asks before replacing a name the user typed, and keeps it on "no"', async () => {
@@ -143,7 +160,7 @@ describe('fill from barcode', () => {
     await waitFor(() => expect(openConfirm).toHaveBeenCalledTimes(1))
     expect(screen.getByLabelText('Nome')).toHaveValue('Creme de avelã')
     // The suggestion and its credit are still on screen.
-    expect(screen.getByText(suggestion.attribution)).toBeInTheDocument()
+    expect(screen.getByText(/Open Food Facts.*ODbL/)).toBeInTheDocument()
   })
 
   it('replaces the typed name when the user agrees', async () => {

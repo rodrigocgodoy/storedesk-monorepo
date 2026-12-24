@@ -88,7 +88,14 @@ function Found({ data }: { data: Suggestion }) {
             {t('form.suggest.photo')}
           </p>
         )}
-        <p className="text-muted-foreground text-xs">{data.attribution}</p>
+        <p className="text-muted-foreground text-xs">
+          {t(
+            `form.suggest.attribution.${data.source}` as 'form.suggest.attribution.openfoodfacts',
+            {
+              defaultValue: data.attribution,
+            },
+          )}
+        </p>
       </div>
     </section>
   )
