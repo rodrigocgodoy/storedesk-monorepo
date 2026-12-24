@@ -7,7 +7,6 @@ import { Input } from '@repo/ui/components/input'
 import { Money, NoWrap } from '@repo/ui/components/money'
 import { NativeSelect } from '@repo/ui/components/native-select'
 import { useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 import { Check, Trash2 } from 'lucide-react'
 import { type FormEvent, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
@@ -547,14 +546,13 @@ function CostChanges({
               {' · '}
               <Money cents={result.payable.amountCents} />
             </span>
-            <Link
-              to="/finance"
-              search={{ tab: 'entries', direction: 'PAYABLE' }}
+            {/* Modals render outside the router, so a plain link (full load). */}
+            <a
+              href="/finance?tab=entries&direction=PAYABLE"
               className="text-primary underline"
-              onClick={onClose}
             >
               {t('stock.entry.payableLink')}
-            </Link>
+            </a>
           </p>
         )}
       </div>

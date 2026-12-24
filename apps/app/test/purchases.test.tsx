@@ -192,7 +192,7 @@ describe('stock entry: payable', () => {
     expect(created).toHaveTextContent(plain(25000))
     expect(
       within(created).getByRole('link', { name: 'Ver contas a pagar' }),
-    ).toHaveAttribute('href', '/finance')
+    ).toHaveAttribute('href', '/finance?tab=entries&direction=PAYABLE')
   })
 
   it('sends a custom amount and keeps the same request key on retry', async () => {
