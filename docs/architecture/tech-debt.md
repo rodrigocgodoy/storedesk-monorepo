@@ -39,7 +39,7 @@ pointing at a store that does not exist.
 ## Notes from the M2 close and the M3 server review (24/12/2026)
 
 - **Flaky queue test under load**: `apps/api/test/queue.int.test.ts` ("payload obsoleto no worker vai direto para a DLQ") hit its 5 s timeout once on a loaded machine and passed on the rerun. Raise the timeout or wait on the DLQ event instead of polling.
-- **Manager PIN can be guessed over time**: 5 wrong tries per requester in 15 minutes still allows about 480 tries a day against a 4-digit PIN. Add a growing lockout and tell the approver after repeated failures; require 6 digits for new PINs. A right PIN clears the requester's count, so whoever knows one approver's PIN can keep guessing another's.
+- **Manager PIN can be guessed over time**: after 5 wrong tries the requester is locked for 15 minutes, then 30, 60, … up to a day (ADR 0010), so a steady guess is no longer possible. Still open: tell the approver after repeated failures, and require 6 digits for new PINs. A right PIN clears the requester's failure count (not the lockout level).
 - **In-memory limiters**: the PIN failure counters and the barcode lookup limiter live in one process and reset on restart. Move them to Redis before running more than one API instance.
 - **Barcode suggestion**: the suggested photo is only previewed (not imported into storage), there is no brand column (brand is appended to the name).
 - **Purchases**: no purchase orders, partial receiving or undo of a receipt.
