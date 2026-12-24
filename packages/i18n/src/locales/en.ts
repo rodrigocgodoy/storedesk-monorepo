@@ -163,7 +163,7 @@ export const en = {
     inviting: 'Inviting...',
     inviteEmail: 'Invitee email',
     role: 'Role',
-    roles: { owner: 'Owner', admin: 'Admin', member: 'Member' },
+    roles: { owner: 'Owner', manager: 'Manager', cashier: 'Cashier' },
     you: 'you',
     remove: 'Remove',
     leave: 'Leave organization',

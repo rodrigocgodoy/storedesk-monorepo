@@ -14,13 +14,13 @@ import {
   revokeApiKeyResponseSchema,
 } from './schemas.js'
 
-/** Papel do usuário na org permite gerenciar chaves? (owner/admin). */
+/** Papel do usuário na org permite gerenciar chaves? (owner/manager). */
 async function canManage(userId: string, orgId: string): Promise<boolean> {
   const member = await prisma.member.findFirst({
     where: { userId, organizationId: orgId },
     select: { role: true },
   })
-  return member?.role === 'owner' || member?.role === 'admin'
+  return member?.role === 'owner' || member?.role === 'manager'
 }
 
 function scopesOf(value: unknown): string[] | null {
@@ -30,7 +30,7 @@ function scopesOf(value: unknown): string[] | null {
 /**
  * API keys (#10): gestão por sessão (escopo: organização ativa) + um endpoint
  * de exemplo (`GET /v1/ping`) autenticado pela própria chave. As chaves são
- * escopadas por organização; criar/revogar exige owner/admin. Ver UPGRADES.md.
+ * escopadas por organização; criar/revogar exige owner/manager. Ver UPGRADES.md.
  */
 export const apiKeysRoute = tp(async scope => {
   const { apiKeys, audit } = scope.services
@@ -71,14 +71,14 @@ export const apiKeysRoute = tp(async scope => {
     },
   )
 
-  // POST /api-keys — cria uma chave (owner/admin). Retorna o token UMA vez.
+  // POST /api-keys — cria uma chave (owner/manager). Retorna o token UMA vez.
   scope.post(
     '/api-keys',
     {
       schema: {
         tags: ['ApiKeys'],
         operationId: 'createApiKey',
-        summary: 'Cria uma API key (owner/admin) — token exibido uma vez',
+        summary: 'Cria uma API key (owner/manager) — token exibido uma vez',
         body: createApiKeyBodySchema,
         response: {
           200: createApiKeyResponseSchema,
@@ -125,14 +125,14 @@ export const apiKeysRoute = tp(async scope => {
     },
   )
 
-  // DELETE /api-keys/:id — revoga uma chave (owner/admin).
+  // DELETE /api-keys/:id — revoga uma chave (owner/manager).
   scope.delete(
     '/api-keys/:id',
     {
       schema: {
         tags: ['ApiKeys'],
         operationId: 'revokeApiKey',
-        summary: 'Revoga uma API key (owner/admin)',
+        summary: 'Revoga uma API key (owner/manager)',
         params: z.object({ id: z.string() }),
         response: {
           200: revokeApiKeyResponseSchema,

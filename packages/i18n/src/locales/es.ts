@@ -164,7 +164,7 @@ export const es = {
     inviting: 'Invitando...',
     inviteEmail: 'Email del invitado',
     role: 'Rol',
-    roles: { owner: 'Dueño', admin: 'Admin', member: 'Miembro' },
+    roles: { owner: 'Dueño', manager: 'Gerente', cashier: 'Cajero' },
     you: 'tú',
     remove: 'Quitar',
     leave: 'Salir de la organización',

@@ -164,7 +164,7 @@ export const ptBR = {
     inviting: 'Convidando...',
     inviteEmail: 'E-mail do convidado',
     role: 'Papel',
-    roles: { owner: 'Dono', admin: 'Admin', member: 'Membro' },
+    roles: { owner: 'Dono', manager: 'Gerente', cashier: 'Operador de caixa' },
     you: 'você',
     remove: 'Remover',
     leave: 'Sair da organização',
