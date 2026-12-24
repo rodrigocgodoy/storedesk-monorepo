@@ -1,4 +1,6 @@
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import net from 'node:net'
 import process from 'node:process'
 
 /**
@@ -18,12 +20,47 @@ import process from 'node:process'
 
 const COMPOSE_FILE = 'docker-compose.test.yml'
 const SERVICES = ['postgres-test', 'redis-test', 'minio-test']
-const PORT = process.env.TEST_DB_PORT ?? '55440'
-const REDIS_PORT = process.env.TEST_REDIS_PORT ?? '56380'
-const DATABASE_URL = `postgresql://postgres:postgres@localhost:${PORT}/storedesk_test?schema=public`
-const REDIS_URL = `redis://localhost:${REDIS_PORT}`
-const S3_PORT = process.env.TEST_S3_PORT ?? '59000'
-const S3_ENDPOINT = `http://localhost:${S3_PORT}`
+
+/**
+ * Cada execução tem o próprio projeto do compose (`-p`) e portas livres, então
+ * duas worktrees (ou duas execuções) rodam a suíte ao mesmo tempo sem se
+ * esbarrar: sem `container_name` fixo, sem porta fixa. O nome leva um hash do
+ * diretório (legível em `docker ps`) e o pid (isolamento entre execuções da
+ * mesma worktree). `TEST_DB_PORT`/`TEST_REDIS_PORT`/`TEST_S3_PORT` ainda
+ * fixam uma porta, se você precisar.
+ */
+const PROJECT = `storedesk-test-${createHash('sha1')
+  .update(process.cwd())
+  .digest('hex')
+  .slice(0, 8)}-${process.pid}`
+
+/** Pede ao SO uma porta TCP livre. */
+function freePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer()
+    server.once('error', reject)
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as net.AddressInfo
+      server.close(() => resolve(port))
+    })
+  })
+}
+
+let PORT = ''
+let REDIS_PORT = ''
+let S3_PORT = ''
+let DATABASE_URL = ''
+let REDIS_URL = ''
+let S3_ENDPOINT = ''
+
+async function pickPorts(): Promise<void> {
+  PORT = process.env.TEST_DB_PORT ?? String(await freePort())
+  REDIS_PORT = process.env.TEST_REDIS_PORT ?? String(await freePort())
+  S3_PORT = process.env.TEST_S3_PORT ?? String(await freePort())
+  DATABASE_URL = `postgresql://postgres:postgres@localhost:${PORT}/storedesk_test?schema=public`
+  REDIS_URL = `redis://localhost:${REDIS_PORT}`
+  S3_ENDPOINT = `http://localhost:${S3_PORT}`
+}
 
 /** Roda um comando herdando stdio; devolve o exit code. */
 function run(
@@ -44,7 +81,11 @@ function run(
 }
 
 const compose = (...args: string[]) =>
-  run('docker', ['compose', '-f', COMPOSE_FILE, ...args])
+  run('docker', ['compose', '-p', PROJECT, '-f', COMPOSE_FILE, ...args], {
+    TEST_DB_PORT: PORT,
+    TEST_REDIS_PORT: REDIS_PORT,
+    TEST_S3_PORT: S3_PORT,
+  })
 
 function up(): void {
   console.info(
@@ -97,20 +138,25 @@ process.on('SIGTERM', () => {
   process.exit(143)
 })
 
-let exitCode = 1
-try {
-  up()
-  exitCode = run(command, args, {
-    TEST_DATABASE_URL: DATABASE_URL,
-    DATABASE_URL,
-    TEST_REDIS_URL: REDIS_URL,
-    TEST_S3_ENDPOINT: S3_ENDPOINT,
-  })
-} catch (error) {
-  console.error(error instanceof Error ? error.message : error)
-  exitCode = 1
-} finally {
-  teardownOnce()
+async function main(): Promise<number> {
+  let exitCode = 1
+  try {
+    await pickPorts()
+    console.info(`[test-db] projeto do compose: ${PROJECT}`)
+    up()
+    exitCode = run(command as string, args, {
+      TEST_DATABASE_URL: DATABASE_URL,
+      DATABASE_URL,
+      TEST_REDIS_URL: REDIS_URL,
+      TEST_S3_ENDPOINT: S3_ENDPOINT,
+    })
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error)
+    exitCode = 1
+  } finally {
+    teardownOnce()
+  }
+  return exitCode
 }
 
-process.exit(exitCode)
+main().then(code => process.exit(code))
