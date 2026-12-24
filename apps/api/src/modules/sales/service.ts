@@ -397,6 +397,7 @@ export class SaleService {
                 feeCents: rule
                   ? cardFeeCents(p.amountCents, rule.feeBasisPoints)
                   : 0,
+                settlementDays: rule?.settlementDays ?? 0,
                 authorizationCode: p.authorizationCode,
               },
             })

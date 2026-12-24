@@ -1,4 +1,4 @@
-import { type CardFeeRules, Prisma, prisma } from '@repo/database'
+import { Prisma, prisma } from '@repo/database'
 import { getSalesTotals, marginBps } from '@/modules/reports/service.js'
 import { DomainError, notFound } from '@/utils/domain-error.js'
 import { pageMeta } from '@/utils/pagination.js'
@@ -56,18 +56,6 @@ export type EntryInput = {
 
 const kindFor = (direction: Direction): CategoryKind =>
   direction === 'PAYABLE' ? 'EXPENSE' : 'INCOME'
-
-/** Days until a sale payment reaches the store (0 without a rule). */
-const settlementDays = (
-  rules: CardFeeRules[],
-  payment: { method: PaymentMethod; installments: number },
-) =>
-  rules.find(
-    r =>
-      r.method === payment.method &&
-      r.installmentsFrom <= payment.installments &&
-      payment.installments <= r.installmentsTo,
-  )?.settlementDays ?? 0
 
 const isUniqueViolation = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -377,7 +365,6 @@ export class FinanceService {
     from: string,
     today: string,
     timezone: string,
-    rules: CardFeeRules[],
   ): Promise<number> {
     const local = localTimeSql(Prisma.sql`s."occurredAt"`, timezone)
     const recent = addDays(from, -MAX_SETTLEMENT_DAYS)
@@ -398,21 +385,16 @@ export class FinanceService {
            AND s."status" = 'COMPLETED'
            AND s."occurredAt" < ${startOfDaySql(recent, timezone)}`,
       prisma.$queryRaw<
-        {
-          day: string
-          method: PaymentMethod
-          installments: number
-          amount: bigint
-        }[]
+        { day: string; settlementDays: number; amount: bigint }[]
       >`SELECT to_char(${local}, 'YYYY-MM-DD') AS "day",
-               p."method"::text AS "method", p."installments",
+               p."settlementDays" AS "settlementDays",
                SUM(p."amountCents" - p."feeCents") AS "amount"
           FROM "sale_payments" p JOIN "sales" s ON s."id" = p."saleId"
          WHERE s."organizationId" = ${organizationId}::uuid
            AND s."status" = 'COMPLETED'
            AND s."occurredAt" >= ${startOfDaySql(recent, timezone)}
            AND s."occurredAt" < ${startOfDaySql(from, timezone)}
-         GROUP BY 1, 2, 3`,
+         GROUP BY 1, 2`,
       // Money given back to customers (cash, Pix or card) before the range.
       prisma.$queryRaw<{ amount: bigint | null }[]>`
         SELECT SUM(rt."totalCents") AS "amount" FROM "returns" rt
@@ -424,7 +406,7 @@ export class FinanceService {
       Number(settled[0]?.amount ?? 0) -
       Number(returned[0]?.amount ?? 0)
     for (const row of pending) {
-      const settles = addDays(row.day, settlementDays(rules, row))
+      const settles = addDays(row.day, row.settlementDays)
       if (settles < from && settles <= today) total += Number(row.amount)
     }
     return total
@@ -450,12 +432,12 @@ export class FinanceService {
    * - realized: entries by payment date, plus sale money whose settlement date
    *   has already arrived.
    * Cash and Pix settle on the day of the sale; a card settles
-   * `settlementDays` later, net of its fee (ADR 0012).
+   * `settlementDays` later, net of its fee; both are frozen on the payment
+   * when the sale is made, so a later rule change does not move it (ADR 0012).
    */
   async cashFlow(organizationId: string, from: string, to: string) {
     const timezone = await storeTimezone(organizationId)
     const today = localDate(new Date(), timezone)
-    const rules = await this.listCardFeeRules(organizationId)
     const local = localTimeSql(Prisma.sql`s."occurredAt"`, timezone)
     const [due, paid, sales, returned] = await Promise.all([
       // By due date. Not what was paid before the range (already in the
@@ -497,21 +479,16 @@ export class FinanceService {
            AND e."paidAt" < ${startOfDaySql(addDays(to, 1), timezone)}
          GROUP BY 1, 2`,
       prisma.$queryRaw<
-        {
-          day: string
-          method: PaymentMethod
-          installments: number
-          amount: bigint
-        }[]
+        { day: string; settlementDays: number; amount: bigint }[]
       >`SELECT to_char(${local}, 'YYYY-MM-DD') AS "day",
-               p."method"::text AS "method", p."installments",
+               p."settlementDays" AS "settlementDays",
                SUM(p."amountCents" - p."feeCents") AS "amount"
           FROM "sale_payments" p JOIN "sales" s ON s."id" = p."saleId"
          WHERE s."organizationId" = ${organizationId}::uuid
            AND s."status" = 'COMPLETED'
            AND s."occurredAt" >= ${startOfDaySql(addDays(from, -MAX_SETTLEMENT_DAYS), timezone)}
            AND s."occurredAt" < ${startOfDaySql(addDays(to, 1), timezone)}
-         GROUP BY 1, 2, 3`,
+         GROUP BY 1, 2`,
       // Money given back on the day of the return, whatever the sale day.
       prisma.$queryRaw<{ day: string; amount: bigint }[]>`
         SELECT to_char(${localTimeSql(Prisma.sql`rt."createdAt"`, timezone)}, 'YYYY-MM-DD') AS "day",
@@ -570,7 +547,7 @@ export class FinanceService {
       day.realizedOutCents += Number(row.amount)
     }
     for (const row of sales) {
-      const settles = addDays(row.day, settlementDays(rules, row))
+      const settles = addDays(row.day, row.settlementDays)
       const day = days.get(settles)
       if (!day) continue
       day.forecastInCents += Number(row.amount)
@@ -582,7 +559,6 @@ export class FinanceService {
       from,
       today,
       timezone,
-      rules,
     )
 
     const list = [...days.values()]

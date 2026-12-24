@@ -23,3 +23,14 @@ UPDATE "categories" c
 -- CreateIndex (expression index: not expressible in schema.prisma)
 CREATE UNIQUE INDEX "categories_organizationId_lower_name_key"
     ON "categories"("organizationId", lower("name"));
+
+-- Sale payments freeze the settlement time like the fee (the cash flow no
+-- longer reads the current rule). Old payments get the rule in force now.
+ALTER TABLE "sale_payments" ADD COLUMN "settlementDays" INTEGER NOT NULL DEFAULT 0;
+UPDATE "sale_payments" p
+   SET "settlementDays" = r."settlementDays"
+  FROM "card_fee_rules" r
+ WHERE r."organizationId" = p."organizationId"
+   AND r."method" = p."method"
+   AND r."installmentsFrom" <= p."installments"
+   AND p."installments" <= r."installmentsTo";

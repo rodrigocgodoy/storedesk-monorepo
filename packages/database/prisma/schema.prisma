@@ -1109,6 +1109,9 @@ model SalePayments {
   installments      Int                @default(1)
   /// card fee snapshot, from CardFeeRules at the time of sale
   feeCents          Int                @default(0)
+  /// days until the money reaches the store, frozen at the sale like the fee:
+  /// changing the card fee rule later does not move past sales in the cash flow
+  settlementDays    Int                @default(0)
   /// card terminal authorization code typed by the cashier (no TEF)
   authorizationCode String?
   createdAt         DateTime           @default(now())

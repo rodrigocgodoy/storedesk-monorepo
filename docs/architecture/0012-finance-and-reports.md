@@ -64,7 +64,11 @@ reused by the AI tools (ADR 0007).
 
 ## Cost
 
-- Changing `settlementDays` moves the dates of past card sales in the cash flow.
+- A sale payment freezes its card fee (`feeCents`) and its settlement time
+  (`settlementDays`) when the sale is made. The cash flow, realized and
+  forecast, reads these, not the current rule: changing a rule only affects
+  later sales. The migration filled old payments with the rule in force at that
+  moment.
 - Supplier entries typed by hand in another category count as expense again.
 - Receiving a purchase creates a payable only when the request sends `payable`
   (due date, optional amount); `clientRequestId` makes a resend a no-op.
