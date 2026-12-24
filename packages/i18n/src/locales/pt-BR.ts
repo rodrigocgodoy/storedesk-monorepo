@@ -678,6 +678,17 @@ export const ptBR = {
       lineButton: 'Desconto em {{name}}',
       discounts: 'Descontos',
     },
+    receipt: {
+      title: 'Recibo',
+      view: 'Ver recibo',
+      print: 'Imprimir',
+      loading: 'Carregando recibo…',
+      failed: 'Não foi possível carregar o recibo.',
+      sale: 'Venda {{code}}',
+      cancelled: 'VENDA CANCELADA',
+      discount: 'Desconto',
+      notFiscal: 'Documento sem valor fiscal',
+    },
     held: {
       title: 'Vendas em espera',
       label: 'Em espera',

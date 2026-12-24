@@ -678,6 +678,17 @@ export const es = {
       lineButton: 'Descuento en {{name}}',
       discounts: 'Descuentos',
     },
+    receipt: {
+      title: 'Recibo',
+      view: 'Ver recibo',
+      print: 'Imprimir',
+      loading: 'Cargando recibo…',
+      failed: 'No se pudo cargar el recibo.',
+      sale: 'Venta {{code}}',
+      cancelled: 'VENTA CANCELADA',
+      discount: 'Descuento',
+      notFiscal: 'Documento sin valor fiscal',
+    },
     held: {
       title: 'Ventas en espera',
       label: 'En espera',

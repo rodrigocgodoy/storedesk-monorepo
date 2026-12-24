@@ -667,6 +667,17 @@ export const en = {
       lineButton: 'Discount on {{name}}',
       discounts: 'Discounts',
     },
+    receipt: {
+      title: 'Receipt',
+      view: 'View receipt',
+      print: 'Print',
+      loading: 'Loading receipt…',
+      failed: 'Could not load the receipt.',
+      sale: 'Sale {{code}}',
+      cancelled: 'SALE CANCELLED',
+      discount: 'Discount',
+      notFiscal: 'Not a fiscal document',
+    },
     held: {
       title: 'Sales on hold',
       label: 'On hold',
