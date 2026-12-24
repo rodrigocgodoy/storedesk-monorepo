@@ -1,6 +1,6 @@
 import { listCategories, listProducts } from '@repo/api-client/hooks'
 import { useQuery } from '@tanstack/react-query'
-import { parseApiError } from '@/lib/api-error'
+import { isUnreachable, parseApiError } from '@/lib/api-error'
 import { type PosCategory, type PosProduct, toPosProducts } from '@/lib/catalog'
 import { loadSnapshot, saveSnapshot } from '@/lib/outbox'
 
@@ -39,7 +39,7 @@ async function withSnapshot<T>(key: string, fetcher: () => Promise<T>) {
     void saveSnapshot(key, fresh)
     return fresh
   } catch (error) {
-    if (parseApiError(error).network) {
+    if (isUnreachable(parseApiError(error).status)) {
       const saved = await loadSnapshot<T>(key)
       if (saved) return saved
     }

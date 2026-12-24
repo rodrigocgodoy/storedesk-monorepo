@@ -17,7 +17,12 @@ setupApiClient()
 watchReachability()
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { refetchOnWindowFocus: false } },
+  // 'always': with the network off, requests must run and fail so the saved
+  // copies take over. The default would leave them paused forever.
+  defaultOptions: {
+    queries: { refetchOnWindowFocus: false, networkMode: 'always' },
+    mutations: { networkMode: 'always' },
+  },
 })
 
 const router = createRouter({

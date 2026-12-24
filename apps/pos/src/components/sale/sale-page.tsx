@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { OpenSession } from '@/components/cash/open-session'
 import { ConnectionChip } from '@/components/shared/connection-chip'
 import { useCashSession } from '@/hooks/use-cash-session'
+import { useOfflineOperator, useSaveOperator } from '@/hooks/use-operator'
 import { SaleScreen } from './sale-screen'
 
 /** Makes sure a store is active before showing the sale screen. */
@@ -14,13 +15,16 @@ export function SalePage() {
   const { data: active, isPending: activePending } =
     authClient.useActiveOrganization()
 
+  const offline = useOfflineOperator()
+
   useEffect(() => {
     if (storesPending || activePending || active || !stores?.length) return
     authClient.organization.setActive({ organizationId: stores[0].id })
   }, [stores, active, storesPending, activePending])
 
   // Keyed by store: switching stores starts from an empty cart.
-  if (active) return <CashGate key={active.id} storeId={active.id} />
+  const storeId = active?.id ?? offline?.storeId
+  if (storeId) return <CashGate key={storeId} storeId={storeId} />
 
   const none = !storesPending && !activePending && !stores?.length
   return (
@@ -35,6 +39,7 @@ export function SalePage() {
 function CashGate({ storeId }: { storeId: string }) {
   const { t } = useTranslation('pos')
   const { data: session, isPending, isError, refetch } = useCashSession(storeId)
+  useSaveOperator(storeId, Boolean(session))
 
   if (isPending) {
     return (

@@ -5,7 +5,8 @@ import {
   openCashSession,
 } from '@repo/api-client/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { parseApiError } from '@/lib/api-error'
+import { isUnreachable, parseApiError } from '@/lib/api-error'
+import { cashSessionSnapshotKey } from '@/lib/offline-session'
 import { loadSnapshot, saveSnapshot } from '@/lib/outbox'
 
 export interface PosCashSession {
@@ -24,7 +25,7 @@ const key = (storeId: string) => ['pos', storeId, 'cash-session'] as const
  * here on purpose: the close is blind and nothing downstream can leak them.
  */
 async function fetchCurrent(storeId: string): Promise<PosCashSession | null> {
-  const cacheKey = `cash-session:${storeId}`
+  const cacheKey = cashSessionSnapshotKey(storeId)
   try {
     const { data } = await getCurrentCashSession()
     const session: PosCashSession = {
@@ -44,7 +45,7 @@ async function fetchCurrent(storeId: string): Promise<PosCashSession | null> {
       return null
     }
     // No network: keep selling on the session this device last saw open.
-    if (problem.network) {
+    if (isUnreachable(problem.status)) {
       const saved = await loadSnapshot<PosCashSession | null>(cacheKey)
       if (saved) return saved
     }
@@ -94,7 +95,11 @@ export function useCashActions(storeId: string) {
           countedCents: input.countedCents,
           notes: input.notes,
         }),
-      onSuccess: refresh,
+      onSuccess: async () => {
+        // Closed for sure: the device must not reopen it with no connection.
+        await saveSnapshot(cashSessionSnapshotKey(storeId), null)
+        await refresh()
+      },
     }),
   }
 }

@@ -583,6 +583,20 @@ export const es = {
     },
   },
   pos: {
+    notFound: {
+      title: 'Página no encontrada',
+      body: 'Esta dirección no existe en la caja.',
+      back: 'Volver a la caja',
+    },
+    offline: {
+      signInAgain:
+        'La sesión terminó. Entre de nuevo para enviar las ventas guardadas en este dispositivo.',
+      signIn: 'Entrar',
+    },
+    update: {
+      available: 'Hay una versión nueva de la caja.',
+      apply: 'Actualizar',
+    },
     app: {
       tagline: 'Caja',
     },
