@@ -63,16 +63,19 @@ Still open after the M2 QA fixes and the offline start:
   shared dossier (`qa-m3/REPORT.md`). Both fix branches are merged:
   `fix/sales-review` (server) and `fix/pos-qa-3` (cashier). The demo activity
   seed and the finance API landed after that round and were not part of it.
-  Still open from that round: the review list has no screen yet (M2), a
-  session left open blocks the register with no picker (M3), and the lows L3,
-  L5, L7 and L9.
-- POS: the `cash_register_busy` error now names who holds the register
-  (`holder`), but the screen does not show it to cashiers yet.
-- No screen lets an owner or manager close another operator's session; only the
-  API does (`POST /cash-sessions/:sessionId/close`).
-- POS: when the server answers `502`, `503` or `504` the sale is queued, but
-  the done screen still says there is no connection and that the sale leaves
-  when the internet is back.
+  Still open from that round: a session left open blocks the register with
+  no picker (M3, an owner or manager can now close it from "Caixas"), and the
+  lows L3, L5, L7 and L9.
+- Builds: `apps/app` and `apps/admin` used to inline the whole root `.env`
+  and the build machine's environment into the bundle through the
+  `process.env` define inherited from the boilerplate. Both now pass only
+  `VITE_` variables, like `apps/pos`. No bundle was ever published. The
+  boilerplate still has the old line; nothing checks a built bundle for
+  server variables in CI yet.
+- Back office dashboard: no comparison with the previous period, no photo or
+  stock in the best sellers, no sales filter by payment or register, no
+  receipt in the sale detail and no author on cash movements: the API does
+  not return them yet.
 - POS: a sale that stalled, was reloaded, had its cart changed and was then
   paid offline lands in the queue as a problem (`sale_already_recorded`),
   because the first attempt may already be recorded with the old items. The
