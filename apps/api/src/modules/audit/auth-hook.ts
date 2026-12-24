@@ -5,6 +5,7 @@ import {
   isAPIError,
 } from 'better-auth/api'
 import { AUDIT_ORG_PATHS, targetTypeFromAction } from './actions.js'
+import { remapRefusedTo403 } from './org-access-hook.js'
 import { AuditService } from './service.js'
 
 const audit = new AuditService()
@@ -34,6 +35,8 @@ type ActorSession = {
  * para nunca afetar o fluxo de auth.
  */
 export const auditAfterHook = createAuthMiddleware(async ctx => {
+  const refused = await remapRefusedTo403(ctx)
+  if (refused) return refused
   const path = ctx.path
   const action = path ? AUDIT_ORG_PATHS[path] : undefined
   if (!action) return

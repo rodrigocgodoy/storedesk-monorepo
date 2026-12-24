@@ -44,7 +44,11 @@ export const apiKeysRoute = tp(async scope => {
         tags: ['ApiKeys'],
         operationId: 'listApiKeys',
         summary: 'Lista as API keys da organização ativa',
-        response: { 200: apiKeyListResponseSchema, 401: apiKeyErrorSchema },
+        response: {
+          200: apiKeyListResponseSchema,
+          401: apiKeyErrorSchema,
+          403: apiKeyErrorSchema,
+        },
       },
     },
     async (request, reply) => {
@@ -56,6 +60,12 @@ export const apiKeysRoute = tp(async scope => {
       }
       if (!session.activeOrganizationId) {
         return reply.status(200).send({ keys: [] })
+      }
+      // Owner only, like creating and revoking: the list names who may call the API.
+      if (!(await canManage(session.userId, session.activeOrganizationId))) {
+        return reply
+          .status(403)
+          .send(problem(request, 403, request.t('apiKeys:forbidden')))
       }
       const keys = await apiKeys.list(session.activeOrganizationId)
       return reply.status(200).send({
