@@ -1,11 +1,16 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { DoneScreen } from '@/components/payment/done-screen'
 import { enqueueSale, type OutboxEntry } from '@/lib/outbox'
+import { syncOutbox } from '@/lib/sync-outbox'
 import { render } from './helpers/render'
 
-vi.mock('@repo/api-client/hooks', () => ({ getSaleReceipt: vi.fn() }))
+const api = vi.hoisted(() => ({
+  createSale: vi.fn(),
+  getSaleReceipt: vi.fn(),
+}))
+vi.mock('@repo/api-client/hooks', () => api)
 
 const entry = {
   id: 'req-9',
@@ -50,5 +55,39 @@ describe('DoneScreen', () => {
         document.activeElement as HTMLElement,
       ),
     )
+  })
+
+  it('says the sale was sent and opens the final receipt', async () => {
+    await enqueueSale({ ...entry, id: 'req-10', storeId: 's2' })
+    api.createSale.mockResolvedValue({
+      data: { id: 'sale-1', code: 'CX1-000002', hasStockConflict: false },
+    })
+    api.getSaleReceipt.mockReturnValue(new Promise(() => {}))
+    await render(
+      <DoneScreen
+        sale={{
+          id: 'req-10',
+          code: 'CX1-000001',
+          totalCents: 1990,
+          changeCents: 0,
+          hasStockConflict: false,
+          replayed: false,
+          queued: true,
+        }}
+        onNewSale={vi.fn()}
+      />,
+    )
+    expect(screen.getByText(/guardada neste aparelho/)).toBeInTheDocument()
+
+    await act(() => syncOutbox('s2'))
+
+    expect(screen.getByText(/^Venda enviada/)).toBeInTheDocument()
+    expect(screen.queryByText(/guardada neste aparelho/)).toBeNull()
+    expect(screen.getByText('Venda CX1-000002')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ver recibo' }))
+    await waitFor(() =>
+      expect(api.getSaleReceipt.mock.calls[0]?.[0]).toBe('sale-1'),
+    )
+    expect(screen.queryByText(/Aguardando envio/)).toBeNull()
   })
 })

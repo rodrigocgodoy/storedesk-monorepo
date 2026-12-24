@@ -1,10 +1,11 @@
 import { formatCents } from '@repo/money/money'
 import { Check, Receipt as ReceiptIcon } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConnectionChip } from '@/components/shared/connection-chip'
 import { getOutboxEntry, type OutboxEntry } from '@/lib/outbox'
 import type { SavedSale } from '@/lib/submit-sale'
+import { getSentSale, onSaleSent } from '@/lib/sync-outbox'
 import { ReceiptDialog } from './receipt-dialog'
 
 /** The sale is saved: total, change and a way to start the next one. */
@@ -20,8 +21,14 @@ export function DoneScreen({
   const [receipt, setReceipt] = useState(false)
   const [queuedEntry, setQueuedEntry] = useState<OutboxEntry | null>(null)
 
+  // Set once the queue has delivered the sale this screen is showing.
+  const sent = useSyncExternalStore(onSaleSent, () =>
+    sale.queued ? getSentSale(sale.id) : undefined,
+  )
+  const waiting = sale.queued && !sent
+
   async function openReceipt() {
-    if (sale.queued) setQueuedEntry(await getOutboxEntry(sale.id))
+    if (waiting) setQueuedEntry(await getOutboxEntry(sale.id))
     else setReceipt(true)
   }
 
@@ -50,7 +57,9 @@ export function DoneScreen({
           <Check aria-hidden className="size-8" />
         </span>
         <h1 className="font-bold text-3xl tracking-tight">{t('done.title')}</h1>
-        <p className="opacity-70">{t('done.code', { code: sale.code })}</p>
+        <p className="opacity-70">
+          {t('done.code', { code: sent?.code ?? sale.code })}
+        </p>
         <dl className="grid w-full gap-3">
           <div className="flex items-baseline justify-between border-primary-foreground/15 border-b pb-3">
             <dt className="opacity-70">{t('done.total')}</dt>
@@ -68,7 +77,7 @@ export function DoneScreen({
             </dd>
           </div>
         </dl>
-        {sale.hasStockConflict && (
+        {(sale.hasStockConflict || sent?.hasStockConflict) && (
           <p role="status" className="text-sm opacity-80">
             {t('done.stockConflict')}
           </p>
@@ -78,7 +87,7 @@ export function DoneScreen({
             role="status"
             className="max-w-sm rounded-lg bg-primary-foreground/10 px-4 py-2 text-sm"
           >
-            {t('done.queued')}
+            {t(waiting ? 'done.queued' : 'done.sent')}
           </p>
         )}
         {(!sale.queued || sale.id) && (
@@ -101,7 +110,7 @@ export function DoneScreen({
         </button>
       </div>
       <ReceiptDialog
-        saleId={receipt ? sale.id : null}
+        saleId={receipt ? (sent?.id ?? sale.id) : null}
         queued={queuedEntry}
         onClose={() => {
           setReceipt(false)

@@ -880,6 +880,7 @@ export const ptBR = {
     done: {
       queued:
         'Sem conexão: venda guardada neste aparelho. Ela será enviada sozinha quando a internet voltar.',
+      sent: 'Venda enviada. Ela já está registrada no sistema.',
       title: 'Venda concluída',
       code: 'Venda {{code}}',
       total: 'Total',
