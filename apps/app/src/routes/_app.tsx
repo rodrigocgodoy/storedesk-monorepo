@@ -12,6 +12,7 @@ import { identifyUser } from '@/analytics'
 import { ImpersonationBanner } from '@/components/impersonation-banner'
 import { AppShell } from '@/components/shell/app-shell'
 import { ensureSession, SessionUnavailableError } from '@/lib/session'
+import { useActiveStore } from '@/lib/use-active-store'
 import { setObservabilityUser } from '@/observability'
 
 export const Route = createFileRoute('/_app')({
@@ -64,17 +65,14 @@ function SessionUnavailable() {
  * tiver pelo menos uma, ativa a primeira.
  */
 function useEnsureActiveOrganization() {
-  const { data: orgs, isPending: orgsPending } =
-    authClient.useListOrganizations()
-  const { data: active, isPending: activePending } =
-    authClient.useActiveOrganization()
+  const { stores: orgs, active, isPending } = useActiveStore()
 
   useEffect(() => {
-    if (orgsPending || activePending) return
+    if (isPending) return
     if (!active && orgs && orgs.length > 0) {
       authClient.organization.setActive({ organizationId: orgs[0].id })
     }
-  }, [orgs, active, orgsPending, activePending])
+  }, [orgs, active, isPending])
 }
 
 /**
