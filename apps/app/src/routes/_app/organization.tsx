@@ -42,13 +42,14 @@ const ROLES = ['cashier', 'manager', 'owner'] as const
 
 function OrganizationPage() {
   const { t } = useTranslation('organization')
+  const { t: tc } = useTranslation('common')
   const qc = useQueryClient()
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<(typeof ROLES)[number]>('cashier')
   const [inviting, setInviting] = useState(false)
 
   const { data: session } = authClient.useSession()
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ['full-organization'],
     queryFn: () => authClient.organization.getFullOrganization(),
   })
@@ -78,6 +79,15 @@ function OrganizationPage() {
     const url = `${window.location.origin}/accept-invitation/${invitationId}`
     await navigator.clipboard.writeText(url)
     toast.success(t('linkCopied'))
+  }
+
+  // While it loads, say so: "no organization" would flash for a moment.
+  if (isPending) {
+    return (
+      <div className="mx-auto w-full max-w-2xl p-6">
+        <p className="text-muted-foreground text-sm">{tc('loading')}</p>
+      </div>
+    )
   }
 
   if (!org) {
@@ -132,7 +142,7 @@ function OrganizationPage() {
                 value={role}
                 onValueChange={v => setRole(v as (typeof ROLES)[number])}
               >
-                <SelectTrigger className="w-36">
+                <SelectTrigger className="w-44">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
