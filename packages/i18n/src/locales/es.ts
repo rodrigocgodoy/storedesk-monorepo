@@ -379,6 +379,10 @@ export const es = {
     description: 'Gestiona tus datos y tu cuenta.',
     back: 'Volver',
     approvalPin: {
+      currentPin: 'Clave actual',
+      password: 'Contraseña de la cuenta',
+      usePassword: 'Usar la contraseña de la cuenta',
+      useCurrentPin: 'Usar la clave actual',
       title: 'PIN de aprobación de la caja',
       description:
         'Con este PIN apruebas, en la caja, descuentos sobre el límite, ventas sin stock y cancelaciones hechas por cajeros. Usa de 4 a 8 números y no lo compartas.',
@@ -690,6 +694,7 @@ export const es = {
       failed: 'No se pudo consultar el código. Inténtalo de nuevo.',
     },
     catalog: {
+      uncounted: 'Sin conteo',
       title: 'Productos',
       hint: 'Toca para elegir color y talla',
       loading: 'Cargando productos…',
@@ -902,6 +907,8 @@ export const es = {
       priceChanged:
         'Los precios cambiaron. El carrito muestra los precios nuevos; ingresa el pago otra vez.',
       error: {
+        sale_request_id_reused:
+          'Esta venta ya fue registrada por otro operador. Revisa las ventas antes de cobrar de nuevo.',
         generic:
           'No se pudo terminar la venta. Revisa los datos e inténtalo de nuevo.',
         sale_code_taken:
@@ -927,6 +934,8 @@ export const es = {
       invalid: 'PIN incorrecto. Inténtalo de nuevo.',
       wait: 'Demasiados intentos. Espera {{seconds}} s para intentar de nuevo.',
       reason: {
+        withdrawal:
+          'Tras varios retiros rechazados, hace falta la autorización de un gerente.',
         discount:
           'Un descuento superior al 10% necesita la autorización de un gerente.',
         stock: 'Vender sin stock necesita la autorización de un gerente.',
@@ -1034,6 +1043,8 @@ export const es = {
       notFound: 'Venta no encontrada.',
       detailTitle: 'Venta {{code}}',
       columns: {
+        register: 'Caja',
+        payment: 'Pago',
         code: 'Código',
         when: 'Fecha',
         operator: 'Operador',
@@ -1075,6 +1086,8 @@ export const es = {
       change: 'Vuelto',
       cancellation: 'Cancelación',
       review: {
+        ownSale:
+          'Tú hiciste esta venta: pide al dueño o a otro gerente que la revise.',
         heading: 'Revisión',
         title: 'Revisar venta {{code}}',
         description:
@@ -1184,9 +1197,11 @@ export const es = {
         cancelled: 'Movimiento cancelado.',
       },
       flow: {
+        opening: 'Saldo inicial',
+        openingHint: 'Todo lo que entró y salió antes del período',
         forecast: 'Previsto',
         realized: 'Realizado',
-        hint: 'Cuentas por vencimiento y ventas por el día en que entra el dinero. Hasta 93 días. El saldo no incluye lo que tenía antes del período.',
+        hint: 'Cuentas por vencimiento y ventas por el día en que llega el dinero. Hasta 93 días. El saldo parte de lo que entró y salió antes del período.',
         invalidRange: 'Elija un período de hasta 93 días.',
         empty: 'Cargue cuentas para ver la previsión.',
         inOut: 'Entra {{in}} · sale {{out}}',
@@ -1219,6 +1234,10 @@ export const es = {
         },
       },
       settings: {
+        delete: 'Eliminar',
+        deleteTitle: '¿Eliminar esta regla de tasa?',
+        deleteHint: '{{rule}}. Las ventas ya hechas mantienen su tasa.',
+        deleted: 'Regla eliminada.',
         saved: 'Guardado.',
         kinds: {
           EXPENSE: 'Categorías de gasto',

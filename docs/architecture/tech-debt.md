@@ -51,7 +51,6 @@ pointing at a store that does not exist.
 Still open after the M2 QA fixes and the offline start:
 
 - Audit rows of members written before the fix keep raw ids as target labels.
-  The audit page still shows the internal action key.
 - Offline POS: a device that starts with no connection sells under the saved
   operator until the session expiry date, even when the session was revoked or
   the role changed on the server. The server applies its own checks when the
@@ -73,17 +72,10 @@ Still open after the M2 QA fixes and the offline start:
   `VITE_` variables, like `apps/pos`. No bundle was ever published. The
   boilerplate still has the old line; nothing checks a built bundle for
   server variables in CI yet.
-- Screens not wired yet (the API is ready since `fix/server-qa-4`): payment
-  methods and register code on the sales list, opening balance of the cash
-  flow, deleting a card fee rule, the current PIN or password when changing
-  the approval PIN, the manager PIN for a withdrawal after 3 refusals, and
-  no stock limit on `stockPending` variants.
 - Blind count: after 3 refusals withdrawals need a manager, but a patient
   operator can still narrow the drawer down with many accepted withdrawals
   and supplies between the refusals. Every one is in the audit; alert the
   manager, or require approval for supplies too, if it happens.
-- Offline sale sent with another operator's `clientRequestId` by a cashier
-  gets 409 `sale_request_id_reused`; the POS has no text of its own for it.
 - Offline POS: the PIN check of a queued discount still reveals to the cashier
   whether the PIN was right (`discountApprovedById`), limited by the PIN
   attempt counter.

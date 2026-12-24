@@ -74,6 +74,7 @@ const ERRORS = [
   'sale_total_too_large',
   'sale_variant_not_found',
   'sale_variant_unavailable',
+  'sale_request_id_reused',
 ] as const
 
 function errorText(t: TFunction<'pos'>, code: string | null): string {

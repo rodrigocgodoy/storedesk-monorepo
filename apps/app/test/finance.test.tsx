@@ -47,6 +47,7 @@ vi.mock('@repo/api-client/hooks', () => ({
   useCancelFinancialEntry: () => ({ mutateAsync: cancel, isPending: false }),
   useListCardFeeRules: () => ok({ items: [rule] }),
   useUpsertCardFeeRule: () => ({ mutateAsync: upsert, isPending: false }),
+  useDeleteCardFeeRule: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 
 beforeEach(() => vi.clearAllMocks())

@@ -288,6 +288,12 @@ function SalesPage() {
                 <TableHead className={TH}>
                   {t('sales.columns.operator')}
                 </TableHead>
+                <TableHead className={TH}>
+                  {t('sales.columns.register')}
+                </TableHead>
+                <TableHead className={TH}>
+                  {t('sales.columns.payment')}
+                </TableHead>
                 {reviewing ? (
                   <TableHead className={TH}>
                     {t('sales.columns.reasons')}
@@ -329,6 +335,12 @@ function SalesPage() {
                     {format.dateTime(sale.occurredAt)}
                   </TableCell>
                   <TableCell className={TD}>{sale.cashierName}</TableCell>
+                  <TableCell className={TD}>{sale.registerCode}</TableCell>
+                  <TableCell className={cn(TD, 'whitespace-normal')}>
+                    {sale.paymentMethods
+                      .map(method => t(`paymentMethods.${method}`))
+                      .join(', ') || '—'}
+                  </TableCell>
                   {reviewing ? (
                     <TableCell className={cn(TD, 'whitespace-normal')}>
                       <span className="flex flex-wrap gap-1">

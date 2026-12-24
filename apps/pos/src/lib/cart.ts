@@ -1,5 +1,5 @@
 import { lineAmount, roundHalfUp } from '@repo/money/money'
-import type { PosProduct, PosVariant } from './catalog'
+import { type PosProduct, type PosVariant, stockLimit } from './catalog'
 import type { PaidItem } from './replay'
 
 export interface CartLine {
@@ -11,6 +11,8 @@ export interface CartLine {
   unit: 'UNIT' | 'KG'
   priceCents: number
   stockMilli: number
+  /** Never counted on the server: no stock limit. */
+  stockPending?: boolean
   quantityMilli: number
   /** Absolute discount on this line, in cents (never above the line amount). */
   discountCents: number
@@ -101,6 +103,7 @@ export function toCartLine(
     unit: product.unit,
     priceCents: variant.priceCents,
     stockMilli: variant.stockMilli,
+    stockPending: variant.stockPending,
     quantityMilli,
     discountCents: 0,
     imageUrl: variant.imageUrl ?? product.imageUrl,
@@ -135,7 +138,7 @@ function setQuantity(
   let changed = false
   const lines = state.lines.flatMap(line => {
     if (line.variantId !== variantId) return [line]
-    const quantityMilli = Math.min(next(line), line.stockMilli)
+    const quantityMilli = Math.min(next(line), stockLimit(line))
     if (quantityMilli === line.quantityMilli) return [line]
     changed = true
     if (quantityMilli <= 0) return []
@@ -184,7 +187,7 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
           item => item.quantityMilli + line.quantityMilli,
         )
       }
-      const quantityMilli = Math.min(line.quantityMilli, line.stockMilli)
+      const quantityMilli = Math.min(line.quantityMilli, stockLimit(line))
       if (quantityMilli <= 0) return state
       return { ...state, lines: [...state.lines, { ...line, quantityMilli }] }
     }

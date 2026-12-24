@@ -25,6 +25,7 @@ export function ReviewForm({
   const review = useReviewSale()
   const [note, setNote] = useState('')
   const noteId = useId()
+  const [ownSale, setOwnSale] = useState(false)
 
   async function reload() {
     await queryClient.invalidateQueries({
@@ -44,6 +45,10 @@ export function ReviewForm({
       toast.success(t('sales.review.done'))
     } catch (error) {
       const { code } = apiProblem(error)
+      if (code === 'sale_review_own') {
+        setOwnSale(true)
+        return
+      }
       if (
         code !== 'sale_already_reviewed' &&
         code !== 'sale_nothing_to_review'
@@ -73,7 +78,16 @@ export function ReviewForm({
         placeholder={t('sales.review.notePlaceholder')}
         onChange={event => setNote(event.target.value)}
       />
-      <Button type="submit" className={PILL} disabled={review.isPending}>
+      {ownSale && (
+        <p role="alert" className="text-sm text-warning">
+          {t('sales.review.ownSale')}
+        </p>
+      )}
+      <Button
+        type="submit"
+        className={PILL}
+        disabled={review.isPending || ownSale}
+      >
         {t('sales.review.submit')}
       </Button>
     </form>

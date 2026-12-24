@@ -14,7 +14,7 @@ import {
   saleTotals,
   stepOf,
 } from '@/lib/cart'
-import { swatch } from '@/lib/catalog'
+import { stockLimit, swatch } from '@/lib/catalog'
 import { ProductPhoto } from './product-photo'
 
 interface CartPanelProps {
@@ -151,7 +151,7 @@ export function CartPanel({
                 <button
                   type="button"
                   aria-label={t('cart.increase', label)}
-                  disabled={line.quantityMilli >= line.stockMilli}
+                  disabled={line.quantityMilli >= stockLimit(line)}
                   onClick={() => onStep(line.variantId, 1)}
                   className="press grid size-10 place-items-center rounded-full text-muted-foreground hover:text-foreground disabled:opacity-35"
                 >

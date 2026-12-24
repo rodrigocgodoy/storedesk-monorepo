@@ -49,6 +49,15 @@ describe('cart math', () => {
     expect(cartReducer(state, add)).toBe(state)
   })
 
+  it('does not limit a variant that was never counted', () => {
+    const state = run(
+      { type: 'add', line: line({ stockMilli: 0, stockPending: true }) },
+      { type: 'step', variantId: 'shirt-m', direction: 1 },
+    )
+
+    expect(state.lines[0]?.quantityMilli).toBe(2000)
+  })
+
   it('does not add a sold out variant', () => {
     expect(run({ type: 'add', line: line({ stockMilli: 0 }) })).toBe(emptyCart)
   })

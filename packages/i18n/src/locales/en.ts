@@ -375,6 +375,10 @@ export const en = {
     description: 'Manage your data and your account.',
     back: 'Back',
     approvalPin: {
+      currentPin: 'Current PIN',
+      password: 'Account password',
+      usePassword: 'Use the account password',
+      useCurrentPin: 'Use the current PIN',
       title: 'Register approval PIN',
       description:
         'This PIN lets you approve, at the register, discounts above the limit, selling without stock and cancellations made by cashiers. Use 4 to 8 digits and do not share it.',
@@ -672,6 +676,7 @@ export const en = {
       failed: 'Could not look up the code. Try again.',
     },
     catalog: {
+      uncounted: 'Not counted',
       title: 'Products',
       hint: 'Tap to choose color and size',
       loading: 'Loading products…',
@@ -882,6 +887,8 @@ export const en = {
       priceChanged:
         'Prices changed. The cart now shows the new prices; enter the payment again.',
       error: {
+        sale_request_id_reused:
+          'This sale was already registered by another operator. Check the sales before charging again.',
         generic: 'Could not finish the sale. Check the data and try again.',
         sale_code_taken: 'Could not generate the sale number. Try again.',
         sale_payment_mismatch: 'The payments do not add up to the sale total.',
@@ -901,6 +908,8 @@ export const en = {
       invalid: 'Wrong PIN. Try again.',
       wait: 'Too many attempts. Wait {{seconds}} s to try again.',
       reason: {
+        withdrawal:
+          'After several refused withdrawals, a manager has to approve.',
         discount: 'A discount above 10% needs a manager’s approval.',
         stock: 'Selling without stock needs a manager’s approval.',
         cancel: 'Cancelling a sale needs a manager’s approval.',
@@ -1007,6 +1016,8 @@ export const en = {
       notFound: 'Sale not found.',
       detailTitle: 'Sale {{code}}',
       columns: {
+        register: 'Register',
+        payment: 'Payment',
         code: 'Code',
         when: 'Date',
         operator: 'Operator',
@@ -1045,6 +1056,8 @@ export const en = {
       change: 'Change',
       cancellation: 'Cancellation',
       review: {
+        ownSale:
+          'You made this sale: ask the owner or another manager to review it.',
         heading: 'Check',
         title: 'Check sale {{code}}',
         description: 'Mark it after looking. A sale is checked only once.',
@@ -1153,9 +1166,11 @@ export const en = {
         cancelled: 'Entry cancelled.',
       },
       flow: {
+        opening: 'Opening balance',
+        openingHint: 'Everything received and paid before the period',
         forecast: 'Forecast',
         realized: 'Realized',
-        hint: 'Bills by due date and sales by the day the money arrives. Up to 93 days. The balance does not include what you had before the period.',
+        hint: 'Bills by due date and sales by the day the money arrives. Up to 93 days. The balance starts from what came in and went out before the period.',
         invalidRange: 'Choose a period of up to 93 days.',
         empty: 'Add bills to see the forecast.',
         inOut: 'In {{in}} · out {{out}}',
@@ -1188,6 +1203,10 @@ export const en = {
         },
       },
       settings: {
+        delete: 'Delete',
+        deleteTitle: 'Delete this fee rule?',
+        deleteHint: '{{rule}}. Past sales keep the fee they had.',
+        deleted: 'Rule deleted.',
         saved: 'Saved.',
         kinds: {
           EXPENSE: 'Expense categories',

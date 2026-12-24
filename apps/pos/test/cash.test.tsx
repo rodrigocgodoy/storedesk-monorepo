@@ -133,6 +133,33 @@ describe('CashDialog', () => {
     )
   })
 
+  it('asks for a manager PIN when the server requires it for a withdrawal', async () => {
+    api.addCashMovement
+      .mockRejectedValueOnce({
+        response: { status: 403, data: { code: 'approval_required' } },
+      })
+      .mockResolvedValueOnce({ data: {} })
+    await render(
+      <CashDialog storeId="st" session={session} open onOpenChange={vi.fn()} />,
+    )
+    await userEvent.click(screen.getByRole('tab', { name: 'Sangria' }))
+    await userEvent.type(screen.getByLabelText('Valor'), '50')
+    await userEvent.type(screen.getByLabelText('Motivo'), 'Cofre')
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar' }))
+    expect(await screen.findByText(/retiradas recusadas/)).toBeInTheDocument()
+
+    await userEvent.keyboard('1234{Enter}')
+
+    await waitFor(() =>
+      expect(api.addCashMovement).toHaveBeenLastCalledWith('s1', {
+        type: 'WITHDRAWAL',
+        amountCents: 5000,
+        reason: 'Cofre',
+        approval: { pin: '1234' },
+      }),
+    )
+  })
+
   it('closes blind: sends only the count and never shows expected or difference', async () => {
     api.closeCashSession.mockResolvedValue({
       data: { expectedCents: 123456, differenceCents: -700 },

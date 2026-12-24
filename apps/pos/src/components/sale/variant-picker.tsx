@@ -9,6 +9,7 @@ import {
   isLowStock,
   type PosProduct,
   type PosVariant,
+  stockLimit,
   swatch,
 } from '@/lib/catalog'
 import { ProductPhoto } from './product-photo'
@@ -45,11 +46,11 @@ export function VariantPicker({
   const weighed = product.unit === 'KG'
   const quantityMilli = weighed ? Number(grams) : 1000
   const fits = (variant: PosVariant) =>
-    variant.stockMilli > 0 &&
+    stockLimit(variant) > 0 &&
     quantityMilli > 0 &&
-    quantityMilli <= variant.stockMilli
+    quantityMilli <= stockLimit(variant)
   const canAdd = fits(selected)
-  const overStock = weighed && quantityMilli > selected.stockMilli
+  const overStock = weighed && quantityMilli > stockLimit(selected)
 
   return (
     <div className="grid grid-cols-[270px_1fr] gap-5.5 max-[1180px]:grid-cols-[220px_1fr]">
@@ -114,7 +115,7 @@ export function VariantPicker({
             </legend>
             <div className="flex flex-wrap gap-2">
               {options.map(option => {
-                const soldOut = option.stockMilli <= 0
+                const soldOut = stockLimit(option) <= 0
                 return (
                   <button
                     key={option.id}
@@ -147,15 +148,21 @@ export function VariantPicker({
                       className={cn(
                         'block text-2xs text-muted-foreground',
                         !soldOut &&
+                          !option.stockPending &&
                           option.stockMilli <= LOW_SIZE_MILLI &&
                           'text-warning',
                       )}
                     >
                       {soldOut
                         ? t('catalog.soldOut')
-                        : t(weighed ? 'catalog.stockKg' : 'catalog.stockUnit', {
-                            quantity: formatQuantity(option.stockMilli),
-                          })}
+                        : option.stockPending
+                          ? t('catalog.uncounted')
+                          : t(
+                              weighed ? 'catalog.stockKg' : 'catalog.stockUnit',
+                              {
+                                quantity: formatQuantity(option.stockMilli),
+                              },
+                            )}
                     </span>
                   </button>
                 )
@@ -188,13 +195,17 @@ export function VariantPicker({
               id="weight-hint"
               className={cn(
                 'mt-1.5 text-muted-foreground text-xs',
-                isLowStock(selected.stockMilli) && 'text-warning',
+                !selected.stockPending &&
+                  isLowStock(selected.stockMilli) &&
+                  'text-warning',
                 overStock && 'font-medium text-destructive',
               )}
             >
-              {t(overStock ? 'picker.overStock' : 'picker.available', {
-                quantity: formatQuantity(selected.stockMilli),
-              })}
+              {selected.stockPending
+                ? t('catalog.uncounted')
+                : t(overStock ? 'picker.overStock' : 'picker.available', {
+                    quantity: formatQuantity(selected.stockMilli),
+                  })}
             </p>
           </div>
         )}

@@ -32,6 +32,7 @@ import {
   matchesSearch,
   type PosProduct,
   type PosVariant,
+  stockLimit,
   takeFromStock,
 } from '@/lib/catalog'
 import { loadSnapshot, saveSnapshot } from '@/lib/outbox'
@@ -90,7 +91,7 @@ export function SaleScreen({
     (line: CartLine) => {
       if (dispatch({ type: 'add', line })) return
       toast.warning(
-        t(line.stockMilli > 0 ? 'cart.stockLimit' : 'cart.outOfStock', {
+        t(stockLimit(line) > 0 ? 'cart.stockLimit' : 'cart.outOfStock', {
           name: lineLabel(line),
         }),
       )
@@ -102,7 +103,7 @@ export function SaleScreen({
     (variantId: string, quantityMilli: number) => {
       const line = lines.find(item => item.variantId === variantId)
       dispatch({ type: 'setQuantity', variantId, quantityMilli })
-      if (line && quantityMilli > line.stockMilli) {
+      if (line && quantityMilli > stockLimit(line)) {
         toast.warning(t('cart.stockLimit', { name: lineLabel(line) }))
       }
     },

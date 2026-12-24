@@ -88,11 +88,14 @@ export function useCashActions(storeId: string) {
         type: 'SUPPLY' | 'WITHDRAWAL'
         amountCents: number
         reason: string
+        /** Manager PIN, after too many refused withdrawals. */
+        approval?: { pin: string }
       }) =>
         addCashMovement(input.sessionId, {
           type: input.type,
           amountCents: input.amountCents,
           reason: input.reason,
+          approval: input.approval,
         }),
     }),
     close: useMutation({
