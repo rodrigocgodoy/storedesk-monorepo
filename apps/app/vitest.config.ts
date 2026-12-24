@@ -24,6 +24,9 @@ export default mergeConfig(
         // do .env da raiz.
         VITE_API_URL: 'http://localhost:3341',
       },
+      // Form tests type a lot through user-event; on a busy machine the
+      // default 5 s is not enough. Same limit as the POS suite.
+      testTimeout: 20_000,
     },
   }),
 )
