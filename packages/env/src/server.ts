@@ -74,6 +74,14 @@ export const serverEnvSchema = z.object({
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
   // Requests carrying a session cookie, per address per minute (a shop shares one address).
   RATE_LIMIT_SESSION_MAX: z.coerce.number().int().positive().default(1500),
+  // Public demo mode (the hosted portfolio demo). One switch that: disables
+  // sign-up and store creation, resets and re-seeds the demo store on a
+  // schedule, lowers the request limits, and lets the login screens offer
+  // "enter as owner / cashier" buttons (GET /demo/config). Never turn it on
+  // for a real store: the reset wipes every table.
+  DEMO_MODE: bool('false'),
+  // Cron (server time, UTC) of the demo reset. Default: every day at 07:00 UTC.
+  DEMO_RESET_CRON: z.string().default('0 7 * * *'),
   // Google OAuth — opcionais (deixe vazio para usar só email/senha)
   GOOGLE_CLIENT_ID: z.string().default(''),
   GOOGLE_CLIENT_SECRET: z.string().default(''),

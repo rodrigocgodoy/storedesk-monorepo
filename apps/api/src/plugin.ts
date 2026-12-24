@@ -15,6 +15,7 @@ import {
   validatorCompiler,
 } from 'fastify-type-provider-zod'
 import { jobs } from '@/jobs/index.js'
+import { effectiveLimits } from '@/modules/demo/limits.js'
 import { registerQueueBoard } from '@/modules/queues/board.js'
 import { routesPlugin } from '@/routes.js'
 import { servicePlugin } from '@/services.js'
@@ -178,8 +179,10 @@ export const backendPlugin = tp(async app => {
   // zera a cada deploy — aceitável em dev, frágil como defesa em produção.
   await app.register(rateLimit, {
     ...rateLimitOptions({
-      max: env.RATE_LIMIT_MAX,
-      sessionMax: env.RATE_LIMIT_SESSION_MAX,
+      ...effectiveLimits(
+        { max: env.RATE_LIMIT_MAX, sessionMax: env.RATE_LIMIT_SESSION_MAX },
+        env.DEMO_MODE,
+      ),
       isLiveSession: createSessionCheck({
         secret: env.BETTER_AUTH_SECRET,
         findExpiry: async token =>

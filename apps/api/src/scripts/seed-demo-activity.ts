@@ -476,7 +476,7 @@ async function seedEntries(
 }
 
 // Only run as a command, not when a test imports `seedDemoActivity`.
-if (process.argv[1]?.endsWith('seed-demo-activity.ts')) {
+if (/seed-demo-activity\.(ts|js)$/.test(process.argv[1] ?? '')) {
   seedDemoActivity()
     .then(({ sales, entries }) => {
       console.info(

@@ -52,7 +52,8 @@ export function createAuthConfig(): BetterAuthOptions {
         // RBAC: statement + roles compartilhados com o client (@repo/utils/permissions)
         ac,
         roles,
-        allowUserToCreateOrganization: true,
+        // Public demo: visitors cannot create stores.
+        allowUserToCreateOrganization: !env.DEMO_MODE,
         // A store holds sales, stock and finance rows with no FK to the organization,
         // so deleting it would orphan them (docs/architecture/tech-debt.md).
         disableOrganizationDeletion: true,
@@ -111,6 +112,8 @@ export function createAuthConfig(): BetterAuthOptions {
     ],
     emailAndPassword: {
       enabled: true,
+      // Public demo: no new accounts (the demo logins are seeded).
+      disableSignUp: env.DEMO_MODE,
       // Invalida as sessões existentes ao redefinir a senha (higiene de segurança).
       revokeSessionsOnPasswordReset: true,
     },

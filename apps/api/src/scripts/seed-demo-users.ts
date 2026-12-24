@@ -107,7 +107,7 @@ export async function ensureDemoUsers(
 }
 
 // Only run as a command, not when a test imports `ensureDemoUsers`.
-if (process.argv[1]?.endsWith('seed-demo-users.ts')) {
+if (/seed-demo-users\.(ts|js)$/.test(process.argv[1] ?? '')) {
   ensureDemoUsers()
     .then(results => {
       for (const r of results) {
