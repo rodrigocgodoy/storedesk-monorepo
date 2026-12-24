@@ -546,6 +546,7 @@ export const catalogRoute = tp(async scope => {
       ) {
         throw new DomainError(400, 'catalog:imageKeyInvalid')
       }
+      if (key) await storage.assertProductImageContent(key)
       const product = await catalog.setProductImage(
         ctx.organizationId,
         request.params.productId,
@@ -582,6 +583,7 @@ export const catalogRoute = tp(async scope => {
         if (!storage.isProductImageKey(ctx.organizationId, productId, key)) {
           throw new DomainError(400, 'catalog:imageKeyInvalid')
         }
+        await storage.assertProductImageContent(key)
       }
       const product = await catalog.setVariantImage(
         ctx.organizationId,
