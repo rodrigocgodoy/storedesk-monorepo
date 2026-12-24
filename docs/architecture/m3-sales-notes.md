@@ -24,7 +24,7 @@ flowchart TD
 
 ## Cash session
 
-- `POST /cash-sessions` `{ registerId?, openingFloatCents }`: 201. Opening again: 409 `cash_session_already_open` (with `cashSessionId`); register in use: 409 `cash_register_busy`.
+- `POST /cash-sessions` `{ registerId?, openingFloatCents }`: 201. Opening again: 409 `cash_session_already_open` (with `cashSessionId`); register in use: 409 `cash_register_busy` (with `holder: { name, openedAt, registerCode }`, for any operator; absent if the session closed meanwhile). Owner and manager may close any operator's session with `POST /cash-sessions/:sessionId/close`.
 - `GET /cash-sessions/current`: the operator's open session, or 404 `cash_session_none_open`.
 - `POST /cash-sessions/:id/movements` `{ type: SUPPLY | WITHDRAWAL, amountCents, reason, clientRequestId? }`: 201, a repeat with the same `clientRequestId` is 200.
 - `POST /cash-sessions/:id/close` `{ countedCents, breakdown? }`: blind count. The cashier gets no expected value or difference; owner/manager read them on `GET /cash-sessions/:id`. A breakdown that does not sum to the count: 400 `cash_count_breakdown_mismatch`.

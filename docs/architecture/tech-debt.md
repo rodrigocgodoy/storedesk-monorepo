@@ -66,9 +66,10 @@ Still open after the M2 QA fixes and the offline start:
   Still open from that round: the review list has no screen yet (M2), a
   session left open blocks the register with no picker (M3), and the lows L3,
   L5, L7 and L9.
-- POS: a cashier who finds the register busy cannot see who opened it, because
-  `GET /cash-sessions` is owner and manager only. The screen tells them to ask
-  the manager.
+- POS: the `cash_register_busy` error now names who holds the register
+  (`holder`), but the screen does not show it to cashiers yet.
+- No screen lets an owner or manager close another operator's session; only the
+  API does (`POST /cash-sessions/:sessionId/close`).
 - POS: when the server answers `502`, `503` or `504` the sale is queued, but
   the done screen still says there is no connection and that the sale leaves
   when the internet is back.

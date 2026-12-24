@@ -372,6 +372,8 @@ export const cashSessionsRoute = tp(async scope => {
         session.id,
         {
           name: session.register.name,
+          // Differs from the actor when a manager closes a forgotten shift.
+          openedById: session.openedById,
           countedCents: session.countedCents,
           expectedCents: session.expectedCents,
           differenceCents: session.differenceCents,

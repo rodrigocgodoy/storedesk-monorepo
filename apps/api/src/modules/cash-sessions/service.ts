@@ -164,9 +164,28 @@ export class CashSessionService {
         }
         throw new DomainError(409, 'cashSession:registerBusy', {
           code: 'cash_register_busy',
+          holder: await this.holderOf(ctx.organizationId, register),
         })
       }
       throw error
+    }
+  }
+
+  /**
+   * Who is holding a busy register, for any operator: name and opening time
+   * only, never amounts. Undefined if the session was closed in the meantime.
+   */
+  private async holderOf(organizationId: string, register: Registers) {
+    const session = await prisma.cashSessions.findFirst({
+      where: { organizationId, registerId: register.id, status: 'OPEN' },
+      select: { openedById: true, openedAt: true },
+    })
+    if (!session) return undefined
+    const names = await this.names([session.openedById])
+    return {
+      name: names.get(session.openedById) ?? '',
+      openedAt: session.openedAt.toISOString(),
+      registerCode: register.code,
     }
   }
 
