@@ -7,6 +7,7 @@ import {
   applyMovement,
   type DecrementLine,
   decrementStock,
+  ensureStockLevel,
   type MovementRecord,
 } from './ledger.js'
 
@@ -182,7 +183,9 @@ export class StockService {
     input: {
       variantId: string
       type: 'ADJUSTMENT' | 'LOSS'
-      quantityMilli: number
+      /** Signed difference; or give `countedMilli` and let the lock decide. */
+      quantityMilli?: number
+      countedMilli?: number
       reason: string
     },
   ): Promise<MovementRecord> {
@@ -192,19 +195,47 @@ export class StockService {
     })
     if (!variant) throw notFound('catalog:variantNotFound')
 
-    if (input.type === 'LOSS' && input.quantityMilli > 0) {
-      throw new DomainError(400, 'stock:lossMustBeNegative')
+    if (input.countedMilli !== undefined) {
+      assertQuantityFitsUnit(variant.product.unit, input.countedMilli)
+    } else if (input.quantityMilli !== undefined) {
+      if (input.type === 'LOSS' && input.quantityMilli > 0) {
+        throw new DomainError(400, 'stock:lossMustBeNegative')
+      }
+      assertQuantityFitsUnit(variant.product.unit, input.quantityMilli)
     }
-    assertQuantityFitsUnit(variant.product.unit, input.quantityMilli)
 
     const allowNegative = await this.allowsNegativeStock(organizationId)
     return prisma.$transaction(async tx => {
+      let delta = input.quantityMilli ?? 0
+      if (input.countedMilli !== undefined) {
+        // The count is authoritative: lock the row, read the balance as it is
+        // now and record the difference to what was counted.
+        await ensureStockLevel(tx, organizationId, input.variantId)
+        const [row] = await tx.$queryRaw<
+          { quantityMilli: number }[]
+        >(Prisma.sql`
+          SELECT "quantityMilli" FROM "stock_levels"
+           WHERE "variantId" = ${input.variantId}::uuid
+             AND "organizationId" = ${organizationId}::uuid
+           FOR UPDATE`)
+        const current = row?.quantityMilli ?? 0
+        delta = input.countedMilli - current
+        if (delta === 0) {
+          throw new DomainError(409, 'stock:countUnchanged', {
+            code: 'stock_count_unchanged',
+            currentMilli: current,
+          })
+        }
+        if (input.type === 'LOSS' && delta > 0) {
+          throw new DomainError(400, 'stock:lossMustBeNegative')
+        }
+      }
       const movement = await applyMovement(
         tx,
         organizationId,
         input.variantId,
         input.type,
-        input.quantityMilli,
+        delta,
         {
           allowNegative,
           userId,
@@ -218,7 +249,7 @@ export class StockService {
           variants: [
             {
               variantId: input.variantId,
-              quantityMilli: Math.abs(input.quantityMilli),
+              quantityMilli: Math.abs(delta),
             },
           ],
         })

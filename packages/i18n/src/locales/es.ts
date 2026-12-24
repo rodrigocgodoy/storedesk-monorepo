@@ -518,6 +518,7 @@ export const es = {
       'Los productos vendidos por unidad requieren cantidades enteras.',
     lossMustBeNegative: 'Una pérdida debe retirar stock (cantidad negativa).',
     balanceOutOfRange: 'El saldo resultante está fuera del límite.',
+    countUnchanged: 'El conteo es igual al saldo actual: nada que ajustar.',
   },
   email: {
     verification: {
@@ -658,6 +659,11 @@ export const es = {
     },
   },
   backoffice: {
+    sessionUnavailable: {
+      title: 'El servidor está ocupado',
+      description: 'No pudimos verificar tu sesión ahora. Sigues conectado.',
+      retry: 'Reintentar',
+    },
     actions: {
       cancel: 'Cancelar',
       close: 'Cerrar',
@@ -965,10 +971,14 @@ export const es = {
         pickVariant: 'Elige la variante.',
         countRequired: 'Escribe la cantidad contada.',
         noChange: 'El conteo coincide con el saldo: nada que ajustar.',
+        savedMoved:
+          'El saldo del sistema cambió de {{from}} a {{to}} mientras contabas. Tu conteo quedó como saldo.',
       },
       errors: {
         insufficient: 'Stock insuficiente: el saldo cambió y no alcanza.',
         outOfRange: 'El saldo resultante supera el límite.',
+        countUnchanged:
+          'El saldo del sistema ya era igual a tu conteo: nada que ajustar.',
       },
     },
     suppliers: {

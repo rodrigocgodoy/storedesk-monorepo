@@ -93,18 +93,32 @@ export const listStockMovementsResponseSchema = page(
   stockMovementListItemSchema,
 )
 
-export const createStockAdjustmentBodySchema = z.object({
-  variantId: z.string().uuid(),
-  type: z.enum(['ADJUSTMENT', 'LOSS']),
-  /** Signed: positive adds stock, negative removes it. A LOSS must be negative. */
-  quantityMilli: z
-    .number()
-    .int()
-    .min(-2_147_483_647)
-    .max(2_147_483_647)
-    .refine(value => value !== 0, 'must not be zero'),
-  reason: z.string().trim().min(1).max(500),
-})
+export const createStockAdjustmentBodySchema = z
+  .object({
+    variantId: z.string().uuid(),
+    type: z.enum(['ADJUSTMENT', 'LOSS']),
+    /** Signed: positive adds stock, negative removes it. A LOSS must be negative. */
+    quantityMilli: z
+      .number()
+      .int()
+      .min(-2_147_483_647)
+      .max(2_147_483_647)
+      .refine(value => value !== 0, 'must not be zero')
+      .optional(),
+    /**
+     * What was physically counted. The server takes the difference against the
+     * balance it holds at that moment (under the row lock), so a sale or a
+     * receipt that landed while the user was counting cannot skew the result
+     * (ADR 0011). Send this or `quantityMilli`, not both.
+     */
+    countedMilli: z.number().int().min(0).max(2_147_483_647).optional(),
+    reason: z.string().trim().min(1).max(500),
+  })
+  .refine(
+    body =>
+      (body.quantityMilli === undefined) !== (body.countedMilli === undefined),
+    'send either quantityMilli or countedMilli',
+  )
 
 export const stockErrorSchema = problemSchema
 
@@ -120,8 +134,15 @@ export const stockBalanceOutOfRangeSchema = problemSchema.extend({
   code: z.literal('stock_balance_out_of_range'),
 })
 
+/** A count equal to the balance the server holds: nothing to record. */
+export const stockCountUnchangedSchema = problemSchema.extend({
+  code: z.literal('stock_count_unchanged'),
+  currentMilli: z.number().int(),
+})
+
 /** 409 of a stock write: a shortage or an out-of-range balance. */
 export const stockConflictSchema = z.union([
   stockInsufficientSchema,
   stockBalanceOutOfRangeSchema,
+  stockCountUnchangedSchema,
 ])

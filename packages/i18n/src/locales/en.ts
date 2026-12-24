@@ -506,6 +506,7 @@ export const en = {
     quantityNotWhole: 'Products sold by unit must use whole quantities.',
     lossMustBeNegative: 'A loss must remove stock (negative quantity).',
     balanceOutOfRange: 'The resulting balance is out of range.',
+    countUnchanged: 'The count equals the current balance: nothing to adjust.',
   },
   email: {
     verification: {
@@ -645,6 +646,12 @@ export const en = {
     },
   },
   backoffice: {
+    sessionUnavailable: {
+      title: 'The server is busy',
+      description:
+        'We could not check your session right now. You are still signed in.',
+      retry: 'Try again',
+    },
     actions: {
       cancel: 'Cancel',
       close: 'Close',
@@ -950,11 +957,15 @@ export const en = {
         pickVariant: 'Choose the variant.',
         countRequired: 'Enter the counted quantity.',
         noChange: 'The count matches the balance: nothing to adjust.',
+        savedMoved:
+          'The system balance changed from {{from}} to {{to}} while you were counting. Your count was saved as the balance.',
       },
       errors: {
         insufficient:
           'Not enough stock: the balance changed and cannot cover this.',
         outOfRange: 'The resulting balance is over the allowed limit.',
+        countUnchanged:
+          'The system balance was already equal to your count: nothing to adjust.',
       },
     },
     suppliers: {

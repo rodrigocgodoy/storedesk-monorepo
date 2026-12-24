@@ -516,6 +516,7 @@ export const ptBR = {
       'Produtos vendidos por unidade precisam de quantidade inteira.',
     lossMustBeNegative: 'Uma perda deve retirar estoque (quantidade negativa).',
     balanceOutOfRange: 'O saldo resultante está fora do limite.',
+    countUnchanged: 'A contagem é igual ao saldo atual: nada a ajustar.',
   },
   email: {
     verification: {
@@ -655,6 +656,12 @@ export const ptBR = {
     },
   },
   backoffice: {
+    sessionUnavailable: {
+      title: 'O servidor está ocupado',
+      description:
+        'Não conseguimos verificar sua sessão agora. Você continua conectado.',
+      retry: 'Tentar de novo',
+    },
     actions: {
       cancel: 'Cancelar',
       close: 'Fechar',
@@ -961,11 +968,15 @@ export const ptBR = {
         pickVariant: 'Escolha a variação.',
         countRequired: 'Informe quanto foi contado.',
         noChange: 'A contagem é igual ao saldo: nada a ajustar.',
+        savedMoved:
+          'O saldo do sistema mudou de {{from}} para {{to}} enquanto você contava. Sua contagem foi gravada como saldo.',
       },
       errors: {
         insufficient:
           'Estoque insuficiente: o saldo mudou e não comporta essa saída.',
         outOfRange: 'O saldo resultante passa do limite permitido.',
+        countUnchanged:
+          'O saldo do sistema já era igual à sua contagem: nada a ajustar.',
       },
     },
     suppliers: {
