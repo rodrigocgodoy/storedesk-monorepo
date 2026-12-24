@@ -9,6 +9,7 @@ import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import ReactDOM from 'react-dom/client'
 import './stores/modals/register-modals'
+import { NotFound } from './components/shared/not-found'
 import { RouteError } from './components/shared/route-error'
 import { watchReachability } from './lib/reachability'
 import { routeTree } from './routeTree.gen'
@@ -29,6 +30,7 @@ const router = createRouter({
   routeTree,
   context: { queryClient },
   defaultErrorComponent: RouteError,
+  defaultNotFoundComponent: NotFound,
 })
 
 declare module '@tanstack/react-router' {
