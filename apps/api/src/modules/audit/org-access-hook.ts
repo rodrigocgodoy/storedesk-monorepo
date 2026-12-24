@@ -54,6 +54,32 @@ export async function enforceOwnerOnlyReads(ctx: AuthCtx) {
   }
 }
 
+/**
+ * The store switcher and the cashier app need get-full-organization for the
+ * store itself, so it is not refused; the people lists are emptied for everyone
+ * but the owner. Fails closed: unknown role means no lists.
+ */
+export async function hidePeopleFromNonOwners(ctx: AuthCtx) {
+  if (ctx.path !== '/organization/get-full-organization') return
+  const returned = ctx.context.returned as
+    | { id?: string; members?: unknown; invitations?: unknown }
+    | null
+    | undefined
+  if (!returned?.id || isAPIError(returned)) return
+  const session = (await getSessionFromCtx(ctx).catch(() => null)) as {
+    user?: { id?: string }
+  } | null
+  const userId = session?.user?.id
+  const member = userId
+    ? await prisma.member.findFirst({
+        where: { userId, organizationId: returned.id },
+        select: { role: true },
+      })
+    : null
+  if (member && parseStoreRole(member.role) === 'owner') return
+  return ctx.json({ ...returned, members: [], invitations: [] })
+}
+
 /** A refused team action is 403, not 401. */
 export async function remapRefusedTo403(
   ctx: AuthCtx,
