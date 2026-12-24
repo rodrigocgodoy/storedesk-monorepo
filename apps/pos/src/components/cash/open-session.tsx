@@ -11,6 +11,7 @@ import { useRole } from '@/hooks/use-role'
 import { useSignOut } from '@/hooks/use-sign-out'
 import { type ApiProblem, parseApiError } from '@/lib/api-error'
 import { MAX_CASH_CENTS } from '@/lib/cash-limits'
+import { closeNotice, useCloseNotice } from '@/lib/close-notice'
 
 /** Shown instead of the sale screen while no cash session is open. */
 export function OpenSession({ storeId }: { storeId: string }) {
@@ -23,6 +24,7 @@ export function OpenSession({ storeId }: { storeId: string }) {
   const [holder, setHolder] = useState<ApiProblem['holder']>(null)
   const { canManage } = useRole()
   const leaving = useSignOut(storeId)
+  const justClosed = useCloseNotice()
   const fieldId = useId()
   const registerFieldId = useId()
   // Once the default register was busy, the picker stays for this screen.
@@ -34,6 +36,7 @@ export function OpenSession({ storeId }: { storeId: string }) {
     if (float === null || tooHigh || open.isPending) return
     setError(null)
     setBusy(false)
+    closeNotice.dismiss()
     open.mutate(
       { openingFloatCents: float, ...(registerId ? { registerId } : {}) },
       {
@@ -74,6 +77,18 @@ export function OpenSession({ storeId }: { storeId: string }) {
             <StoreMenu storeId={storeId} locked={false} hasOpenSale={false} />
           </div>
         </div>
+        {justClosed && (
+          <div
+            role="status"
+            data-testid="register-closed"
+            className="grid gap-1 rounded-md border bg-secondary p-4"
+          >
+            <p className="font-semibold">{t('cash.closedDone')}</p>
+            <p className="text-muted-foreground text-sm">
+              {t('cash.closedDoneHint')}
+            </p>
+          </div>
+        )}
         <div className="grid gap-1.5">
           <h1 className="font-semibold text-2xl tracking-tight">
             {t('cash.closedTitle')}

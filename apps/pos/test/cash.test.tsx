@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CashDialog } from '@/components/cash/cash-dialog'
 import { OpenSession } from '@/components/cash/open-session'
@@ -185,6 +186,65 @@ describe('opening the cash session', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sair' }))
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/login' }))
     expect(auth.signOut).toHaveBeenCalled()
+  })
+})
+
+describe('closing the register', () => {
+  it('confirms the close on the opening screen the register falls back to', async () => {
+    api.closeCashSession.mockResolvedValue({ data: {} })
+    await render(
+      <CashDialog storeId="st" session={session} open onOpenChange={vi.fn()} />,
+    )
+    await userEvent.click(screen.getByRole('tab', { name: 'Fechar caixa' }))
+    await userEvent.type(
+      screen.getByLabelText('Dinheiro contado na gaveta'),
+      '10000',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar caixa' }))
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Confirmar fechamento' }),
+    )
+    await waitFor(() => expect(api.closeCashSession).toHaveBeenCalled())
+    // The session is gone: the sale screen (and this dialog) is replaced.
+    await render(<OpenSession storeId="st" />)
+    expect(await screen.findByTestId('register-closed')).toHaveTextContent(
+      'Contagem registrada. Bom descanso!',
+    )
+  })
+
+  it('forgets a half-done close when the dialog is dismissed with Esc', async () => {
+    function Host() {
+      const [open, setOpen] = useState(true)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            reopen
+          </button>
+          <CashDialog
+            storeId="st"
+            session={session}
+            open={open}
+            onOpenChange={setOpen}
+          />
+        </>
+      )
+    }
+    await render(<Host />)
+    await userEvent.click(screen.getByRole('tab', { name: 'Fechar caixa' }))
+    await userEvent.type(
+      screen.getByLabelText('Dinheiro contado na gaveta'),
+      '10000',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar caixa' }))
+    expect(screen.getByText(/Fechar com R\$/)).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('tab')).toBeNull())
+    await userEvent.click(screen.getByRole('button', { name: 'reopen' }))
+    expect(screen.queryByText(/Fechar com R\$/)).toBeNull()
+    expect(screen.getByRole('tab', { name: 'Suprimento' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
   })
 })
 

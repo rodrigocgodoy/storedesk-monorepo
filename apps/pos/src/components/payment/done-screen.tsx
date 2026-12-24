@@ -40,7 +40,17 @@ export function DoneScreen({
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Enter' && !event.repeat && !receiptOpen) onNewSale()
+      if (event.key !== 'Enter' || event.repeat || receiptOpen) return
+      // A focused button handles its own Enter ("Ver recibo" must open the
+      // receipt, not start a new sale).
+      const target = event.target
+      if (
+        target instanceof HTMLElement &&
+        target.closest('button, a, input, select, textarea')
+      ) {
+        return
+      }
+      onNewSale()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)

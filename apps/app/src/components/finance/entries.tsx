@@ -177,7 +177,7 @@ export function Entries({
           />
           {t('finance.entries.onlyOverdue')}
         </label>
-        <span className="flex items-center gap-2">
+        <span className="flex flex-wrap items-center gap-2">
           {(['from', 'to'] as const).map(key => (
             <DateField
               key={key}

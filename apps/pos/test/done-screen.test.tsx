@@ -34,6 +34,30 @@ const entry = {
 } as unknown as OutboxEntry
 
 describe('DoneScreen', () => {
+  it('Enter on "Ver recibo" opens the receipt and does not start a new sale', async () => {
+    await enqueueSale(entry)
+    const onNewSale = vi.fn()
+    render(
+      <DoneScreen
+        sale={{
+          id: 'req-9',
+          code: 'CX1-000001',
+          totalCents: 1990,
+          changeCents: 0,
+          hasStockConflict: false,
+          replayed: false,
+          queued: true,
+        }}
+        onNewSale={onNewSale}
+      />,
+    )
+    const view = await screen.findByRole('button', { name: 'Ver recibo' })
+    view.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(await screen.findByText('Meia')).toBeInTheDocument()
+    expect(onNewSale).not.toHaveBeenCalled()
+  })
+
   it('shows the receipt of a queued sale from the done screen', async () => {
     await enqueueSale(entry)
     render(

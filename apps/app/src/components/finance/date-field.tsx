@@ -17,7 +17,7 @@ export function DateField({
       <Input
         id={id}
         type="date"
-        className="w-fit bg-card"
+        className="w-fit min-w-0 bg-card max-[430px]:w-36"
         value={value}
         onChange={event => onChange(event.target.value || undefined)}
       />
