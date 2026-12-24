@@ -896,7 +896,7 @@ export const en = {
     },
     done: {
       queued:
-        'Offline: sale saved on this device. It will be sent by itself when the internet is back.',
+        'Can’t reach the server: sale saved on this device. It will be sent on its own when the connection is back.',
       sent: 'Sale sent. It is now recorded in the system.',
       title: 'Sale complete',
       code: 'Sale {{code}}',

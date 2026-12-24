@@ -923,7 +923,7 @@ export const es = {
     },
     done: {
       queued:
-        'Sin conexión: venta guardada en este equipo. Se enviará sola cuando vuelva internet.',
+        'Sin contacto con el servidor: venta guardada en este equipo. Se enviará sola cuando vuelva la conexión.',
       sent: 'Venta enviada. Ya está registrada en el sistema.',
       title: 'Venta completada',
       code: 'Venta {{code}}',
