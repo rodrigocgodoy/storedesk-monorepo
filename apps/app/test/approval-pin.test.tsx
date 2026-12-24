@@ -60,4 +60,27 @@ describe('ApprovalPinCard', () => {
       screen.getByRole('button', { name: 'Trocar PIN' }),
     ).toBeInTheDocument()
   })
+
+  it.each([
+    ['PIN atual', '1111', { currentPin: '1111' }],
+    ['Senha da conta', 'secret-pass', { password: 'secret-pass' }],
+  ])('proves a change of PIN with %s', async (label, value, proof) => {
+    mocks.isSet = true
+    await render(<ApprovalPinCard />)
+    const button = screen.getByRole('button', { name: 'Trocar PIN' })
+    await userEvent.type(screen.getByLabelText('Novo PIN'), '2222')
+    expect(button).toBeDisabled()
+    if (label === 'Senha da conta') {
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Usar a senha da conta' }),
+      )
+    }
+    await userEvent.type(screen.getByLabelText(label), value)
+    await userEvent.click(button)
+    await waitFor(() =>
+      expect(mocks.mutateAsync).toHaveBeenCalledWith({
+        data: { pin: '2222', ...proof },
+      }),
+    )
+  })
 })

@@ -6,6 +6,7 @@ import {
   clearSignOutPending,
   isSignOutPending,
 } from './offline-session'
+import { reportSessionEnded } from './session-ended'
 
 /** The session could not be read now (busy API, network): not the same as "signed out". */
 export class SessionUnavailableError extends Error {
@@ -88,6 +89,18 @@ async function currentSession() {
   // A real "no session" answer: nothing may open offline for this person.
   if (!session.data) await clearOperator()
   return session
+}
+
+/** Asks for a new sign-in when the server says it knows of nobody. */
+export async function checkSignedIn() {
+  try {
+    const session = await readSession(() => authClient.getSession(), {
+      retries: 0,
+    })
+    if (!session.data) reportSessionEnded()
+  } catch {
+    // No answer: nothing is known, the next reconnection asks again.
+  }
 }
 
 /** Makes Better Auth read the session, stores and role again. */

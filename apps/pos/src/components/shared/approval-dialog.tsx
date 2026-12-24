@@ -7,7 +7,12 @@ import {
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-export type ApprovalReason = 'discount' | 'stock' | 'cancel' | null
+export type ApprovalReason =
+  | 'discount'
+  | 'stock'
+  | 'cancel'
+  | 'withdrawal'
+  | null
 
 interface ApprovalDialogProps {
   open: boolean

@@ -1,14 +1,15 @@
-import { formatCents } from '@repo/money/money'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from '@repo/ui/components/dialog'
+import { formatCents } from '@repo/ui/lib/money'
 import { cn } from '@repo/ui/lib/utils'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { ApprovalDialog } from '@/components/shared/approval-dialog'
 import { CentsInput } from '@/components/shared/cents-input'
 import { type PosCashSession, useCashActions } from '@/hooks/use-cash-session'
 import { parseApiError } from '@/lib/api-error'
@@ -44,6 +45,11 @@ export function CashDialog({
   const [error, setError] = useState<string | null>(null)
   const [closed, setClosed] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  /** The server asks for a manager PIN before this withdrawal. */
+  const [approval, setApproval] = useState<{
+    invalid?: boolean
+    wait?: number
+  } | null>(null)
   const amountId = useId()
 
   const isClose = mode === 'CLOSE'
@@ -58,10 +64,17 @@ export function CashDialog({
     setReason('')
     setError(null)
     setConfirming(false)
+    setApproval(null)
   }
 
   function fail(failure: unknown) {
-    const { code, network } = parseApiError(failure)
+    const { code, network, retryAfterSeconds } = parseApiError(failure)
+    if (code === 'approval_required') return setApproval({})
+    if (code === 'approval_invalid_pin') return setApproval({ invalid: true })
+    if (code === 'approval_rate_limited') {
+      return setApproval({ wait: retryAfterSeconds ?? 60 })
+    }
+    setApproval(null)
     setError(
       network
         ? t('cash.needsInternet')
@@ -86,12 +99,18 @@ export function CashDialog({
       )
       return
     }
+    sendMovement()
+  }
+
+  function sendMovement(pin?: string) {
+    if (amount === null) return
     move.mutate(
       {
         sessionId: session.id,
         type: mode as 'SUPPLY' | 'WITHDRAWAL',
         amountCents: amount,
         reason: reason.trim(),
+        approval: pin ? { pin } : undefined,
       },
       {
         onSuccess: () => {
@@ -217,6 +236,15 @@ export function CashDialog({
           </form>
         )}
       </DialogContent>
+      <ApprovalDialog
+        open={approval !== null}
+        reason="withdrawal"
+        invalid={approval?.invalid}
+        waitSeconds={approval?.wait}
+        pending={move.isPending}
+        onSubmit={sendMovement}
+        onCancel={() => setApproval(null)}
+      />
     </Dialog>
   )
 }

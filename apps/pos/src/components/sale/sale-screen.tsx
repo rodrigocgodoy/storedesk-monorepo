@@ -19,6 +19,8 @@ import { useRole } from '@/hooks/use-role'
 import { useSaleDraft } from '@/hooks/use-sale-draft'
 import {
   type CartLine,
+  cartReducer,
+  emptyCart,
   lineLabel,
   lineTotalCents,
   toCartLine,
@@ -30,6 +32,7 @@ import {
   matchesSearch,
   type PosProduct,
   type PosVariant,
+  stockLimit,
   takeFromStock,
 } from '@/lib/catalog'
 import { loadSnapshot, saveSnapshot } from '@/lib/outbox'
@@ -88,7 +91,7 @@ export function SaleScreen({
     (line: CartLine) => {
       if (dispatch({ type: 'add', line })) return
       toast.warning(
-        t(line.stockMilli > 0 ? 'cart.stockLimit' : 'cart.outOfStock', {
+        t(stockLimit(line) > 0 ? 'cart.stockLimit' : 'cart.outOfStock', {
           name: lineLabel(line),
         }),
       )
@@ -100,7 +103,7 @@ export function SaleScreen({
     (variantId: string, quantityMilli: number) => {
       const line = lines.find(item => item.variantId === variantId)
       dispatch({ type: 'setQuantity', variantId, quantityMilli })
-      if (line && quantityMilli > line.stockMilli) {
+      if (line && quantityMilli > stockLimit(line)) {
         toast.warning(t('cart.stockLimit', { name: lineLabel(line) }))
       }
     },
@@ -222,6 +225,18 @@ export function SaleScreen({
           queryClient.invalidateQueries({
             queryKey: ['pos', storeId, 'cash-session'],
           })
+        }}
+        onAlreadyPaid={(items, message) => {
+          const next = cartReducer(
+            { ...emptyCart, lines },
+            { type: 'removePaid', items },
+          )
+          dispatch({ type: 'removePaid', items })
+          // Nothing left to charge: back to the sale screen, saying why.
+          if (next.lines.length === 0) {
+            setPaying(false)
+            toast.warning(message, { duration: 10_000 })
+          }
         }}
         onDone={sale => {
           if (sale.queued) void takeSoldFromStock(lines)

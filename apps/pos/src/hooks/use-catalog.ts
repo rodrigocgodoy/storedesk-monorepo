@@ -1,8 +1,9 @@
 import { listCategories, listProducts } from '@repo/api-client/hooks'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { isUnreachable, parseApiError } from '@/lib/api-error'
 import { type PosCategory, type PosProduct, toPosProducts } from '@/lib/catalog'
 import { loadSnapshot, saveSnapshot } from '@/lib/outbox'
+import { savedFirst } from '@/lib/saved-first'
 
 const PAGE_SIZE = 100
 
@@ -49,20 +50,37 @@ async function withSnapshot<T>(key: string, fetcher: () => Promise<T>) {
 
 export const productsSnapshotKey = (storeId: string) => `products:${storeId}`
 
+const categoriesSnapshotKey = (storeId: string) => `categories:${storeId}`
+
 const fetchProducts = (storeId: string): Promise<PosProduct[]> =>
   withSnapshot(productsSnapshotKey(storeId), fetchAllProducts)
 const fetchCategories = (storeId: string) =>
-  withSnapshot(`categories:${storeId}`, fetchAllCategories)
+  withSnapshot(categoriesSnapshotKey(storeId), fetchAllCategories)
 
 export function useCatalog(storeId: string) {
+  const client = useQueryClient()
+  const productsKey = ['pos', storeId, 'products']
+  const categoriesKey = ['pos', storeId, 'categories']
   const products = useQuery({
-    queryKey: ['pos', storeId, 'products'],
-    queryFn: () => fetchProducts(storeId),
+    queryKey: productsKey,
+    queryFn: () =>
+      savedFirst({
+        client,
+        queryKey: productsKey,
+        snapshot: productsSnapshotKey(storeId),
+        fetch: () => fetchProducts(storeId),
+      }),
     staleTime: 60_000,
   })
   const categories = useQuery({
-    queryKey: ['pos', storeId, 'categories'],
-    queryFn: () => fetchCategories(storeId),
+    queryKey: categoriesKey,
+    queryFn: () =>
+      savedFirst({
+        client,
+        queryKey: categoriesKey,
+        snapshot: categoriesSnapshotKey(storeId),
+        fetch: () => fetchCategories(storeId),
+      }),
     staleTime: 60_000,
   })
 

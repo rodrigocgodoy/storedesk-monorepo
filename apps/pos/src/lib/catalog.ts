@@ -13,6 +13,8 @@ export interface PosVariant {
   size: string | null
   priceCents: number
   stockMilli: number
+  /** Never counted (quick registration): sold without a stock limit. */
+  stockPending?: boolean
   imageUrl: string | null
   barcodes: string[]
   sku: string | null
@@ -41,6 +43,7 @@ interface ApiVariant {
   attributes: Record<string, string> | null
   priceCents: number
   quantityMilli: number
+  stockPending?: boolean
   imageUrl: string | null
   isActive: boolean
   archivedAt: string | null
@@ -59,6 +62,18 @@ export interface ApiProduct {
 }
 
 const LOW_STOCK_MILLI = 8000
+/** Largest quantity the field takes; the limit of an uncounted variant. */
+const NO_LIMIT_MILLI = 99_999_999
+
+/** How much of this may go in the cart. */
+export const stockLimit = (item: {
+  stockMilli: number
+  stockPending?: boolean
+}) => (item.stockPending ? NO_LIMIT_MILLI : item.stockMilli)
+
+/** Some variant was never counted, so the total says nothing. */
+export const isUncounted = (product: PosProduct) =>
+  product.variants.some(variant => variant.stockPending)
 export function toPosProducts(products: ApiProduct[]): PosProduct[] {
   return products
     .filter(product => product.isActive && !product.archivedAt)
@@ -78,6 +93,7 @@ export function toPosProducts(products: ApiProduct[]): PosProduct[] {
           size: variant.attributes?.size ?? null,
           priceCents: variant.priceCents,
           stockMilli: variant.quantityMilli,
+          stockPending: variant.stockPending,
           imageUrl: variant.imageUrl,
           barcodes: variant.barcodes.map(barcode => barcode.code),
         }))
@@ -142,7 +158,7 @@ export function findByBarcode(products: PosProduct[], code: string) {
 
 /** First variant that can be sold, falling back to the first one. */
 export function firstAvailable(variants: PosVariant[]): PosVariant | undefined {
-  return variants.find(variant => variant.stockMilli > 0) ?? variants[0]
+  return variants.find(variant => stockLimit(variant) > 0) ?? variants[0]
 }
 
 /** Takes sold quantities out of the stock shown, so offline sales count. */

@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isUnreachable, parseApiError } from '@/lib/api-error'
 import { cashSessionSnapshotKey } from '@/lib/offline-session'
 import { loadSnapshot, saveSnapshot } from '@/lib/outbox'
+import { savedFirst } from '@/lib/saved-first'
 
 export interface PosCashSession {
   id: string
@@ -54,9 +55,16 @@ async function fetchCurrent(storeId: string): Promise<PosCashSession | null> {
 }
 
 export function useCashSession(storeId: string) {
+  const client = useQueryClient()
   return useQuery({
     queryKey: key(storeId),
-    queryFn: () => fetchCurrent(storeId),
+    queryFn: () =>
+      savedFirst({
+        client,
+        queryKey: key(storeId),
+        snapshot: cashSessionSnapshotKey(storeId),
+        fetch: () => fetchCurrent(storeId),
+      }),
     staleTime: 30_000,
     retry: false,
     // A failed or hung read heals by itself.
@@ -80,11 +88,14 @@ export function useCashActions(storeId: string) {
         type: 'SUPPLY' | 'WITHDRAWAL'
         amountCents: number
         reason: string
+        /** Manager PIN, after too many refused withdrawals. */
+        approval?: { pin: string }
       }) =>
         addCashMovement(input.sessionId, {
           type: input.type,
           amountCents: input.amountCents,
           reason: input.reason,
+          approval: input.approval,
         }),
     }),
     close: useMutation({

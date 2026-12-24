@@ -1,11 +1,11 @@
 import { cancelSale, listSales } from '@repo/api-client/hooks'
-import { formatCents } from '@repo/money/money'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from '@repo/ui/components/dialog'
+import { formatCents } from '@repo/ui/lib/money'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -188,12 +188,14 @@ export function SessionSales({
                     ) : (
                       <>
                         <p role="alert" className="text-destructive text-sm">
-                          {t('outbox.refused', {
-                            reason:
-                              entry.problem?.code ??
-                              entry.problem?.status ??
-                              '?',
-                          })}
+                          {entry.problem?.code === 'sale_request_id_reused'
+                            ? t('payment.error.sale_request_id_reused')
+                            : t('outbox.refused', {
+                                reason:
+                                  entry.problem?.code ??
+                                  entry.problem?.status ??
+                                  '?',
+                              })}
                         </p>
                         <div className="flex gap-2">
                           <button

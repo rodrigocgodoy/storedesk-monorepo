@@ -15,6 +15,7 @@ import { Label } from '@repo/ui/components/label'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { errorMessage } from '@/lib/api-error'
 import { useStoreRole } from '@/lib/use-store-role'
 
 /** Owner/manager sets the PIN that approves risky actions at the register. */
@@ -24,22 +25,35 @@ export function ApprovalPinCard() {
   const status = useGetApprovalPinStatus({ query: { enabled: canManage } })
   const save = useSetApprovalPin()
   const [pin, setPin] = useState('')
+  const [proof, setProof] = useState('')
+  const [byPassword, setByPassword] = useState(false)
+  const [error, setError] = useState<string>()
 
   if (!canManage) return null
 
   const isSet = status.data?.data.isSet === true
   const valid = /^\d{4,8}$/.test(pin)
+  const proven = !isSet || (byPassword ? proof !== '' : /^\d{4,8}$/.test(proof))
+  const ready = status.data !== undefined && valid && proven
 
   async function submit() {
-    if (!valid) return
+    if (!ready) return
+    setError(undefined)
     try {
-      await save.mutateAsync({ data: { pin } })
+      await save.mutateAsync({
+        data: {
+          pin,
+          ...(isSet &&
+            (byPassword ? { password: proof } : { currentPin: proof })),
+        },
+      })
       setPin('')
+      setProof('')
       toast.success(t('approvalPin.saved'))
-      await status.refetch()
-    } catch {
-      toast.error(t('approvalPin.failed'))
+    } catch (failure) {
+      setError(errorMessage(failure, t('approvalPin.failed')))
     }
+    await status.refetch()
   }
 
   return (
@@ -61,6 +75,47 @@ export function ApprovalPinCard() {
               ? t('approvalPin.status_set')
               : t('approvalPin.status_unset')}
           </p>
+          {isSet && (
+            <>
+              <Label htmlFor="approval-proof">
+                {t(
+                  byPassword
+                    ? 'approvalPin.password'
+                    : 'approvalPin.currentPin',
+                )}
+              </Label>
+              <Input
+                id="approval-proof"
+                type="password"
+                inputMode={byPassword ? 'text' : 'numeric'}
+                autoComplete={byPassword ? 'current-password' : 'off'}
+                maxLength={byPassword ? 200 : 8}
+                value={proof}
+                onChange={event =>
+                  setProof(
+                    byPassword
+                      ? event.target.value
+                      : event.target.value.replace(/\D/g, ''),
+                  )
+                }
+              />
+              <button
+                type="button"
+                className="self-start text-sm underline underline-offset-4"
+                onClick={() => {
+                  setByPassword(!byPassword)
+                  setProof('')
+                  setError(undefined)
+                }}
+              >
+                {t(
+                  byPassword
+                    ? 'approvalPin.useCurrentPin'
+                    : 'approvalPin.usePassword',
+                )}
+              </button>
+            </>
+          )}
           <Label htmlFor="approval-pin">{t('approvalPin.pin')}</Label>
           <Input
             id="approval-pin"
@@ -76,8 +131,13 @@ export function ApprovalPinCard() {
               {t('approvalPin.invalid')}
             </p>
           )}
+          {error && (
+            <p role="alert" className="text-destructive text-sm">
+              {error}
+            </p>
+          )}
           <div>
-            <Button type="submit" disabled={!valid || save.isPending}>
+            <Button type="submit" disabled={!ready || save.isPending}>
               {isSet
                 ? t('approvalPin.action_change')
                 : t('approvalPin.action_set')}

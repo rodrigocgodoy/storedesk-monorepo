@@ -1,6 +1,7 @@
 import { getSaleReceipt } from '@repo/api-client/hooks'
-import { formatCents, formatQuantity } from '@repo/money/money'
+import { formatQuantity } from '@repo/money/money'
 import { ReceiptSheet } from '@repo/ui/components/receipt-sheet'
+import { formatCents } from '@repo/ui/lib/money'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 

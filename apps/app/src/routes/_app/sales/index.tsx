@@ -288,6 +288,12 @@ function SalesPage() {
                 <TableHead className={TH}>
                   {t('sales.columns.operator')}
                 </TableHead>
+                <TableHead className={TH}>
+                  {t('sales.columns.register')}
+                </TableHead>
+                <TableHead className={TH}>
+                  {t('sales.columns.payment')}
+                </TableHead>
                 {reviewing ? (
                   <TableHead className={TH}>
                     {t('sales.columns.reasons')}
@@ -319,11 +325,22 @@ function SalesPage() {
                     >
                       {sale.code}
                     </Link>
+                    {reviewing && sale.status === 'CANCELLED' && (
+                      <span className="ml-2">
+                        <Tag tone="danger">{t('sales.status.CANCELLED')}</Tag>
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell className={cn(TD, 'whitespace-nowrap')}>
                     {format.dateTime(sale.occurredAt)}
                   </TableCell>
                   <TableCell className={TD}>{sale.cashierName}</TableCell>
+                  <TableCell className={TD}>{sale.registerCode}</TableCell>
+                  <TableCell className={cn(TD, 'whitespace-normal')}>
+                    {sale.paymentMethods
+                      .map(method => t(`paymentMethods.${method}`))
+                      .join(', ') || '—'}
+                  </TableCell>
                   {reviewing ? (
                     <TableCell className={cn(TD, 'whitespace-normal')}>
                       <span className="flex flex-wrap gap-1">
@@ -380,6 +397,11 @@ function SalesPage() {
       >
         {current && (
           <div className="flex flex-col gap-4 overflow-y-auto p-5">
+            {current.status === 'CANCELLED' && (
+              <p>
+                <Tag tone="danger">{t('sales.status.CANCELLED')}</Tag>
+              </p>
+            )}
             <ul className="flex flex-col gap-2 text-sm">
               {current.reviewReasons?.map(reason => (
                 <li key={reason}>

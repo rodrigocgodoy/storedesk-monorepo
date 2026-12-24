@@ -1,4 +1,5 @@
 import {
+  useDeleteCardFeeRule,
   useListCardFeeRules,
   useUpsertCardFeeRule,
 } from '@repo/api-client/hooks'
@@ -33,6 +34,7 @@ import {
 import { errorMessage } from '@/lib/api-error'
 import { useReloadFinance } from '@/lib/finance'
 import { toDraft } from '@/lib/number-input'
+import { openConfirm } from '@/stores/modals/open-modals'
 
 type Rule = ListCardFeeRules200['items'][number]
 type Method = 'PIX' | 'DEBIT_CARD' | 'CREDIT_CARD'
@@ -188,6 +190,32 @@ export function CardFees({ canEdit }: { canEdit: boolean }) {
   const items = query.data?.data.items
   const [editing, setEditing] = useState<Rule>()
   const [added, setAdded] = useState(0)
+  const reload = useReloadFinance()
+  const remove = useDeleteCardFeeRule()
+
+  async function destroy(rule: Rule) {
+    const range =
+      rule.installmentsFrom === rule.installmentsTo
+        ? `${rule.installmentsFrom}x`
+        : `${rule.installmentsFrom}x – ${rule.installmentsTo}x`
+    const accepted = await openConfirm({
+      title: t('finance.settings.deleteTitle'),
+      description: t('finance.settings.deleteHint', {
+        rule: `${t(`paymentMethods.${rule.method}`)} ${range}`,
+      }),
+      confirmLabel: t('finance.settings.delete'),
+    })
+    if (!accepted) return
+    try {
+      await remove.mutateAsync({ ruleId: rule.id })
+      toast.success(t('finance.settings.deleted'))
+      if (editing?.id === rule.id) setEditing(undefined)
+    } catch (failure) {
+      toast.error(errorMessage(failure, t('state.saveError')))
+    }
+    // Also after a 404: somebody else deleted it first.
+    await reload()
+  }
 
   return (
     <Panel className="text-sm">
@@ -258,6 +286,15 @@ export function CardFees({ canEdit }: { canEdit: boolean }) {
                       onClick={() => setEditing(rule)}
                     >
                       {t('finance.entries.edit')}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="press rounded-full text-destructive"
+                      disabled={remove.isPending}
+                      onClick={() => void destroy(rule)}
+                    >
+                      {t('finance.settings.delete')}
                     </Button>
                   </TableCell>
                 )}

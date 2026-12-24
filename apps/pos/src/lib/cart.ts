@@ -1,5 +1,6 @@
 import { lineAmount, roundHalfUp } from '@repo/money/money'
-import type { PosProduct, PosVariant } from './catalog'
+import { type PosProduct, type PosVariant, stockLimit } from './catalog'
+import type { PaidItem } from './replay'
 
 export interface CartLine {
   variantId: string
@@ -10,6 +11,8 @@ export interface CartLine {
   unit: 'UNIT' | 'KG'
   priceCents: number
   stockMilli: number
+  /** Never counted on the server: no stock limit. */
+  stockPending?: boolean
   quantityMilli: number
   /** Absolute discount on this line, in cents (never above the line amount). */
   discountCents: number
@@ -51,6 +54,8 @@ export type CartAction =
   /** New catalog prices after `sale_price_changed`. */
   | { type: 'reprice'; prices: Record<string, number> }
   | { type: 'clear' }
+  /** Takes out what an earlier request already sold. */
+  | { type: 'removePaid'; items: PaidItem[] }
   | { type: 'draft'; draft: SaleId | undefined }
   | { type: 'hold' }
   | { type: 'resume'; number: number }
@@ -98,6 +103,7 @@ export function toCartLine(
     unit: product.unit,
     priceCents: variant.priceCents,
     stockMilli: variant.stockMilli,
+    stockPending: variant.stockPending,
     quantityMilli,
     discountCents: 0,
     imageUrl: variant.imageUrl ?? product.imageUrl,
@@ -132,7 +138,7 @@ function setQuantity(
   let changed = false
   const lines = state.lines.flatMap(line => {
     if (line.variantId !== variantId) return [line]
-    const quantityMilli = Math.min(next(line), line.stockMilli)
+    const quantityMilli = Math.min(next(line), stockLimit(line))
     if (quantityMilli === line.quantityMilli) return [line]
     changed = true
     if (quantityMilli <= 0) return []
@@ -143,6 +149,30 @@ function setQuantity(
   // An emptied cart is a cleared one: the next sale gets its own id.
   const draft = lines.length > 0 ? state.draft : undefined
   return { ...state, lines, draft }
+}
+
+/**
+ * Discounts went with the paid sale, so what is left starts without the order
+ * discount and without the discount of any line that was partly paid.
+ */
+function removePaid(state: CartState, items: PaidItem[]): CartState {
+  const paid = new Map<string, number>()
+  for (const item of items) {
+    if (!item.variantId) continue
+    paid.set(
+      item.variantId,
+      (paid.get(item.variantId) ?? 0) + item.quantityMilli,
+    )
+  }
+  const lines = state.lines.flatMap(line => {
+    const sold = paid.get(line.variantId)
+    if (!sold) return [line]
+    const quantityMilli = line.quantityMilli - sold
+    return quantityMilli > 0
+      ? [{ ...line, quantityMilli, discountCents: 0 }]
+      : []
+  })
+  return { ...state, lines, orderDiscountCents: 0, draft: undefined }
 }
 
 /** Returns the same state object when an action has no effect. */
@@ -157,7 +187,7 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
           item => item.quantityMilli + line.quantityMilli,
         )
       }
-      const quantityMilli = Math.min(line.quantityMilli, line.stockMilli)
+      const quantityMilli = Math.min(line.quantityMilli, stockLimit(line))
       if (quantityMilli <= 0) return state
       return { ...state, lines: [...state.lines, { ...line, quantityMilli }] }
     }
@@ -207,6 +237,8 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
         !state.draft
         ? state
         : { ...state, lines: [], orderDiscountCents: 0, draft: undefined }
+    case 'removePaid':
+      return removePaid(state, action.items)
     case 'draft':
       return { ...state, draft: action.draft }
     case 'hold': {

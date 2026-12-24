@@ -1,8 +1,8 @@
 import type { SaleBody } from './sale'
 
-type SentItem = { variantId: string | null; quantityMilli: number }
+export type PaidItem = { variantId: string | null; quantityMilli: number }
 
-const signature = (items: SentItem[]) =>
+const signature = (items: PaidItem[]) =>
   items
     .map(item => `${item.variantId}:${item.quantityMilli}`)
     .sort()
@@ -15,7 +15,7 @@ const signature = (items: SentItem[]) =>
  */
 export function replayDiffers(
   body: SaleBody,
-  saved: { items?: SentItem[] },
+  saved: { items?: PaidItem[] },
 ): boolean {
   if (!saved.items) return false
   return signature(saved.items) !== signature(body.items)

@@ -66,10 +66,10 @@ export function QuickProductDialog({
         variantName: variant.name,
         unit: data.unit,
         priceCents: variant.priceCents,
-        // Born with zero stock: one unit may go in the cart. The payment
-        // screen then allows the stock override for the manager on its own.
+        // Born uncounted: the server sets no stock limit until a count.
         quick: true,
-        stockMilli: 1000,
+        stockMilli: 0,
+        stockPending: true,
         quantityMilli: 1000,
         discountCents: 0,
         imageUrl: null,

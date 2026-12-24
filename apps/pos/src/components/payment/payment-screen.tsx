@@ -1,4 +1,5 @@
-import { formatCents, formatQuantity } from '@repo/money/money'
+import { formatQuantity } from '@repo/money/money'
+import { formatCents } from '@repo/ui/lib/money'
 import { cn } from '@repo/ui/lib/utils'
 import type { TFunction } from 'i18next'
 import { ChevronLeft, Delete, X } from 'lucide-react'
@@ -22,6 +23,7 @@ import {
 import { popDigit, pushDigits } from '@/lib/cents'
 import { lastOperator } from '@/lib/offline-session'
 import { enqueueSale } from '@/lib/outbox'
+import type { PaidItem } from '@/lib/replay'
 import {
   buildSaleBody,
   makePayment,
@@ -72,6 +74,7 @@ const ERRORS = [
   'sale_total_too_large',
   'sale_variant_not_found',
   'sale_variant_unavailable',
+  'sale_request_id_reused',
 ] as const
 
 function errorText(t: TFunction<'pos'>, code: string | null): string {
@@ -94,6 +97,8 @@ interface PaymentScreenProps {
   /** New prices after `sale_price_changed`. */
   onReprice: (prices: Record<string, number>) => void
   onSessionClosed: () => void
+  /** An earlier request had already sold these items. */
+  onAlreadyPaid: (items: PaidItem[], message: string) => void
   onDone: (sale: SavedSale) => void
 }
 
@@ -107,6 +112,7 @@ export function PaymentScreen({
   onBack,
   onReprice,
   onSessionClosed,
+  onAlreadyPaid,
   onDone,
 }: PaymentScreenProps) {
   const { t } = useTranslation('pos')
@@ -120,6 +126,8 @@ export function PaymentScreen({
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
   const [notice, setNotice] = useState<string | null>(null)
   const busy = useRef(false)
+  /** Why approval was asked: a wrong PIN must not change the explanation. */
+  const approvalReason = useRef<ApprovalReason>(null)
 
   const summary = paymentTotals(totals.totalCents, payments)
   const shown = entered ?? summary.remainingCents
@@ -222,6 +230,9 @@ export function PaymentScreen({
             description: lineLabel(line),
             unit: line.unit,
           })),
+          storeName: operator?.storeName,
+          registerCode: session.registerCode,
+          operatorName: operator?.userName,
         },
         operator: operator
           ? { id: operator.userId, name: operator.userName }
@@ -258,27 +269,28 @@ export function PaymentScreen({
           setPayments([])
           setEntered(null)
           setPhase({ kind: 'idle' })
-          setNotice(
-            t('payment.alreadySaved', {
-              code: outcome.sale.code,
-              total: formatCents(outcome.sale.totalCents),
-            }),
-          )
+          const message = t('payment.alreadySaved', {
+            code: outcome.sale.code,
+            total: formatCents(outcome.sale.totalCents),
+          })
+          setNotice(message)
+          onAlreadyPaid(outcome.sale.items ?? [], message)
           return
         }
         onDone(outcome.sale)
         return
       case 'approval':
+        approvalReason.current = (outcome.reason as ApprovalReason) ?? null
         setPhase({
           kind: 'approval',
-          reason: (outcome.reason as ApprovalReason) ?? null,
+          reason: approvalReason.current,
           override: extra.stockOverride === true || outcome.reason === 'stock',
         })
         return
       case 'invalidPin':
         setPhase({
           kind: 'approval',
-          reason: null,
+          reason: approvalReason.current,
           override: extra.stockOverride === true,
           invalid: true,
         })
@@ -286,7 +298,7 @@ export function PaymentScreen({
       case 'rateLimited':
         setPhase({
           kind: 'approval',
-          reason: null,
+          reason: approvalReason.current,
           override: extra.stockOverride === true,
           wait: outcome.retryAfterSeconds,
         })
@@ -318,6 +330,11 @@ export function PaymentScreen({
             : t('payment.error.sale_code_taken'),
         )
     }
+  }
+
+  function askStockApproval() {
+    approvalReason.current = 'stock'
+    setPhase({ kind: 'approval', reason: 'stock', override: true })
   }
 
   function confirm() {
@@ -645,7 +662,7 @@ export function PaymentScreen({
         onOverride={() =>
           canManage
             ? void attempt(payments, { stockOverride: true })
-            : setPhase({ kind: 'approval', reason: 'stock', override: true })
+            : askStockApproval()
         }
       />
     </main>

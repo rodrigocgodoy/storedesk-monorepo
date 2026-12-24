@@ -17,7 +17,12 @@ export interface OutboxEntry {
    * What the receipt needs and the body does not carry: the item names, in the
    * same order as `body.items`. Absent on entries saved by older versions.
    */
-  receipt?: { items: { description: string; unit: 'UNIT' | 'KG' }[] }
+  receipt?: {
+    items: { description: string; unit: 'UNIT' | 'KG' }[]
+    storeName?: string
+    registerCode?: string
+    operatorName?: string
+  }
   /**
    * Who made the sale: it is only sent under their session. Absent on entries
    * saved by older versions, which anyone may send.

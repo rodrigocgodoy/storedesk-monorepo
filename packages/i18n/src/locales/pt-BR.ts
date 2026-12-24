@@ -303,6 +303,17 @@ export const ptBR = {
       target: 'Alvo',
     },
     actions: {
+      sale_cancel: 'Cancelou uma venda',
+      sale_review: 'Conferiu uma venda',
+      cash_session_open: 'Abriu o caixa',
+      cash_session_close: 'Fechou o caixa',
+      cash_movement_supply: 'Fez um suprimento de caixa',
+      cash_movement_withdrawal: 'Fez uma sangria de caixa',
+      cash_movement_withdrawal_refused: 'Teve uma sangria recusada',
+      approval_pin_set: 'Definiu o PIN de aprovação',
+      register_create: 'Criou um caixa',
+      register_update: 'Atualizou um caixa',
+      product_quick_create: 'Cadastrou um produto na venda',
       organization_create: 'Criou a organização',
       organization_update: 'Atualizou a organização',
       organization_delete: 'Excluiu a organização',
@@ -366,6 +377,10 @@ export const ptBR = {
     description: 'Gerencie seus dados e sua conta.',
     back: 'Voltar',
     approvalPin: {
+      currentPin: 'PIN atual',
+      password: 'Senha da conta',
+      usePassword: 'Usar a senha da conta',
+      useCurrentPin: 'Usar o PIN atual',
       title: 'PIN de aprovação do caixa',
       description:
         'Com este PIN você autoriza, no caixa, descontos acima do limite, venda sem estoque e cancelamentos feitos por operadores. Use de 4 a 8 números e não compartilhe.',
@@ -674,6 +689,7 @@ export const ptBR = {
       failed: 'Não foi possível consultar o código. Tente de novo.',
     },
     catalog: {
+      uncounted: 'Sem contagem',
       title: 'Produtos',
       hint: 'Toque para escolher cor e tamanho',
       loading: 'Carregando produtos…',
@@ -697,6 +713,7 @@ export const ptBR = {
       add: 'Adicionar · {{amount}}',
     },
     cart: {
+      invalidQuantity: 'Quantidade inválida. O valor anterior foi mantido.',
       title: 'Venda atual',
       items_zero: '{{count}} itens',
       items_one: '{{count}} item',
@@ -884,10 +901,12 @@ export const ptBR = {
       removePayment: 'Remover pagamento',
       installments: 'Parcelas',
       alreadySaved:
-        'Esta venda já tinha sido registrada como {{code}} ({{total}}). Confira em Vendas do caixa e deixe no carrinho só o que falta cobrar.',
+        'Esta venda já tinha sido registrada como {{code}} ({{total}}). Os itens já pagos saíram do carrinho. Confira em Vendas do caixa.',
       priceChanged:
         'Os preços mudaram. Conferimos o carrinho com os valores novos; refaça o pagamento.',
       error: {
+        sale_request_id_reused:
+          'Esta venda já foi registrada por outro operador. Confira nas vendas antes de cobrar de novo.',
         generic:
           'Não foi possível concluir a venda. Confira os dados e tente de novo.',
         sale_code_taken:
@@ -911,6 +930,8 @@ export const ptBR = {
       invalid: 'PIN incorreto. Tente de novo.',
       wait: 'Muitas tentativas. Aguarde {{seconds}} s para tentar de novo.',
       reason: {
+        withdrawal:
+          'Depois de várias retiradas recusadas, é preciso a autorização de um gerente.',
         discount: 'Desconto acima de 10% precisa da autorização de um gerente.',
         stock: 'Vender sem estoque precisa da autorização de um gerente.',
         cancel: 'Cancelar a venda precisa da autorização de um gerente.',
@@ -1017,6 +1038,8 @@ export const ptBR = {
       notFound: 'Venda não encontrada.',
       detailTitle: 'Venda {{code}}',
       columns: {
+        register: 'Caixa',
+        payment: 'Pagamento',
         code: 'Código',
         when: 'Data',
         operator: 'Operador',
@@ -1058,6 +1081,8 @@ export const ptBR = {
       change: 'Troco',
       cancellation: 'Cancelamento',
       review: {
+        ownSale:
+          'Você fez esta venda: peça ao dono ou a outro gerente para conferir.',
         heading: 'Conferência',
         title: 'Conferir venda {{code}}',
         description: 'Marque depois de olhar. Cada venda é conferida uma vez.',
@@ -1097,6 +1122,7 @@ export const ptBR = {
         result: 'Resultado',
       },
       entries: {
+        original: 'Valor original: {{amount}}',
         direction: {
           PAYABLE: 'A pagar',
           RECEIVABLE: 'A receber',
@@ -1165,9 +1191,11 @@ export const ptBR = {
         cancelled: 'Lançamento cancelado.',
       },
       flow: {
+        opening: 'Saldo inicial',
+        openingHint: 'Tudo o que entrou e saiu antes do período',
         forecast: 'Previsto',
         realized: 'Realizado',
-        hint: 'Contas pelo vencimento e vendas pelo dia em que o dinheiro cai. Até 93 dias. O saldo não inclui o que você já tinha antes do período.',
+        hint: 'Contas pelo vencimento e vendas pelo dia em que o dinheiro cai. Até 93 dias. O saldo parte do que já entrou e saiu antes do período.',
         invalidRange: 'Escolha um período de até 93 dias.',
         empty: 'Lance contas para ver a previsão.',
         inOut: 'Entra {{in}} · sai {{out}}',
@@ -1181,6 +1209,7 @@ export const ptBR = {
         },
       },
       products: {
+        noCost: 'Sem custo cadastrado',
         sortBy: 'Ordenar por',
         sorts: {
           profit: 'Mais lucro',
@@ -1199,6 +1228,10 @@ export const ptBR = {
         },
       },
       settings: {
+        delete: 'Apagar',
+        deleteTitle: 'Apagar regra de taxa?',
+        deleteHint: '{{rule}}. Vendas já feitas mantêm a taxa que tinham.',
+        deleted: 'Regra apagada.',
         saved: 'Salvo.',
         kinds: {
           EXPENSE: 'Categorias de despesa',
@@ -1250,6 +1283,7 @@ export const ptBR = {
       over: 'Sobrou {{value}}',
       openedBy: 'Aberto por {{name}} em {{when}}',
       closedBy: 'fechado por {{name}} em {{when}}',
+      seeSales_zero: 'Nenhuma venda',
       seeSales_one: 'Ver {{count}} venda',
       seeSales_other: 'Ver {{count}} vendas',
       openingFloat: 'Fundo de troco',

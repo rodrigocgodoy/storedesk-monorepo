@@ -1,5 +1,5 @@
 import { authClient } from '@repo/utils/auth-client'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { OpenSession } from '@/components/cash/open-session'
 import { ConnectionChip } from '@/components/shared/connection-chip'
@@ -7,7 +7,7 @@ import { OtherOperatorsNotice } from '@/components/shared/other-operators'
 import { useCashSession } from '@/hooks/use-cash-session'
 import { useOfflineOperator, useSaveOperator } from '@/hooks/use-operator'
 import { useOutbox } from '@/hooks/use-outbox'
-import { refreshAuthState } from '@/lib/session'
+import { checkSignedIn, refreshAuthState } from '@/lib/session'
 import { SaleScreen } from './sale-screen'
 
 /** Makes sure a store is active before showing the sale screen. */
@@ -29,15 +29,24 @@ export function SalePage() {
   }, [stores, active, storesPending, activePending])
 
   // Keyed by store: switching stores starts from an empty cart.
-  const storeId = active?.id ?? offline?.storeId
   // Only a real empty list means "no store"; no answer yet means try again.
   const settled = !storesPending && !activePending
   const none = settled && !storesError && stores?.length === 0
+  // A session that ended empties the store: the sale on screen stays, under the
+  // request to sign in again.
+  const known = useRef<string>(undefined)
+  const storeId =
+    active?.id ?? offline?.storeId ?? (none ? undefined : known.current)
+  known.current = storeId
 
   const stuck = !storeId && settled && !none
   useEffect(() => {
     if (!stuck) return
-    const timer = setInterval(refreshAuthState, 5_000)
+    const retry = () => {
+      void checkSignedIn()
+      refreshAuthState()
+    }
+    const timer = setInterval(retry, 5_000)
     return () => clearInterval(timer)
   }, [stuck])
 
@@ -82,7 +91,8 @@ function CashScreens({ storeId }: { storeId: string }) {
       </main>
     )
   }
-  if (isError || isPending) {
+  // A later read that fails keeps the screen: a sale may be in progress.
+  if (session === undefined || (isError && session === null)) {
     return (
       <main className="grid min-h-dvh place-content-center justify-items-center gap-3">
         <p role="alert">{t('cash.loadFailed')}</p>

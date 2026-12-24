@@ -49,6 +49,15 @@ describe('cart math', () => {
     expect(cartReducer(state, add)).toBe(state)
   })
 
+  it('does not limit a variant that was never counted', () => {
+    const state = run(
+      { type: 'add', line: line({ stockMilli: 0, stockPending: true }) },
+      { type: 'step', variantId: 'shirt-m', direction: 1 },
+    )
+
+    expect(state.lines[0]?.quantityMilli).toBe(2000)
+  })
+
   it('does not add a sold out variant', () => {
     expect(run({ type: 'add', line: line({ stockMilli: 0 }) })).toBe(emptyCart)
   })
@@ -187,5 +196,42 @@ describe('parseQuantity', () => {
     expect(parseQuantity('2', 'KG')).toBe(2000)
     expect(parseQuantity('0,0005', 'KG')).toBeNull()
     expect(parseQuantity('0,000', 'KG')).toBeNull()
+  })
+})
+
+describe('taking out what was already paid', () => {
+  const line = {
+    variantId: 'a',
+    name: 'Camiseta',
+    color: null,
+    size: null,
+    variantName: 'M',
+    unit: 'UNIT' as const,
+    priceCents: 1000,
+    stockMilli: 9000,
+    quantityMilli: 3000,
+    discountCents: 100,
+    imageUrl: null,
+  }
+
+  it('keeps only what is left, without the discounts already given', () => {
+    const state = cartReducer(
+      {
+        ...emptyCart,
+        lines: [line, { ...line, variantId: 'b' }],
+        orderDiscountCents: 50,
+      },
+      {
+        type: 'removePaid',
+        items: [
+          { variantId: 'a', quantityMilli: 1000 },
+          { variantId: 'b', quantityMilli: 3000 },
+        ],
+      },
+    )
+    expect(state.lines).toEqual([
+      { ...line, quantityMilli: 2000, discountCents: 0 },
+    ])
+    expect(state.orderDiscountCents).toBe(0)
   })
 })

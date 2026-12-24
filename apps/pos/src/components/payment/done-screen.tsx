@@ -1,4 +1,4 @@
-import { formatCents } from '@repo/money/money'
+import { formatCents } from '@repo/ui/lib/money'
 import { Check, Receipt as ReceiptIcon } from 'lucide-react'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'

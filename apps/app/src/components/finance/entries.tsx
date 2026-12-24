@@ -259,6 +259,14 @@ export function Entries({
                       className={cn(TD, 'whitespace-nowrap text-right')}
                     >
                       {formatCents(entry.paidAmountCents ?? entry.amountCents)}
+                      {entry.paidAmountCents != null &&
+                        entry.paidAmountCents !== entry.amountCents && (
+                          <span className="block text-muted-foreground text-xs">
+                            {t('finance.entries.original', {
+                              amount: formatCents(entry.amountCents),
+                            })}
+                          </span>
+                        )}
                     </TableCell>
                     <TableCell className={TD}>
                       <Tag

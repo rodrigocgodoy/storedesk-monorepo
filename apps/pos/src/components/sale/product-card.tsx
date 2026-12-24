@@ -1,8 +1,10 @@
-import { formatCents, formatQuantity } from '@repo/money/money'
+import { formatQuantity } from '@repo/money/money'
+import { formatCents } from '@repo/ui/lib/money'
 import { cn } from '@repo/ui/lib/utils'
 import { useTranslation } from 'react-i18next'
 import {
   isLowStock,
+  isUncounted,
   lowestPrice,
   type PosProduct,
   productStock,
@@ -21,6 +23,8 @@ export function ProductCard({
   const { t } = useTranslation('pos')
   const stock = productStock(product)
   const quantity = formatQuantity(stock)
+  const uncounted = isUncounted(product)
+  const low = !uncounted && isLowStock(stock)
 
   return (
     <button
@@ -50,22 +54,26 @@ export function ProductCard({
         <span
           className={cn(
             'flex items-center gap-1.5 justify-self-end text-muted-foreground text-xs',
-            isLowStock(stock) && 'text-warning',
+            low && 'text-warning',
           )}
         >
           <span
             aria-hidden
             className={cn(
               'size-1.5 rounded-full bg-success',
-              isLowStock(stock) && 'bg-warning',
+              low && 'bg-warning',
             )}
           />
-          {stock <= 0
-            ? t('catalog.soldOut')
-            : t(
-                product.unit === 'KG' ? 'catalog.stockKg' : 'catalog.stockUnit',
-                { quantity },
-              )}
+          {uncounted
+            ? t('catalog.uncounted')
+            : stock <= 0
+              ? t('catalog.soldOut')
+              : t(
+                  product.unit === 'KG'
+                    ? 'catalog.stockKg'
+                    : 'catalog.stockUnit',
+                  { quantity },
+                )}
         </span>
       </span>
     </button>

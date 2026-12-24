@@ -1,6 +1,8 @@
-import { formatCents, roundHalfUp } from '@repo/money/money'
+import { roundHalfUp } from '@repo/money/money'
+import { formatCents } from '@repo/ui/lib/money'
 
-export { formatCents, formatQuantity, lineAmount } from '@repo/money/money'
+export { formatQuantity, lineAmount } from '@repo/money/money'
+export { formatCents }
 
 /** Profit per unit. Undefined when the role never received the cost. */
 export function margin(priceCents: number, costCents: number | undefined) {

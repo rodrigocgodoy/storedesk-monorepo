@@ -1,10 +1,10 @@
-import { formatCents } from '@repo/money/money'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from '@repo/ui/components/dialog'
+import { formatCents } from '@repo/ui/lib/money'
 import { cn } from '@repo/ui/lib/utils'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'

@@ -111,7 +111,7 @@ export function CashFlow({
     { query: { enabled: valid } },
   )
   const data = query.data?.data
-  let balance = 0
+  let balance = data?.openingBalanceCents ?? 0
   const rows = (data?.days ?? []).map(day => {
     balance += forecast(day)
     return { day, balance }
@@ -150,13 +150,29 @@ export function CashFlow({
         <Panel>
           <TableSkeleton />
         </Panel>
-      ) : !data.days.some(moved) ? (
+      ) : !data.days.some(moved) && data.openingBalanceCents === 0 ? (
         <Panel>
           <EmptyState message={t('finance.flow.empty')} />
         </Panel>
       ) : (
         <>
-          <Panel className="grid gap-3 p-5 sm:grid-cols-2">
+          <Panel className="grid gap-3 p-5 sm:grid-cols-3">
+            <div>
+              <p className="text-muted-foreground text-xs">
+                {t('finance.flow.opening')}
+              </p>
+              <p
+                className={cn(
+                  'font-[640] text-2xl',
+                  data.openingBalanceCents < 0 && 'text-destructive',
+                )}
+              >
+                {formatCents(data.openingBalanceCents)}
+              </p>
+              <p className="text-muted-foreground text-xs">
+                {t('finance.flow.openingHint')}
+              </p>
+            </div>
             {(['forecast', 'realized'] as const).map(kind => {
               const income = data.totals[`${kind}InCents`]
               const outcome = data.totals[`${kind}OutCents`]

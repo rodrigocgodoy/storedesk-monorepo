@@ -59,6 +59,8 @@ export function watchReachability() {
   )
 }
 
+export const isApiReachable = () => reachable
+
 export function useApiReachable(): boolean {
   return useSyncExternalStore(
     onChange => {
