@@ -77,6 +77,11 @@ Still open after the M2 QA fixes and the offline start:
   by payment and register, author of cash movements. The receipt component
   lives in `apps/pos` and has to move to `packages/ui` before the back office
   can show it. The sales list has no payment methods or register code per row.
+- Finance screens (`/finance`): the cash flow shows the balance of the
+  period only, because the API returns no opening balance; a card fee rule
+  can be edited but not deleted (no endpoint). Not opened in a browser by
+  anyone yet: English and Spanish, receiving a receivable, renaming and
+  restoring a category, sorting and paging the product profit report.
 - POS: a sale that stalled, was reloaded, had its cart changed and was then
   paid offline lands in the queue as a problem (`sale_already_recorded`),
   because the first attempt may already be recorded with the old items. The
