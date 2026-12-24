@@ -1,4 +1,7 @@
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { prisma } from '../src/client.js'
+import { attachSeedImages, s3ConfigFromEnv } from '../src/seed-images.js'
 
 /**
  * Demo store "Trama Moda" (clothing and accessories) for development and demos.
@@ -7,6 +10,10 @@ import { prisma } from '../src/client.js'
  *
  *   pnpm db:seed:demo
  *   SEED_OWNER_EMAIL=me@example.com pnpm db:seed:demo   # also makes that existing user the owner
+ *
+ * Product photos come from `seed-assets/products/` (see its SOURCES.md) and are
+ * uploaded when S3/MinIO is configured (`S3_*` in .env); otherwise they are
+ * skipped with one log line.
  *
  * Opening stock is written straight to the ledger tables here because a seed
  * runs outside the API; at runtime only `modules/stock/ledger.ts` does that.
@@ -613,6 +620,29 @@ async function main() {
         }
       }
     }
+  }
+
+  const s3 = s3ConfigFromEnv()
+  if (s3) {
+    const photos = await attachSeedImages({
+      prisma,
+      organizationId,
+      dir: path.resolve(
+        path.dirname(fileURLToPath(import.meta.url)),
+        'seed-assets/products',
+      ),
+      s3,
+    })
+    console.log(
+      `[seed:demo] photos: ${photos.uploaded} uploaded, ${photos.unchanged} unchanged` +
+        (photos.unmatched.length
+          ? `, no matching product/color: ${photos.unmatched.join(', ')}`
+          : ''),
+    )
+  } else {
+    console.log(
+      '[seed:demo] photos skipped: storage not configured (set S3_* in .env, see UPGRADES.md)',
+    )
   }
 
   console.log(
