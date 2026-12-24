@@ -19,6 +19,7 @@ import { useRole } from '@/hooks/use-role'
 import { useSaleDraft } from '@/hooks/use-sale-draft'
 import {
   type CartLine,
+  lineLabel,
   lineTotalCents,
   toCartLine,
   totalCents,
@@ -28,6 +29,7 @@ import {
   inCategory,
   matchesSearch,
   type PosProduct,
+  type PosVariant,
   takeFromStock,
 } from '@/lib/catalog'
 import { loadSnapshot, saveSnapshot } from '@/lib/outbox'
@@ -87,7 +89,7 @@ export function SaleScreen({
       if (dispatch({ type: 'add', line })) return
       toast.warning(
         t(line.stockMilli > 0 ? 'cart.stockLimit' : 'cart.outOfStock', {
-          name: line.name,
+          name: lineLabel(line),
         }),
       )
     },
@@ -99,7 +101,7 @@ export function SaleScreen({
       const line = lines.find(item => item.variantId === variantId)
       dispatch({ type: 'setQuantity', variantId, quantityMilli })
       if (line && quantityMilli > line.stockMilli) {
-        toast.warning(t('cart.stockLimit', { name: line.name }))
+        toast.warning(t('cart.stockLimit', { name: lineLabel(line) }))
       }
     },
     [dispatch, lines, t],
@@ -113,7 +115,19 @@ export function SaleScreen({
     },
     [canManage, t],
   )
-  const scan = useBarcode(products, add, onUnknown)
+  /** A weighed item found by its code still has to be weighed. */
+  const addFound = (product: PosProduct, variant: PosVariant) => {
+    if (product.unit !== 'KG') add(toCartLine(product, variant))
+    else select({ ...product, variants: [variant] }, null)
+  }
+  const onWeigh = useRef(addFound)
+  onWeigh.current = addFound
+  const weigh = useCallback(
+    (product: PosProduct, variant: PosVariant) =>
+      onWeigh.current(product, variant),
+    [],
+  )
+  const scan = useBarcode(products, add, onUnknown, weigh)
 
   // Barcode readers type like a keyboard: send stray typing to the search box.
   useEffect(() => {
@@ -307,7 +321,7 @@ export function SaleScreen({
               setQuery('')
               if (entry.kind === 'barcode') scan(entry.code)
               else if (entry.kind === 'variant')
-                add(toCartLine(entry.product, entry.variant))
+                addFound(entry.product, entry.variant)
               else select(entry.product, null)
             }}
             className="flex h-11.5 shrink-0 items-center gap-2.5 rounded-md border bg-card px-4 text-muted-foreground focus-within:border-primary"

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import type { CartLine } from '@/lib/cart'
 import { toCartLine } from '@/lib/cart'
-import { findByBarcode, type PosProduct } from '@/lib/catalog'
+import { findByBarcode, type PosProduct, type PosVariant } from '@/lib/catalog'
 
 /**
  * Resolves a scanned code. A code already in the loaded catalog is added with
@@ -14,6 +14,8 @@ export function useBarcode(
   products: PosProduct[],
   add: (line: CartLine) => void,
   onUnknown?: (code: string) => void,
+  /** Called instead of `add` for items sold by weight. */
+  weigh?: (product: PosProduct, variant: PosVariant) => void,
 ) {
   const { t } = useTranslation('pos')
 
@@ -21,11 +23,38 @@ export function useBarcode(
     async (code: string) => {
       const local = findByBarcode(products, code)
       if (local) {
-        add(toCartLine(local.product, local.variant))
+        if (weigh && local.product.unit === 'KG')
+          weigh(local.product, local.variant)
+        else add(toCartLine(local.product, local.variant))
         return
       }
       try {
         const { data } = await findVariantByBarcode(code)
+        if (weigh && data.unit === 'KG') {
+          const variant: PosVariant = {
+            id: data.variantId,
+            name: data.variantName,
+            color: data.attributes?.color ?? null,
+            size: data.attributes?.size ?? null,
+            priceCents: data.priceCents,
+            stockMilli: data.quantityMilli,
+            imageUrl: null,
+            barcodes: [code],
+            sku: null,
+          }
+          weigh(
+            {
+              id: data.variantId,
+              name: data.productName,
+              categoryId: null,
+              unit: 'KG',
+              imageUrl: null,
+              variants: [variant],
+            },
+            variant,
+          )
+          return
+        }
         add({
           variantId: data.variantId,
           name: data.productName,
@@ -51,6 +80,6 @@ export function useBarcode(
         )
       }
     },
-    [products, add, onUnknown, t],
+    [products, add, weigh, onUnknown, t],
   )
 }

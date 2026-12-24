@@ -1,3 +1,4 @@
+import { formatCents } from '@repo/money/money'
 import {
   Dialog,
   DialogContent,
@@ -42,6 +43,7 @@ export function CashDialog({
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [closed, setClosed] = useState(false)
+  const [confirming, setConfirming] = useState(false)
   const amountId = useId()
 
   const isClose = mode === 'CLOSE'
@@ -55,6 +57,7 @@ export function CashDialog({
     setAmount(null)
     setReason('')
     setError(null)
+    setConfirming(false)
   }
 
   function fail(failure: unknown) {
@@ -72,6 +75,11 @@ export function CashDialog({
     if (!valid || amount === null || pending) return
     setError(null)
     if (isClose) {
+      // The close cannot be undone: read the counted total back first.
+      if (!confirming) {
+        setConfirming(true)
+        return
+      }
       close.mutate(
         { sessionId: session.id, countedCents: amount },
         { onSuccess: () => setClosed(true), onError: fail },
@@ -157,7 +165,10 @@ export function CashDialog({
                 key={mode}
                 id={amountId}
                 value={amount}
-                onValueChange={setAmount}
+                onValueChange={value => {
+                  setAmount(value)
+                  setConfirming(false)
+                }}
               />
             </div>
             {isClose ? (
@@ -180,6 +191,11 @@ export function CashDialog({
                 {t('cash.closeBlocked')}
               </p>
             )}
+            {isClose && confirming && amount !== null && (
+              <p role="status" className="font-medium text-sm">
+                {t('cash.confirmCounted', { amount: formatCents(amount) })}
+              </p>
+            )}
             {error && (
               <p role="alert" className="text-destructive text-sm">
                 {error}
@@ -190,7 +206,13 @@ export function CashDialog({
               disabled={!valid || pending || (isClose && closeBlocked)}
               className="press h-12 rounded-full bg-primary font-bold text-primary-foreground disabled:opacity-35"
             >
-              {t(isClose ? 'cash.confirmClose' : 'cash.confirmMove')}
+              {t(
+                !isClose
+                  ? 'cash.confirmMove'
+                  : confirming
+                    ? 'cash.confirmCountedAction'
+                    : 'cash.confirmClose',
+              )}
             </button>
           </form>
         )}

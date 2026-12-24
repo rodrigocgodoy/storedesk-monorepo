@@ -104,6 +104,15 @@ export function toCartLine(
   }
 }
 
+/** "Camiseta Preta · M": the product and which variant of it. */
+export const lineLabel = (line: CartLine) =>
+  [
+    line.name,
+    [line.color, line.size].filter(Boolean).join(' · ') || line.variantName,
+  ]
+    .filter(Boolean)
+    .join(' ')
+
 const grossCents = (line: CartLine) =>
   lineAmount(line.quantityMilli, line.priceCents)
 

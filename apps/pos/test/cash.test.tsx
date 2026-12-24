@@ -128,6 +128,12 @@ describe('CashDialog', () => {
       '900',
     )
     await userEvent.click(screen.getByRole('button', { name: 'Fechar caixa' }))
+    // Nothing is sent before the counted total is confirmed.
+    expect(api.closeCashSession).not.toHaveBeenCalled()
+    expect(screen.getByRole('status').textContent).toContain('900,00')
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Confirmar fechamento' }),
+    )
     await waitFor(() =>
       expect(api.closeCashSession).toHaveBeenCalledWith('s1', {
         countedCents: 90000,

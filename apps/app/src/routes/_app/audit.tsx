@@ -98,12 +98,12 @@ function AuditPage() {
                     <TableCell>
                       <Badge variant="secondary">{actionLabel(e.action)}</Badge>
                     </TableCell>
-                    <TableCell className="text-sm">
+                    <TableCell className="text-foreground text-sm">
                       {e.actorId === session?.user.id
                         ? t('you')
                         : (e.actorName ?? e.actorId?.slice(0, 8) ?? '—')}
                     </TableCell>
-                    <TableCell className="text-sm">
+                    <TableCell className="text-foreground text-sm">
                       {e.targetLabel ?? e.targetId ?? '—'}
                     </TableCell>
                   </TableRow>

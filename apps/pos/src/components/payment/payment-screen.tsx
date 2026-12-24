@@ -15,6 +15,7 @@ import type { SaleDraft } from '@/hooks/use-sale-draft'
 import {
   type CartLine,
   itemCount,
+  lineLabel,
   lineTotalCents,
   saleTotals,
 } from '@/lib/cart'
@@ -218,13 +219,7 @@ export function PaymentScreen({
         createdAt: occurredAt,
         receipt: {
           items: lines.map(line => ({
-            description: [
-              line.name,
-              [line.color, line.size].filter(Boolean).join(' · ') ||
-                line.variantName,
-            ]
-              .filter(Boolean)
-              .join(' '),
+            description: lineLabel(line),
             unit: line.unit,
           })),
         },
@@ -484,7 +479,7 @@ export function PaymentScreen({
                   >
                     <span className="min-w-0">
                       {formatQuantity(line.quantityMilli)}
-                      {line.unit === 'KG' ? ' kg' : '×'} {line.name}
+                      {line.unit === 'KG' ? ' kg' : '×'} {lineLabel(line)}
                     </span>
                     <strong className="whitespace-nowrap">
                       {formatCents(lineTotalCents(line))}

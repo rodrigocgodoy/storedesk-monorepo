@@ -692,6 +692,7 @@ export const en = {
       charge: 'Charge {{amount}}',
       hold: 'Put on hold',
       outOfStock: '{{name}} is sold out.',
+      wholeUnits: 'This item is sold by the unit: use a whole number.',
       stockLimit: 'No more stock of {{name}}.',
     },
     cash: {
@@ -707,6 +708,8 @@ export const en = {
       registerBusy: 'This register is open by someone else.',
       registerBusyBy: 'Register {{register}} is open by {{name}}.',
       registerBusyHelp: 'Ask a manager to check who opened it and close it.',
+      confirmCounted: 'Close with {{amount}} counted? This cannot be undone.',
+      confirmCountedAction: 'Confirm close',
       needsInternet: 'No internet. Connect to continue.',
       actionFailed: 'Could not finish. Try again.',
       mode: {
@@ -811,6 +814,7 @@ export const en = {
         'The server refused this sale ({{reason}}). Check with the manager.',
       retry: 'Try again',
       discard: 'Discard',
+      discardConfirm: 'Confirm discard',
       synced_one: '{{count}} sale sent.',
       synced_other: '{{count}} sales sent.',
       conflicts_one: '{{count}} sale took stock below zero. Check the stock.',

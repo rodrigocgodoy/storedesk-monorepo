@@ -151,7 +151,11 @@ describe('CartPanel', () => {
     })
     await userEvent.click(field)
     await userEvent.keyboard('{Control>}a{/Control}2,5abc')
-    expect(field).toHaveValue('25')
+    // "2,5" stays as typed, then is refused: it must not become 25.
+    expect(field).toHaveValue('2,5')
+    await userEvent.keyboard('{Enter}')
+    expect(actions.onQuantity).not.toHaveBeenCalled()
+    await userEvent.click(field)
     await userEvent.keyboard('{Control>}a{/Control}0{Enter}')
     expect(actions.onQuantity).not.toHaveBeenCalled()
     expect(field).toHaveValue('1')

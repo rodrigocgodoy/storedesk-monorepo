@@ -705,6 +705,7 @@ export const ptBR = {
       charge: 'Cobrar {{amount}}',
       hold: 'Colocar em espera',
       outOfStock: '{{name}} está esgotado.',
+      wholeUnits: 'Este item é vendido por unidade: use um número inteiro.',
       stockLimit: 'Sem mais estoque de {{name}}.',
     },
     cash: {
@@ -720,6 +721,8 @@ export const ptBR = {
       registerBusy: 'Esse caixa está aberto por outra pessoa.',
       registerBusyBy: 'Caixa {{register}} está aberto por {{name}}.',
       registerBusyHelp: 'Peça ao gerente para ver quem abriu e fechar o caixa.',
+      confirmCounted: 'Fechar com {{amount}} contados? Não dá para desfazer.',
+      confirmCountedAction: 'Confirmar fechamento',
       needsInternet: 'Sem internet. Conecte para continuar.',
       actionFailed: 'Não foi possível concluir. Tente de novo.',
       mode: {
@@ -827,6 +830,7 @@ export const ptBR = {
         'O servidor recusou esta venda ({{reason}}). Confira com o gerente.',
       retry: 'Tentar de novo',
       discard: 'Descartar',
+      discardConfirm: 'Confirmar descarte',
       synced_one: '{{count}} venda enviada.',
       synced_other: '{{count}} vendas enviadas.',
       conflicts_one:
