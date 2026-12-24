@@ -55,8 +55,14 @@ Still open after the M2 QA fixes and the offline start:
   operator until the session expiry date, even when the session was revoked or
   the role changed on the server. The server applies its own checks when the
   queue is sent (ADR 0004).
-- Offline POS: once a queued sale is sent, the "sale done" screen still says it
-  is saved on this device.
+- Offline POS: the "sale done" screen follows a queued sale only when this tab
+  sends it. A sale sent by another tab, or before a reload, keeps the old
+  notice; a sale refused by the server still says it will be sent; a
+  provisional receipt already open becomes final only when reopened.
+- QA round 3 of the cashier (24/12): 2 High, 9 Medium, 11 Low, listed in the
+  shared dossier (`qa-m3/REPORT.md`). Fixes run on `fix/sales-review` (server)
+  and `fix/pos-qa-3` (cashier). The demo activity seed and the finance API
+  landed after that round and were not part of it.
 - Offline POS: a `429` or a `500` on the session read does not open the
   cashier from the saved copies (by design). Revisit if a real outage answers
   `500`.
