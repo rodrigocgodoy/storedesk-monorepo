@@ -685,8 +685,6 @@ export const ptBR = {
     },
     payment: {
       back: 'Voltar à venda',
-      nextMilestone:
-        'Pagamento chega na próxima etapa. Nada é cobrado nem registrado ainda.',
       remaining: 'Falta receber',
       saleTotal: 'Total da venda · {{items}}',
       payments: 'Pagamentos',
@@ -703,6 +701,62 @@ export const ptBR = {
       change: 'Troco',
       erase: 'Apagar',
       confirm: 'Receber {{amount}} e concluir',
+      addPart: 'Lançar {{amount}}',
+      sending: 'Enviando…',
+      retry: 'Tentar de novo',
+      removePayment: 'Remover pagamento',
+      installments: 'Parcelas',
+      priceChanged:
+        'Os preços mudaram. Conferimos o carrinho com os valores novos; refaça o pagamento.',
+      noAnswer:
+        'Sem resposta do servidor. Tente de novo: a venda não será duplicada.',
+      error: {
+        generic:
+          'Não foi possível concluir a venda. Confira os dados e tente de novo.',
+        sale_code_taken:
+          'Não foi possível gerar o número da venda. Tente de novo.',
+        sale_payment_mismatch: 'Os pagamentos não fecham com o total da venda.',
+        sale_tendered_too_low:
+          'O valor recebido em dinheiro é menor que o valor a pagar.',
+        sale_tendered_only_cash: 'Só dinheiro tem valor recebido e troco.',
+        sale_discount_too_high: 'O desconto é maior que o valor da venda.',
+        sale_total_too_large: 'O valor da venda passa do limite.',
+        sale_variant_not_found: 'Um item não existe mais no cadastro.',
+        sale_variant_unavailable:
+          'Um item foi desativado e não pode ser vendido.',
+      },
+    },
+    approval: {
+      title: 'Autorização do gerente',
+      pin: 'PIN do gerente',
+      confirm: 'Autorizar',
+      cancel: 'Cancelar',
+      invalid: 'PIN incorreto. Tente de novo.',
+      wait: 'Muitas tentativas. Aguarde {{seconds}} s para tentar de novo.',
+      reason: {
+        discount: 'Desconto acima de 10% precisa da autorização de um gerente.',
+        stock: 'Vender sem estoque precisa da autorização de um gerente.',
+        cancel: 'Cancelar a venda precisa da autorização de um gerente.',
+        other: 'Esta ação precisa da autorização de um gerente.',
+      },
+    },
+    stock: {
+      title: 'Estoque insuficiente',
+      hintManager:
+        'Estes itens não têm estoque no sistema. Você pode vender mesmo assim.',
+      hintCashier:
+        'Estes itens não têm estoque no sistema. Um gerente pode autorizar a venda.',
+      back: 'Voltar',
+      sellAnyway: 'Vender mesmo assim',
+      callManager: 'Chamar o gerente',
+    },
+    done: {
+      title: 'Venda concluída',
+      code: 'Venda {{code}}',
+      total: 'Total',
+      newSale: 'Nova venda',
+      stockConflict:
+        'Esta venda deixou algum item com estoque negativo. O gerente vai conferir.',
     },
   },
   backoffice: {

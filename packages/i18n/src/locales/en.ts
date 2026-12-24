@@ -674,9 +674,7 @@ export const en = {
     },
     payment: {
       back: 'Back to sale',
-      nextMilestone:
-        'Payments arrive in the next milestone. Nothing is charged or recorded yet.',
-      remaining: 'Amount due',
+      remaining: 'Left to receive',
       saleTotal: 'Sale total · {{items}}',
       payments: 'Payments',
       noPayments: 'No payments yet',
@@ -690,8 +688,60 @@ export const en = {
       received: 'Amount received',
       exact: 'Exact',
       change: 'Change',
-      erase: 'Delete',
+      erase: 'Erase',
       confirm: 'Receive {{amount}} and finish',
+      addPart: 'Add {{amount}}',
+      sending: 'Sending…',
+      retry: 'Try again',
+      removePayment: 'Remove payment',
+      installments: 'Installments',
+      priceChanged:
+        'Prices changed. The cart now shows the new prices; enter the payment again.',
+      noAnswer:
+        'No answer from the server. Try again: the sale will not be duplicated.',
+      error: {
+        generic: 'Could not finish the sale. Check the data and try again.',
+        sale_code_taken: 'Could not generate the sale number. Try again.',
+        sale_payment_mismatch: 'The payments do not add up to the sale total.',
+        sale_tendered_too_low: 'The cash received is less than the amount due.',
+        sale_tendered_only_cash: 'Only cash has an amount received and change.',
+        sale_discount_too_high: 'The discount is larger than the sale.',
+        sale_total_too_large: 'The sale amount is over the limit.',
+        sale_variant_not_found: 'An item no longer exists in the catalog.',
+        sale_variant_unavailable: 'An item was deactivated and cannot be sold.',
+      },
+    },
+    approval: {
+      title: 'Manager approval',
+      pin: 'Manager PIN',
+      confirm: 'Approve',
+      cancel: 'Cancel',
+      invalid: 'Wrong PIN. Try again.',
+      wait: 'Too many attempts. Wait {{seconds}} s to try again.',
+      reason: {
+        discount: 'A discount above 10% needs a manager’s approval.',
+        stock: 'Selling without stock needs a manager’s approval.',
+        cancel: 'Cancelling a sale needs a manager’s approval.',
+        other: 'This action needs a manager’s approval.',
+      },
+    },
+    stock: {
+      title: 'Not enough stock',
+      hintManager:
+        'These items have no stock in the system. You can sell anyway.',
+      hintCashier:
+        'These items have no stock in the system. A manager can approve the sale.',
+      back: 'Back',
+      sellAnyway: 'Sell anyway',
+      callManager: 'Call the manager',
+    },
+    done: {
+      title: 'Sale complete',
+      code: 'Sale {{code}}',
+      total: 'Total',
+      newSale: 'New sale',
+      stockConflict:
+        'This sale left an item with negative stock. The manager will review it.',
     },
   },
   backoffice: {

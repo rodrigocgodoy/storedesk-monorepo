@@ -685,24 +685,81 @@ export const es = {
     },
     payment: {
       back: 'Volver a la venta',
-      nextMilestone:
-        'El pago llega en la próxima etapa. Aún no se cobra ni registra nada.',
       remaining: 'Falta cobrar',
       saleTotal: 'Total de la venta · {{items}}',
       payments: 'Pagos',
-      noPayments: 'Ningún pago todavía',
+      noPayments: 'Aún no hay pagos',
       items: 'Artículos',
       method: 'Forma de pago',
       cash: 'Efectivo',
       pix: 'Pix',
       debit: 'Débito',
       credit: 'Crédito',
-      needsInternet: 'necesita internet',
-      received: 'Importe recibido',
+      needsInternet: 'requiere internet',
+      received: 'Monto recibido',
       exact: 'Exacto',
       change: 'Cambio',
       erase: 'Borrar',
-      confirm: 'Cobrar {{amount}} y finalizar',
+      confirm: 'Cobrar {{amount}} y terminar',
+      addPart: 'Agregar {{amount}}',
+      sending: 'Enviando…',
+      retry: 'Intentar de nuevo',
+      removePayment: 'Quitar pago',
+      installments: 'Cuotas',
+      priceChanged:
+        'Los precios cambiaron. El carrito muestra los precios nuevos; ingresa el pago otra vez.',
+      noAnswer:
+        'Sin respuesta del servidor. Inténtalo de nuevo: la venta no se duplicará.',
+      error: {
+        generic:
+          'No se pudo terminar la venta. Revisa los datos e inténtalo de nuevo.',
+        sale_code_taken:
+          'No se pudo generar el número de la venta. Inténtalo de nuevo.',
+        sale_payment_mismatch:
+          'Los pagos no coinciden con el total de la venta.',
+        sale_tendered_too_low:
+          'El efectivo recibido es menor que el monto a pagar.',
+        sale_tendered_only_cash:
+          'Solo el efectivo tiene monto recibido y cambio.',
+        sale_discount_too_high: 'El descuento es mayor que la venta.',
+        sale_total_too_large: 'El monto de la venta supera el límite.',
+        sale_variant_not_found: 'Un artículo ya no existe en el catálogo.',
+        sale_variant_unavailable:
+          'Un artículo fue desactivado y no se puede vender.',
+      },
+    },
+    approval: {
+      title: 'Autorización del gerente',
+      pin: 'PIN del gerente',
+      confirm: 'Autorizar',
+      cancel: 'Cancelar',
+      invalid: 'PIN incorrecto. Inténtalo de nuevo.',
+      wait: 'Demasiados intentos. Espera {{seconds}} s para intentar de nuevo.',
+      reason: {
+        discount:
+          'Un descuento superior al 10% necesita la autorización de un gerente.',
+        stock: 'Vender sin stock necesita la autorización de un gerente.',
+        cancel: 'Cancelar la venta necesita la autorización de un gerente.',
+        other: 'Esta acción necesita la autorización de un gerente.',
+      },
+    },
+    stock: {
+      title: 'Stock insuficiente',
+      hintManager:
+        'Estos artículos no tienen stock en el sistema. Puedes vender igual.',
+      hintCashier:
+        'Estos artículos no tienen stock en el sistema. Un gerente puede autorizar la venta.',
+      back: 'Volver',
+      sellAnyway: 'Vender igual',
+      callManager: 'Llamar al gerente',
+    },
+    done: {
+      title: 'Venta completada',
+      code: 'Venta {{code}}',
+      total: 'Total',
+      newSale: 'Nueva venta',
+      stockConflict:
+        'Esta venta dejó un artículo con stock negativo. El gerente lo revisará.',
     },
   },
   backoffice: {

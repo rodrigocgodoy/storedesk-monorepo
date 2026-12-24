@@ -1,8 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { Search } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { CashDialog } from '@/components/cash/cash-dialog'
+import { DoneScreen } from '@/components/payment/done-screen'
 import { PaymentScreen } from '@/components/payment/payment-screen'
 import { ConnectionChip } from '@/components/shared/connection-chip'
 import { Logo } from '@/components/shared/logo'
@@ -10,6 +12,8 @@ import { useBarcode } from '@/hooks/use-barcode'
 import { useCart } from '@/hooks/use-cart'
 import type { PosCashSession } from '@/hooks/use-cash-session'
 import { useCatalog } from '@/hooks/use-catalog'
+import { useRole } from '@/hooks/use-role'
+import { useSaleDraft } from '@/hooks/use-sale-draft'
 import {
   type CartLine,
   lineTotalCents,
@@ -18,6 +22,7 @@ import {
 } from '@/lib/cart'
 import { inCategory, matchesSearch, type PosProduct } from '@/lib/catalog'
 import { resolveEntry } from '@/lib/search'
+import type { SavedSale } from '@/lib/submit-sale'
 import { openVariantPicker } from '@/stores/modals/open-modals'
 import { CartPanel } from './cart-panel'
 import { CategoryList } from './category-rail'
@@ -41,6 +46,10 @@ export function SaleScreen({
   const [category, setCategory] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [paying, setPaying] = useState(false)
+  const [done, setDone] = useState<SavedSale | null>(null)
+  const draft = useSaleDraft(session.registerCode)
+  const { canManage } = useRole()
+  const queryClient = useQueryClient()
   const [cashOpen, setCashOpen] = useState(false)
   const search = useRef<HTMLInputElement>(null)
 
@@ -111,8 +120,43 @@ export function SaleScreen({
     })
   }
 
+  if (done) {
+    return (
+      <DoneScreen
+        sale={done}
+        onNewSale={() => {
+          setDone(null)
+          // Stock changed: the next sale starts from fresh numbers.
+          queryClient.invalidateQueries({
+            queryKey: ['pos', storeId, 'products'],
+          })
+        }}
+      />
+    )
+  }
   if (paying) {
-    return <PaymentScreen lines={lines} onBack={() => setPaying(false)} />
+    return (
+      <PaymentScreen
+        session={session}
+        lines={lines}
+        orderDiscountCents={orderDiscountCents}
+        draft={draft}
+        canManage={canManage}
+        onBack={() => setPaying(false)}
+        onReprice={prices => dispatch({ type: 'reprice', prices })}
+        onSessionClosed={() => {
+          setPaying(false)
+          queryClient.invalidateQueries({
+            queryKey: ['pos', storeId, 'cash-session'],
+          })
+        }}
+        onDone={sale => {
+          dispatch({ type: 'clear' })
+          setPaying(false)
+          setDone(sale)
+        }}
+      />
+    )
   }
 
   const visible = products.filter(
