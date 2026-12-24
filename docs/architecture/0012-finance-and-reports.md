@@ -39,7 +39,9 @@ reused by the AI tools (ADR 0007).
   on the day they were paid.
 - With the opening balance, an entry counts once: paid before the range, it is
   not forecast again; paid in the range and due outside it, it is forecast on
-  the payment day. An open entry due before the range is not forecast.
+  the payment day; open and overdue before the range, it is forecast on the
+  first day of the range. A paid entry counts what was really paid (interest,
+  discount), in the forecast and in the opening balance of the next range.
 - Sale money is derived from the payments, net of the fee recorded at the sale,
   on sale day + `settlementDays` of the current rule (0 without rule). No
   financial entry is created for card or Pix sales.
@@ -62,8 +64,14 @@ reused by the AI tools (ADR 0007).
 
 ## Cost
 
-- Changing `settlementDays` moves the dates of past card sales in the cash flow.
+- A sale payment freezes its card fee (`feeCents`) and its settlement time
+  (`settlementDays`) when the sale is made. The cash flow, realized and
+  forecast, reads these, not the current rule: changing a rule only affects
+  later sales. The migration filled old payments with the rule in force at that
+  moment.
 - Supplier entries typed by hand in another category count as expense again.
-- Receiving a purchase does not create a payable yet.
-- There is no returns route yet. When it lands, these reports must subtract
-  returns.
+- Receiving a purchase creates a payable only when the request sends `payable`
+  (due date, optional amount); `clientRequestId` makes a resend a no-op.
+- Returns (ADR 0014) are subtracted: revenue is net of returns made in the
+  range, the cost of restocked items comes back, and the cash flow counts the
+  money given back on the day of the return.

@@ -8,11 +8,14 @@ const paymentMethod = z.enum(['CASH', 'PIX', 'DEBIT_CARD', 'CREDIT_CARD'])
 
 export const saleErrorSchema = problemSchema.extend({
   code: z.string().optional(),
-  reason: z.enum(['discount', 'stock', 'cancel']).optional(),
+  reason: z.enum(['discount', 'stock', 'cancel', 'return']).optional(),
   retryAfterSeconds: z.number().int().optional(),
   totalCents: z.number().int().optional(),
   paidCents: z.number().int().optional(),
   cashSessionId: uuid.optional(),
+  /** `return_exceeds_sold`: the line and how much of it can still come back. */
+  saleItemId: uuid.optional(),
+  remainingMilli: z.number().int().optional(),
   variants: z
     .array(
       z.object({
@@ -80,6 +83,34 @@ export const cancelSaleBodySchema = z.object({
 })
 
 export const saleParamsSchema = z.object({ saleId: uuid })
+
+const refundMethod = z.enum(['CASH', 'PIX', 'CARD_REVERSAL'])
+
+export const createReturnBodySchema = z.object({
+  /** Idempotency key: a retry with the same id returns the stored return. */
+  clientRequestId: uuid,
+  items: z
+    .array(
+      z.object({
+        saleItemId: uuid,
+        /** Thousandths to take back; at most what is left to return. */
+        quantityMilli: z.number().int().min(1).max(1_000_000),
+        /** false for goods that cannot be sold again (no stock movement). */
+        restock: z.boolean().default(true),
+      }),
+    )
+    .min(1)
+    .max(100)
+    .refine(
+      items => new Set(items.map(i => i.saleItemId)).size === items.length,
+      'repeated item',
+    ),
+  /** CASH leaves the drawer; PIX and CARD_REVERSAL are paid back by hand. */
+  refundMethod,
+  reason: z.string().trim().min(1).max(200),
+  /** Manager PIN; required when a cashier makes the return. */
+  approval: z.object({ pin: pinSchema }).optional(),
+})
 
 export const listSalesQuerySchema = paginationQuerySchema.extend({
   /** Inclusive lower bound on the sale time. */
@@ -170,6 +201,30 @@ export const saleSummarySchema = z.object({
   itemsCount: z.number().int(),
 })
 
+export const saleReturnSchema = z.object({
+  id: uuid,
+  saleId: uuid,
+  refundMethod,
+  /** Money to give back, the sum of the items. */
+  totalCents: z.number().int(),
+  reason: z.string(),
+  createdById: uuid,
+  /** Owner or manager who approved it (themselves or by PIN). */
+  approvedById: uuid.nullable(),
+  /** Session whose drawer paid the cash refund; null for Pix and card. */
+  cashSessionId: uuid.nullable(),
+  createdAt: z.string(),
+  items: z.array(
+    z.object({
+      id: uuid,
+      saleItemId: uuid,
+      quantityMilli: z.number().int(),
+      amountCents: z.number().int(),
+      restock: z.boolean(),
+    }),
+  ),
+})
+
 export const saleSchema = saleSummarySchema.extend({
   clientRequestId: uuid,
   discountApprovedById: uuid.nullable(),
@@ -181,6 +236,14 @@ export const saleSchema = saleSummarySchema.extend({
   cancelReason: z.string().nullable(),
   items: z.array(saleItemSchema),
   payments: z.array(salePaymentSchema),
+  /** Returns of this sale, oldest first. */
+  returns: z.array(saleReturnSchema),
+})
+
+export const createReturnResponseSchema = saleReturnSchema.extend({
+  /** CASH leaves the drawer (REFUND movement); Pix and card are returned by hand. */
+  handledBy: z.enum(['CASH_DRAWER', 'MANUAL']),
+  sale: saleSchema,
 })
 
 /** Cancelling also says what must be paid back and how it was handled. */

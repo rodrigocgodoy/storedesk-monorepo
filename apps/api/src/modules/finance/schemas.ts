@@ -171,7 +171,10 @@ export const profitAndLossQuerySchema = z.object({
 })
 export const profitAndLossResponseSchema = z.object({
   month: z.string(),
+  /** Net of returns. */
   revenueCents: int,
+  /** Money given back in the month, already out of `revenueCents`. */
+  returnsCents: int,
   cardFeeCents: int,
   netRevenueCents: int,
   cogsCents: int,

@@ -4,6 +4,15 @@ import { problemSchema } from '@/utils/problem.js'
 
 export const catalogErrorSchema = problemSchema
 
+/** Quick registration by a cashier: manager PIN errors. */
+export const quickProductErrorSchema = problemSchema.extend({
+  code: z.string().optional(),
+  /** Only on `approval_required`. */
+  reason: z.enum(['quickProduct']).optional(),
+  /** Only on `approval_rate_limited`. */
+  retryAfterSeconds: z.number().int().optional(),
+})
+
 const uuid = z.string().uuid()
 const productUnitSchema = z.enum(['UNIT', 'KG'])
 
@@ -151,6 +160,13 @@ export const quickProductBodySchema = z.object({
   priceCents: priceCents.min(1),
   barcode: barcodeCode,
   unit: productUnitSchema.default('UNIT'),
+  /**
+   * Manager PIN. A cashier may register a product only with it (403
+   * `approval_required`, reason `quickProduct`); owner and manager need none.
+   */
+  approval: z
+    .object({ pin: z.string().regex(/^\d{4,8}$/, '4 to 8 digits') })
+    .optional(),
 })
 
 /** `unit` cannot change after creation: it would reinterpret every stored quantity. */

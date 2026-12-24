@@ -138,4 +138,46 @@ describeDb('approval PIN (integração)', () => {
       ),
     ).resolves.toMatchObject({ approverId: a.manager.userId })
   })
+
+  it('repeated lockouts grow: 15 min, 30 min, 60 min; a right PIN does not reset them', async () => {
+    await as(app, a.manager).put('/approval-pin', { pin: '4321' })
+    const approvals = app.services.approvals
+    const verify = (pin: string, at: number) =>
+      approvals.verify(a.organizationId, a.cashier.userId, pin, at)
+    const burst = async (at: number) => {
+      for (let i = 0; i < 5; i++) {
+        await expect(verify('0000', at)).rejects.toMatchObject({
+          statusCode: 403,
+        })
+      }
+    }
+    const min = 60_000
+    const t0 = Date.now()
+
+    await burst(t0)
+    // first lock: one window
+    await expect(verify('4321', t0 + 14 * min)).rejects.toMatchObject({
+      statusCode: 429,
+    })
+    // free again; a right PIN works, but the strike stays
+    await expect(verify('4321', t0 + 16 * min)).resolves.toBeDefined()
+    const t1 = t0 + 17 * min
+    await burst(t1)
+    // second lock: 30 minutes
+    await expect(verify('4321', t1 + 29 * min)).rejects.toMatchObject({
+      statusCode: 429,
+    })
+    await expect(verify('4321', t1 + 31 * min)).resolves.toBeDefined()
+    const t2 = t1 + 32 * min
+    await burst(t2)
+    // third lock: 60 minutes
+    await expect(verify('4321', t2 + 59 * min)).rejects.toMatchObject({
+      statusCode: 429,
+    })
+    await expect(verify('4321', t2 + 61 * min)).resolves.toBeDefined()
+    // a day without lockouts: back to the first duration
+    const t3 = t2 + 61 * min + 25 * 60 * min
+    await burst(t3)
+    await expect(verify('4321', t3 + 16 * min)).resolves.toBeDefined()
+  })
 })

@@ -9,6 +9,7 @@ import { enqueue } from '@/jobs/index.js'
 import { auditAfterHook } from '@/modules/audit/auth-hook.js'
 import { enforceOwnerOnlyReads } from '@/modules/audit/org-access-hook.js'
 import { env } from '@/utils/environment.js'
+import { SESSION_COOKIE_CACHE_SECONDS } from './session-policy.js'
 
 export type Auth = ReturnType<
   typeof betterAuth<ReturnType<typeof createAuthConfig>>
@@ -181,7 +182,7 @@ export function createAuthConfig(): BetterAuthOptions {
       updateAge: 60 * 60 * 24,
       cookieCache: {
         enabled: true,
-        maxAge: 5 * 60,
+        maxAge: SESSION_COOKIE_CACHE_SECONDS,
       },
     },
     account: {

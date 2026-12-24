@@ -38,12 +38,11 @@ pointing at a store that does not exist.
 
 ## Notes from the M2 close and the M3 server review (24/12/2026)
 
-- **Flaky queue test under load**: `apps/api/test/queue.int.test.ts` ("payload obsoleto no worker vai direto para a DLQ") hit its 5 s timeout once on a loaded machine and passed on the rerun. Raise the timeout or wait on the DLQ event instead of polling.
-- **Manager PIN can be guessed over time**: 5 wrong tries per requester in 15 minutes still allows about 480 tries a day against a 4-digit PIN. Add a growing lockout and tell the approver after repeated failures; require 6 digits for new PINs. A right PIN clears the requester's count, so whoever knows one approver's PIN can keep guessing another's.
+- **Manager PIN can be guessed over time**: after 5 wrong tries the requester is locked for 15 minutes, then 30, 60, … up to a day (ADR 0010), so a steady guess is no longer possible. Still open: tell the approver after repeated failures, and require 6 digits for new PINs. A right PIN clears the requester's failure count (not the lockout level).
 - **In-memory limiters**: the PIN failure counters and the barcode lookup limiter live in one process and reset on restart. Move them to Redis before running more than one API instance.
 - **Barcode suggestion**: the suggested photo is only previewed (not imported into storage), there is no brand column (brand is appended to the name).
-- **Purchases**: no purchase orders, partial receiving, undo of a receipt or link to payables.
-- **Sales**: no financial entries for card and Pix (the cash flow derives them, ADR 0012), card and Pix refunds on cancel are manual, no public receipt link, no approval for large withdrawals (only after 3 refused ones, ADR 0010), cashiers cannot quick-register a product (owner and manager only).
+- **Purchases**: no purchase orders, partial receiving or undo of a receipt.
+- **Sales**: no financial entries for card and Pix (the cash flow derives them, ADR 0012), card and Pix refunds (on cancel and on returns) are manual, no public receipt link, no approval for large withdrawals (only after 3 refused ones, ADR 0010).
 - **Fresh worktree**: `pnpm api-client` fails before the first build because its typecheck needs `@repo/env` built. Run `pnpm turbo run build` first, or make the script depend on the build.
 
 ## Review notes (24/12/2026)
@@ -82,15 +81,10 @@ Still open after the M2 QA fixes and the offline start:
   cart after a replayed sale, "Ver 0 venda", the provisional receipt header,
   quantity "0", the held sale label, and a queued sale answered with 409
   `sale_request_id_reused`.
-- Sessions: the Better Auth cookie cache lasts 5 minutes, so a session ended
+- Sessions: the Better Auth cookie cache lasts 30 seconds, so a session ended
   on the server (sign-out on another device, a revoked session) keeps working
-  on a device that still has the cookie for up to 5 minutes.
-- Cash flow: an open entry due before the range (overdue) is in neither the
-  opening balance nor the forecast; it shows only in the overdue entries list.
-  Where to forecast it (first day, today) is a product decision.
-- Cash flow: the running balance uses the entry amount for what is paid in the
-  range on or around its due date, while the next opening balance uses the
-  amount actually paid (interest, discount).
+  on a device that still has the cookie for up to 30 seconds. Offline opening
+  of the register does not depend on it.
 - Blind count: after 3 refusals withdrawals need a manager, but a patient
   operator can still narrow the drawer down with many accepted withdrawals
   and supplies between the refusals. Every one is in the audit; alert the

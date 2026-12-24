@@ -501,7 +501,7 @@ describeDb('finance and reports (integração)', () => {
     ).json() as Json
     expect(flow.totals).toEqual({
       forecastInCents: 0,
-      forecastOutCents: 10_500,
+      forecastOutCents: 10_600, // 3600 really paid + 7000 open
       realizedInCents: 0,
       realizedOutCents: 3600,
     })

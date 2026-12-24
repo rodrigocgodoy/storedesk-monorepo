@@ -303,6 +303,7 @@ export const en = {
     actions: {
       sale_cancel: 'Cancelled a sale',
       sale_review: 'Reviewed a sale',
+      sale_return: 'Returned goods of a sale',
       cash_session_open: 'Opened the register',
       cash_session_close: 'Closed the register',
       cash_movement_supply: 'Added cash to the register',
@@ -540,6 +541,12 @@ export const en = {
     reviewForbidden: 'Only the owner or a manager can review sales.',
     reviewOwnSale: 'Someone else must review a sale you made.',
     requestIdReused: 'This sale was already registered by another operator.',
+    returnNotCompleted: 'Only a completed sale can have a return.',
+    returnMethodNotUsed: 'That refund method was not used to pay this sale.',
+    returnItemNotFound: 'This item is not part of the sale.',
+    returnExceedsSold: 'The quantity is more than what can still be returned.',
+    returnRequestIdReused:
+      'This return was already registered by someone else.',
   },
   finance: {
     entryNotFound: 'Financial entry not found',

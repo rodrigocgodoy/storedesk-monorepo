@@ -11,9 +11,20 @@ const LIMIT_PER_STORE = 20
 /** With the store over its limit, one typo does not lock an operator out. */
 const LIMIT_PER_USER_UNDER_PRESSURE = 2
 
+/** First lockout after the limit; each new one doubles, up to the cap. */
+const LOCK_BASE_MS = WINDOW_MS
+const LOCK_CAP_MS = 24 * 60 * 60_000
+/** Strikes are forgotten after this long without a new lockout. */
+const STRIKE_MEMORY_MS = 24 * 60 * 60_000
+
 /** Failures only, in memory and per process (same caveat as the barcode limiter). */
 class FailureWindow {
   private readonly hits = new Map<string, number[]>()
+  /** Growing lockout: how many times a key hit its limit, and until when. */
+  private readonly locks = new Map<
+    string,
+    { strikes: number; until: number; last: number }
+  >()
 
   private recent(key: string, now: number): number[] {
     const list = (this.hits.get(key) ?? []).filter(t => now - t < WINDOW_MS)
@@ -26,6 +37,30 @@ class FailureWindow {
     const list = this.recent(key, now)
     if (list.length < limit) return 0
     return Math.max(1, Math.ceil((WINDOW_MS - (now - (list[0] ?? now))) / 1000))
+  }
+
+  /** Seconds a key stays locked by an earlier run of failures, or 0. */
+  lockedFor(key: string, now: number): number {
+    const lock = this.locks.get(key)
+    if (!lock || lock.until <= now) return 0
+    return Math.max(1, Math.ceil((lock.until - now) / 1000))
+  }
+
+  /**
+   * After a failure: when the key has reached `limit` failures in the window,
+   * lock it. The first lock lasts one window, each next one twice as long (up
+   * to a day), so guessing a PIN cannot go on at a steady pace for days. The
+   * failures are cleared, so a key gets a fresh count when the lock ends. A
+   * right PIN does not clear the strikes; only time does.
+   */
+  strike(key: string, limit: number, now: number): void {
+    if (this.recent(key, now).length < limit) return
+    const old = this.locks.get(key)
+    const strikes =
+      old && now - old.last < STRIKE_MEMORY_MS ? old.strikes + 1 : 1
+    const duration = Math.min(LOCK_CAP_MS, LOCK_BASE_MS * 2 ** (strikes - 1))
+    this.locks.set(key, { strikes, until: now + duration, last: now })
+    this.hits.delete(key)
   }
 
   forget(key: string): void {
@@ -43,6 +78,7 @@ class FailureWindow {
 
   clear(): void {
     this.hits.clear()
+    this.locks.clear()
   }
 }
 
@@ -96,7 +132,10 @@ export class ApprovalService {
       })
     }
     const key = `c:${organizationId}:${userId}`
-    const wait = this.failures.blockedFor(key, LIMIT_PER_USER, now)
+    const wait = Math.max(
+      this.failures.blockedFor(key, LIMIT_PER_USER, now),
+      this.failures.lockedFor(key, now),
+    )
     if (wait > 0) {
       throw new DomainError(429, 'approval:tooManyAttempts', {
         code: 'approval_rate_limited',
@@ -105,6 +144,7 @@ export class ApprovalService {
     }
     // Counted before the slow check, so parallel guesses cannot slip through.
     this.failures.add(key, now)
+    this.failures.strike(key, LIMIT_PER_USER, now)
     const confirmed = proof.currentPin
       ? await verifyPin(proof.currentPin, row.pinHash)
       : await this.isAccountPassword(userId, proof.password ?? '')
@@ -154,6 +194,7 @@ export class ApprovalService {
     const storeKey = `s:${organizationId}`
     const wait = Math.max(
       this.failures.blockedFor(userKey, LIMIT_PER_USER, now),
+      this.failures.lockedFor(userKey, now),
       // Over the store limit: whichever of the two windows frees up first.
       Math.min(
         this.failures.blockedFor(storeKey, LIMIT_PER_STORE, now),
@@ -198,6 +239,7 @@ export class ApprovalService {
     }
     this.failures.add(userKey, now)
     this.failures.add(storeKey, now)
+    this.failures.strike(userKey, LIMIT_PER_USER, now)
     throw new DomainError(403, 'approval:invalidPin', {
       code: 'approval_invalid_pin',
     })
@@ -211,7 +253,13 @@ export class ApprovalService {
   async resolve(
     ctx: StoreContext,
     pin: string | undefined,
-    reason: 'discount' | 'stock' | 'cancel' | 'withdrawal',
+    reason:
+      | 'discount'
+      | 'stock'
+      | 'cancel'
+      | 'withdrawal'
+      | 'return'
+      | 'quickProduct',
   ): Promise<Approval> {
     if (ctx.role !== 'cashier') return { approverId: ctx.userId }
     if (!pin) {

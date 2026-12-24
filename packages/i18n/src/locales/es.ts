@@ -306,6 +306,7 @@ export const es = {
     actions: {
       sale_cancel: 'Anuló una venta',
       sale_review: 'Revisó una venta',
+      sale_return: 'Registró una devolución de venta',
       cash_session_open: 'Abrió la caja',
       cash_session_close: 'Cerró la caja',
       cash_movement_supply: 'Ingresó efectivo en la caja',
@@ -554,6 +555,13 @@ export const es = {
     reviewForbidden: 'Solo el dueño o el gerente pueden revisar ventas.',
     reviewOwnSale: 'Otra persona debe revisar una venta suya.',
     requestIdReused: 'Esta venta ya fue registrada por otro operador.',
+    returnNotCompleted: 'Solo una venta completada puede tener devolución.',
+    returnMethodNotUsed:
+      'Esa forma de devolución no se usó para pagar la venta.',
+    returnItemNotFound: 'Este artículo no es parte de la venta.',
+    returnExceedsSold: 'La cantidad supera lo que aún puede devolverse.',
+    returnRequestIdReused:
+      'Esta devolución ya fue registrada por otra persona.',
   },
   finance: {
     entryNotFound: 'Registro financiero no encontrado',

@@ -1,6 +1,8 @@
 import { type Prisma, prisma } from '@repo/database'
 import { DomainError, notFound } from '@/utils/domain-error.js'
 import { pageMeta } from '@/utils/pagination.js'
+import { dateValue } from '@/utils/store-time.js'
+import { ensureDefaultCategories } from '../finance/categories.js'
 import { applyMovement } from '../stock/ledger.js'
 import { assertQuantityFitsUnit } from '../stock/service.js'
 
@@ -21,7 +23,11 @@ export type CreatePurchaseInput = {
   receivedAt?: string
   notes?: string | null
   items: PurchaseItemInput[]
+  clientRequestId?: string
+  payable?: { dueDate: string; amountCents?: number }
 }
+
+type PayableInfo = { id: string; dueDate: string; amountCents: number }
 
 const detailInclude = {
   supplier: { select: { name: true } },
@@ -109,6 +115,13 @@ export class PurchaseService {
       }
     }
 
+    // A resend of the same receipt returns the first one: no second stock
+    // entry and no second payable.
+    if (input.clientRequestId) {
+      const first = await this.replayOf(organizationId, input.clientRequestId)
+      if (first) return first
+    }
+
     const variantIds = [...new Set(input.items.map(i => i.variantId))]
     const variants = await prisma.productVariants.findMany({
       where: { id: { in: variantIds }, organizationId },
@@ -140,10 +153,74 @@ export class PurchaseService {
       a.variantId < b.variantId ? -1 : a.variantId > b.variantId ? 1 : 0,
     )
 
+    if (input.payable) await ensureDefaultCategories(organizationId)
+
+    try {
+      return await this.receiveTx(organizationId, userId, input, {
+        receivedAt,
+        total,
+        sorted,
+      })
+    } catch (e) {
+      // Two sends of the same retry key at once: the loser returns the winner.
+      if (input.clientRequestId && (e as { code?: string }).code === 'P2002') {
+        const first = await this.replayOf(organizationId, input.clientRequestId)
+        if (first) return first
+      }
+      throw e
+    }
+  }
+
+  private async replayOf(organizationId: string, clientRequestId: string) {
+    const found = await prisma.purchases.findFirst({
+      where: { organizationId, clientRequestId },
+      include: detailInclude,
+    })
+    if (!found) return null
+    const entry = await prisma.financialEntries.findFirst({
+      where: { organizationId, purchaseId: found.id },
+      orderBy: { createdAt: 'asc' },
+    })
+    return {
+      purchase: found,
+      costChanges: [] as {
+        variantId: string
+        fromCents: number
+        toCents: number
+      }[],
+      payable: entry ? this.payableOf(entry) : null,
+      replayed: true,
+    }
+  }
+
+  private payableOf(entry: {
+    id: string
+    dueDate: Date
+    amountCents: number
+  }): PayableInfo {
+    return {
+      id: entry.id,
+      dueDate: entry.dueDate.toISOString().slice(0, 10),
+      amountCents: entry.amountCents,
+    }
+  }
+
+  private receiveTx(
+    organizationId: string,
+    userId: string,
+    input: CreatePurchaseInput,
+    prepared: {
+      receivedAt: Date
+      total: bigint
+      sorted: (PurchaseItemInput & { totalCents: bigint })[]
+    },
+  ) {
+    const { receivedAt, total, sorted } = prepared
     return prisma.$transaction(async tx => {
       const purchase = await tx.purchases.create({
         data: {
           organizationId,
+          clientRequestId: input.clientRequestId ?? null,
           supplierId: input.supplierId ?? null,
           invoiceNumber: input.invoiceNumber ?? null,
           notes: input.notes ?? null,
@@ -212,11 +289,38 @@ export class PurchaseService {
         })
       }
 
+      let payable: PayableInfo | null = null
+      if (input.payable) {
+        const category = await tx.financialCategories.findFirstOrThrow({
+          where: { organizationId, systemKey: 'suppliers' },
+          select: { id: true },
+        })
+        const detailForName = input.invoiceNumber
+          ? `Compra NF ${input.invoiceNumber}`
+          : 'Compra de mercadoria'
+        const entry = await tx.financialEntries.create({
+          data: {
+            organizationId,
+            direction: 'PAYABLE',
+            categoryId: category.id,
+            description: detailForName,
+            amountCents: input.payable.amountCents ?? Number(total),
+            dueDate: dateValue(input.payable.dueDate),
+            supplierId: input.supplierId ?? null,
+            purchaseId: purchase.id,
+            createdById: userId,
+          },
+        })
+        payable = this.payableOf(entry)
+      }
+
       const detail = await tx.purchases.findFirstOrThrow({
         where: { id: purchase.id, organizationId },
         include: detailInclude,
       })
       return {
+        payable,
+        replayed: false,
         purchase: detail,
         costChanges: [...costChanges].map(([variantId, c]) => ({
           variantId,

@@ -46,7 +46,9 @@ cash sessions. This one records the defaults chosen while building the API.
   minutes, then 429 `approval_rate_limited` (with `retryAfterSeconds`) even
   for the right PIN. The store limit holds back only requesters with a wrong
   attempt of their own, so one clerk cannot lock the owner out. A right PIN
-  clears the requester's count (not the store's). Counters are in memory per process (same trade-off as the
+  clears the requester's count (not the store's). Reaching the requester limit
+  locks them for 15 minutes; every new lockout within a day doubles it (30, 60,
+  … up to 24 h) and a right PIN does not reset that level. Counters are in memory per process (same trade-off as the
   global rate limit without Redis).
 - When several approvers have the same PIN, an owner is picked before a manager,
   and among equals the oldest PIN wins.

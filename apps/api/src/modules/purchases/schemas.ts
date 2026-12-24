@@ -23,6 +23,19 @@ export const createPurchaseBodySchema = z.object({
   receivedAt: z.string().datetime().optional(),
   notes: z.string().trim().max(2000).nullable().optional(),
   items: z.array(purchaseItemInputSchema).min(1).max(200),
+  /** Retry key: the same one again returns the first receipt (200), no duplicate. */
+  clientRequestId: uuid.optional(),
+  /**
+   * Creates an account payable for this receipt (category "suppliers").
+   * `amountCents` defaults to the purchase total (freight or an invoice that
+   * differs from the items can be sent here).
+   */
+  payable: z
+    .object({
+      dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      amountCents: z.number().int().min(1).max(INT4_MAX).optional(),
+    })
+    .optional(),
 })
 
 export const purchaseParamsSchema = z.object({ purchaseId: uuid })
@@ -70,6 +83,14 @@ export const purchaseSchema = purchaseBase.extend({
 
 /** The create response also says how each variant's average cost moved. */
 export const createPurchaseResponseSchema = purchaseSchema.extend({
+  /** The account payable created with the receipt, if one was asked for. */
+  payable: z
+    .object({
+      id: uuid,
+      dueDate: z.string(),
+      amountCents: z.number().int(),
+    })
+    .nullable(),
   costChanges: z.array(
     z.object({
       variantId: uuid,

@@ -83,6 +83,7 @@ export const purchasesRoute = tp(async scope => {
         summary: 'Register received goods: stock in, ledger and average cost',
         body: createPurchaseBodySchema,
         response: {
+          200: createPurchaseResponseSchema,
           201: createPurchaseResponseSchema,
           ...errors,
           409: purchaseErrorSchema,
@@ -94,15 +95,12 @@ export const purchasesRoute = tp(async scope => {
         stock: ['adjust'],
       })
       if (!ctx) return reply
-      const { purchase, costChanges } = await purchases.receive(
-        ctx.organizationId,
-        ctx.userId,
-        request.body,
-      )
+      const { purchase, costChanges, payable, replayed } =
+        await purchases.receive(ctx.organizationId, ctx.userId, request.body)
       const names = await purchases.authorNames([purchase.receivedById])
       return reply
-        .status(201)
-        .send({ ...toPurchase(purchase, names), costChanges })
+        .status(replayed ? 200 : 201)
+        .send({ ...toPurchase(purchase, names), costChanges, payable })
     },
   )
 

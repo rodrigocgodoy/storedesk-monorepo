@@ -801,6 +801,8 @@ model Purchases {
   totalCents       Int                @default(0)
   notes            String?
   createdById      String             @db.Uuid
+  /// retry key of a receipt: sending the same one again returns the first
+  clientRequestId  String?            @db.Uuid
   receivedAt       DateTime?
   receivedById     String?            @db.Uuid
   createdAt        DateTime           @default(now())
@@ -808,6 +810,7 @@ model Purchases {
   items            PurchaseItems[]
   financialEntries FinancialEntries[]
 
+  @@unique([organizationId, clientRequestId])
   @@index([organizationId, status, createdAt])
   @@map("purchases")
 }
@@ -1106,6 +1109,9 @@ model SalePayments {
   installments      Int                @default(1)
   /// card fee snapshot, from CardFeeRules at the time of sale
   feeCents          Int                @default(0)
+  /// days until the money reaches the store, frozen at the sale like the fee:
+  /// changing the card fee rule later does not move past sales in the cash flow
+  settlementDays    Int                @default(0)
   /// card terminal authorization code typed by the cashier (no TEF)
   authorizationCode String?
   createdAt         DateTime           @default(now())
@@ -1131,6 +1137,8 @@ model Returns {
   totalCents      Int
   reason          String
   createdById     String          @db.Uuid
+  /// owner or manager whose PIN approved a return made by a cashier
+  approvedById    String?         @db.Uuid
   clientRequestId String?         @db.Uuid
   createdAt       DateTime        @default(now())
   items           ReturnItems[]
