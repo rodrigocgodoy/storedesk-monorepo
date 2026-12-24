@@ -2,7 +2,12 @@ import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useCart } from '@/hooks/use-cart'
 import type { CartLine } from '@/lib/cart'
-import { cartStorageKey, loadCart, saveCart } from '@/lib/cart-storage'
+import {
+  cartStorageKey,
+  loadCart,
+  pruneOldCarts,
+  saveCart,
+} from '@/lib/cart-storage'
 
 const key = cartStorageKey('store-1', 'session-1')
 
@@ -71,5 +76,21 @@ describe('cart storage', () => {
       nextNumber: 1,
     })
     expect(loadCart(cartStorageKey('store-1', 'session-2')).lines).toEqual([])
+  })
+})
+
+describe('pruneOldCarts', () => {
+  it('drops carts of earlier sessions of the store and keeps the rest', () => {
+    const old = cartStorageKey('store-1', 'session-0')
+    const otherStore = cartStorageKey('store-2', 'session-9')
+    localStorage.setItem(old, '{}')
+    localStorage.setItem(key, '{}')
+    localStorage.setItem(otherStore, '{}')
+    localStorage.setItem('unrelated', '1')
+    pruneOldCarts('store-1', key)
+    expect(localStorage.getItem(old)).toBeNull()
+    expect(localStorage.getItem(key)).toBe('{}')
+    expect(localStorage.getItem(otherStore)).toBe('{}')
+    expect(localStorage.getItem('unrelated')).toBe('1')
   })
 })

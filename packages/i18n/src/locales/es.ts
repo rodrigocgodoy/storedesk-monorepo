@@ -820,13 +820,10 @@ export const es = {
       confirm: 'Cobrar {{amount}} y terminar',
       addPart: 'Agregar {{amount}}',
       sending: 'Enviando…',
-      retry: 'Intentar de nuevo',
       removePayment: 'Quitar pago',
       installments: 'Cuotas',
       priceChanged:
         'Los precios cambiaron. El carrito muestra los precios nuevos; ingresa el pago otra vez.',
-      noAnswer:
-        'Sin respuesta del servidor. Inténtalo de nuevo: la venta no se duplicará.',
       error: {
         generic:
           'No se pudo terminar la venta. Revisa los datos e inténtalo de nuevo.',

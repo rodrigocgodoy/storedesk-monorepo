@@ -804,13 +804,10 @@ export const en = {
       confirm: 'Receive {{amount}} and finish',
       addPart: 'Add {{amount}}',
       sending: 'Sending…',
-      retry: 'Try again',
       removePayment: 'Remove payment',
       installments: 'Installments',
       priceChanged:
         'Prices changed. The cart now shows the new prices; enter the payment again.',
-      noAnswer:
-        'No answer from the server. Try again: the sale will not be duplicated.',
       error: {
         generic: 'Could not finish the sale. Check the data and try again.',
         sale_code_taken: 'Could not generate the sale number. Try again.',

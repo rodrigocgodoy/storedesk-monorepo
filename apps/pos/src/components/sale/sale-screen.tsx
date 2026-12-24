@@ -23,7 +23,7 @@ import {
   toCartLine,
   totalCents,
 } from '@/lib/cart'
-import { cartStorageKey } from '@/lib/cart-storage'
+import { cartStorageKey, pruneOldCarts } from '@/lib/cart-storage'
 import {
   inCategory,
   matchesSearch,
@@ -51,9 +51,9 @@ export function SaleScreen({
   const { t } = useTranslation('pos')
   const { products, categories, isPending, isError, refetch } =
     useCatalog(storeId)
-  const { lines, orderDiscountCents, held, dispatch } = useCart(
-    cartStorageKey(storeId, session.id),
-  )
+  const cartKey = cartStorageKey(storeId, session.id)
+  const { lines, orderDiscountCents, held, dispatch } = useCart(cartKey)
+  useEffect(() => pruneOldCarts(storeId, cartKey), [storeId, cartKey])
   const [discount, setDiscount] = useState<'order' | string | null>(null)
   const [category, setCategory] = useState<string | null>(null)
   const [query, setQuery] = useState('')

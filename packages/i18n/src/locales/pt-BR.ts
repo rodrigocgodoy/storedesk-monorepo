@@ -819,13 +819,10 @@ export const ptBR = {
       confirm: 'Receber {{amount}} e concluir',
       addPart: 'Lançar {{amount}}',
       sending: 'Enviando…',
-      retry: 'Tentar de novo',
       removePayment: 'Remover pagamento',
       installments: 'Parcelas',
       priceChanged:
         'Os preços mudaram. Conferimos o carrinho com os valores novos; refaça o pagamento.',
-      noAnswer:
-        'Sem resposta do servidor. Tente de novo: a venda não será duplicada.',
       error: {
         generic:
           'Não foi possível concluir a venda. Confira os dados e tente de novo.',
