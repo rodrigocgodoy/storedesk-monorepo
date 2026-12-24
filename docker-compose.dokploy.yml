@@ -1,0 +1,227 @@
+# Storedesk demo stack for a panel such as Dokploy: it only PULLS images that
+# GitHub Actions built and published (workflow `publish-images`), it never
+# builds on the server. Every container has a memory and CPU limit, so the stack
+# cannot starve other projects that share the machine.
+#
+# Create it as a "Compose" service from this file (raw), paste the variables of
+# `.env.deploy.example` (plus IMAGE_REGISTRY and IMAGE_TAG), then add one domain
+# per service in the panel: api -> 3333, app -> 8080, pos -> 8080, minio -> 9000.
+# See docs/deploy-vps.md. For plain `docker compose` with a bundled proxy and
+# local builds, use docker-compose.prod.yml instead (keep both files in step).
+name: ${COMPOSE_PROJECT_NAME:-storedesk-demo}
+
+x-restart: &restart
+  restart: unless-stopped
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
+
+# Shared by the API, the worker and the one-shot jobs that use the API image.
+x-api-env: &api-env
+  ENV: production
+  NODE_ENV: production
+  DATABASE_URL: postgresql://${DB_USER:-storedesk}:${DB_PASSWORD:?set DB_PASSWORD}@postgres:5432/${DB_DATABASE:-storedesk}
+  REDIS_URL: redis://redis:6379
+  COOKIE_SECRET: ${COOKIE_SECRET:?set COOKIE_SECRET}
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET}
+  BETTER_AUTH_URL: ${PUBLIC_SCHEME:-https}://${API_DOMAIN:?set API_DOMAIN}
+  APP_URL: ${PUBLIC_SCHEME:-https}://${APP_DOMAIN:?set APP_DOMAIN}
+  ADMIN_URL: ${PUBLIC_SCHEME:-https}://${ADMIN_DOMAIN:-admin.invalid}
+  POS_URL: ${PUBLIC_SCHEME:-https}://${POS_DOMAIN:?set POS_DOMAIN}
+  CORS_ORIGINS: ${PUBLIC_SCHEME:-https}://${APP_DOMAIN},${PUBLIC_SCHEME:-https}://${POS_DOMAIN},${PUBLIC_SCHEME:-https}://${ADMIN_DOMAIN:-admin.invalid}
+  RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-100}
+  RATE_LIMIT_SESSION_MAX: ${RATE_LIMIT_SESSION_MAX:-1500}
+  # S3 endpoint = the PUBLIC storage URL: browsers upload to presigned URLs
+  # built from it. The `proxy` profile makes the domain resolve inside the stack.
+  S3_ENDPOINT: ${PUBLIC_SCHEME:-https}://${STORAGE_DOMAIN:?set STORAGE_DOMAIN}
+  S3_PUBLIC_URL: ${PUBLIC_SCHEME:-https}://${STORAGE_DOMAIN}/${S3_BUCKET:-storedesk}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY}
+  S3_BUCKET: ${S3_BUCKET:-storedesk}
+  S3_REGION: us-east-1
+  RESEND_API_KEY: ${RESEND_API_KEY:-}
+  EMAIL_FROM: ${EMAIL_FROM:-Storedesk <onboarding@resend.dev>}
+  # Public demo mode: one switch, see docs/deploy-vps.md.
+  DEMO_MODE: ${DEMO_MODE:-false}
+  DEMO_RESET_CRON: ${DEMO_RESET_CRON:-0 7 * * *}
+  DEMO_USERS_PASSWORD: ${DEMO_USERS_PASSWORD:-demo-trama-123}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    <<: [*restart, *logging]
+    mem_limit: ${PG_MEM:-320m}
+    cpus: 0.5
+    environment:
+      POSTGRES_USER: ${DB_USER:-storedesk}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      POSTGRES_DB: ${DB_DATABASE:-storedesk}
+    command: >
+      postgres
+      -c max_connections=40
+      -c shared_buffers=${PG_SHARED_BUFFERS:-64MB}
+      -c effective_cache_size=192MB
+      -c work_mem=4MB
+      -c maintenance_work_mem=32MB
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    <<: [*restart, *logging]
+    mem_limit: 128m
+    cpus: 0.25
+    command: redis-server --appendonly yes --maxmemory 96mb --maxmemory-policy noeviction
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    image: ${MINIO_IMAGE:-quay.io/minio/minio:latest}
+    <<: [*restart, *logging]
+    mem_limit: ${MINIO_MEM:-384m}
+    cpus: 0.5
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?set S3_SECRET_KEY}
+    command: server /data
+    volumes:
+      - minio:/data
+    expose: ['9000']
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:9000/minio/health/live']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  minio-init:
+    image: ${MC_IMAGE:-quay.io/minio/mc:latest}
+    restart: 'no'
+    mem_limit: 128m
+    cpus: 0.25
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET:-storedesk}
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD} &&
+      mc mb local/$${S3_BUCKET} --ignore-existing &&
+      mc anonymous set download local/$${S3_BUCKET}/stores;
+      exit $$?;
+      "
+
+  migrate:
+    image: ${IMAGE_REGISTRY:?set IMAGE_REGISTRY}/storedesk-api:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: 'no'
+    mem_limit: 384m
+    cpus: 0.5
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${DB_USER:-storedesk}:${DB_PASSWORD}@postgres:5432/${DB_DATABASE:-storedesk}
+    working_dir: /app/node_modules/@repo/database
+    entrypoint: ['./node_modules/.bin/prisma']
+    command: ['migrate', 'deploy', '--schema', 'prisma/schema.prisma']
+
+  demo-seed:
+    image: ${IMAGE_REGISTRY}/storedesk-api:${IMAGE_TAG}
+    restart: 'no'
+    mem_limit: 512m
+    cpus: 0.5
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+      minio:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      <<: *api-env
+      # Upload straight to MinIO on the internal network: the seed must not
+      # depend on the public domain (proxy, DNS, certificate) being up yet.
+      # Stored URLs still use S3_PUBLIC_URL.
+      S3_ENDPOINT: http://minio:9000
+    command: ['node', 'dist/scripts/demo-seed.js']
+
+  api:
+    image: ${IMAGE_REGISTRY}/storedesk-api:${IMAGE_TAG}
+    <<: [*restart, *logging]
+    mem_limit: ${API_MEM:-384m}
+    cpus: 0.75
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      demo-seed:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    environment:
+      <<: *api-env
+      PORT: '3333'
+      JOBS_IN_PROCESS: 'false'
+      NODE_OPTIONS: --max-old-space-size=${API_HEAP_MB:-192}
+    expose: ['3333']
+
+  worker:
+    image: ${IMAGE_REGISTRY}/storedesk-worker:${IMAGE_TAG}
+    <<: [*restart, *logging]
+    mem_limit: ${WORKER_MEM:-320m}
+    cpus: 0.5
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      demo-seed:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    environment:
+      <<: *api-env
+      NODE_OPTIONS: --max-old-space-size=${WORKER_HEAP_MB:-160}
+    stop_grace_period: 40s
+
+  # The front-end images carry the API address baked in at build time (see the
+  # publish-images workflow), so they only work for the domains they were built for.
+  app:
+    image: ${IMAGE_REGISTRY}/storedesk-app:${IMAGE_TAG}
+    <<: [*restart, *logging]
+    mem_limit: 48m
+    cpus: 0.1
+    depends_on:
+      api:
+        condition: service_healthy
+    expose: ['8080']
+
+  pos:
+    image: ${IMAGE_REGISTRY}/storedesk-pos:${IMAGE_TAG}
+    <<: [*restart, *logging]
+    mem_limit: 48m
+    cpus: 0.1
+    depends_on:
+      api:
+        condition: service_healthy
+    expose: ['8080']
+
+volumes:
+  postgres:
+  redis:
+  minio:

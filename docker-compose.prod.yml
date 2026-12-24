@@ -1,176 +1,303 @@
-# Stack completa de produção: Postgres, Redis, migrations, API, worker e app.
+# Storedesk production stack for a small VPS: Postgres, Redis, S3-compatible
+# storage (MinIO), migrations, API, worker, back office (app) and cash
+# register (pos). Optional: admin panel (profile `admin`) and a bundled
+# Caddy reverse proxy with automatic HTTPS (profile `proxy`).
 #
-#   cp .env.example .env      # ajuste os segredos
-#   docker compose -f docker-compose.prod.yml up --build -d
+#   cp .env.deploy.example .env     # fill in every value, see docs/deploy-vps.md
+#   docker compose -f docker-compose.prod.yml --profile proxy up --build -d
 #
-# Um comando sobe tudo. Serve para rodar a aplicação inteira numa VPS ou para
-# validar localmente o que vai para produção.
+# Panel mode (Dokploy, Coolify, ...): do NOT enable the `proxy` profile. Create
+# the stack from this file, paste the variables of `.env.deploy.example`, and
+# give each service a domain in the panel (container ports: api 3333, app 8080,
+# pos 8080, minio 9000).
 #
-# Em plataformas gerenciadas (Railway, Fly, ECS) você normalmente troca
-# `postgres` e `redis` por serviços do provedor e usa imagens de um registry, em
-# vez de construir na máquina. Ver DEPLOYING.md.
+# Nothing here publishes a host port except the optional Caddy, so several
+# projects can share one VPS. Secrets and domains come only from variables.
+name: ${COMPOSE_PROJECT_NAME:-storedesk}
 
-name: storedesk-prod
+x-restart: &restart
+  restart: unless-stopped
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
+
+# One image for the API and its one-shot jobs: every service that uses it
+# carries the same build block, so a panel that builds services independently
+# never looks for a missing image.
+x-api-build: &api-build
+  context: .
+  dockerfile: apps/api/Dockerfile
+  target: api
+
+# Shared by the API, the worker and the one-shot jobs that use the API image.
+x-api-env: &api-env
+  ENV: production
+  NODE_ENV: production
+  DATABASE_URL: postgresql://${DB_USER:-storedesk}:${DB_PASSWORD:?set DB_PASSWORD}@postgres:5432/${DB_DATABASE:-storedesk}
+  REDIS_URL: redis://redis:6379
+  COOKIE_SECRET: ${COOKIE_SECRET:?set COOKIE_SECRET}
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET}
+  BETTER_AUTH_URL: ${PUBLIC_SCHEME:-https}://${API_DOMAIN:?set API_DOMAIN}
+  APP_URL: ${PUBLIC_SCHEME:-https}://${APP_DOMAIN:?set APP_DOMAIN}
+  ADMIN_URL: ${PUBLIC_SCHEME:-https}://${ADMIN_DOMAIN:-admin.invalid}
+  POS_URL: ${PUBLIC_SCHEME:-https}://${POS_DOMAIN:?set POS_DOMAIN}
+  CORS_ORIGINS: ${PUBLIC_SCHEME:-https}://${APP_DOMAIN},${PUBLIC_SCHEME:-https}://${POS_DOMAIN},${PUBLIC_SCHEME:-https}://${ADMIN_DOMAIN:-admin.invalid}
+  RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-100}
+  RATE_LIMIT_SESSION_MAX: ${RATE_LIMIT_SESSION_MAX:-1500}
+  # S3 endpoint = the PUBLIC storage URL: browsers upload to presigned URLs
+  # built from it. The `proxy` profile makes the domain resolve inside the stack.
+  S3_ENDPOINT: ${PUBLIC_SCHEME:-https}://${STORAGE_DOMAIN:?set STORAGE_DOMAIN}
+  S3_PUBLIC_URL: ${PUBLIC_SCHEME:-https}://${STORAGE_DOMAIN}/${S3_BUCKET:-storedesk}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY}
+  S3_BUCKET: ${S3_BUCKET:-storedesk}
+  S3_REGION: us-east-1
+  RESEND_API_KEY: ${RESEND_API_KEY:-}
+  EMAIL_FROM: ${EMAIL_FROM:-Storedesk <onboarding@resend.dev>}
+  # Public demo mode: one switch, see docs/deploy-vps.md.
+  DEMO_MODE: ${DEMO_MODE:-false}
+  DEMO_RESET_CRON: ${DEMO_RESET_CRON:-0 7 * * *}
+  DEMO_USERS_PASSWORD: ${DEMO_USERS_PASSWORD:-demo-trama-123}
 
 services:
   postgres:
     image: postgres:16-alpine
-    restart: unless-stopped
+    <<: [*restart, *logging]
     environment:
-      POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+      POSTGRES_USER: ${DB_USER:-storedesk}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
       POSTGRES_DB: ${DB_DATABASE:-storedesk}
+    # Small-VPS settings: few connections, modest caches.
+    command: >
+      postgres
+      -c max_connections=60
+      -c shared_buffers=${PG_SHARED_BUFFERS:-96MB}
+      -c effective_cache_size=256MB
+      -c work_mem=4MB
+      -c maintenance_work_mem=32MB
     volumes:
       - postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${DB_USER:-postgres}']
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
       interval: 5s
       timeout: 5s
-      retries: 10
-    # Sem `ports`: o banco só é alcançável pela rede interna do compose. Expor
-    # 5432 na internet é o jeito mais rápido de perder os dados.
+      retries: 20
 
   redis:
     image: redis:7-alpine
-    restart: unless-stopped
-    command: redis-server --appendonly yes
+    <<: [*restart, *logging]
+    # Persisted (AOF) so queued jobs survive a restart; capped for a small VPS.
+    command: redis-server --appendonly yes --maxmemory 96mb --maxmemory-policy noeviction
     volumes:
       - redis:/data
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 5s
-      timeout: 5s
-      retries: 10
+      timeout: 3s
+      retries: 20
 
-  # Roda as migrations uma vez e sai. API e worker só sobem depois que este
-  # serviço termina com sucesso (`service_completed_successfully`).
-  #
-  # É o lugar certo para a migration: se ela falhar, o deploy para aqui em vez
-  # de deixar N réplicas em crash loop. Por isso `RUN_MIGRATIONS_ON_START` fica
-  # desligado nos serviços abaixo.
-  migrate:
-    image: storedesk-api:latest
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
-      target: api
-    restart: 'no'
-    command:
-      [
-        'sh',
-        '-c',
-        'cd /app/node_modules/@repo/database && ./node_modules/.bin/prisma migrate deploy --schema prisma/schema.prisma',
-      ]
+  # S3-compatible storage for product photos and avatars.
+  minio:
+    image: ${MINIO_IMAGE:-quay.io/minio/minio:latest}
+    <<: [*restart, *logging]
     environment:
-      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD}@postgres:5432/${DB_DATABASE:-storedesk}?schema=public
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?set S3_SECRET_KEY}
+    command: server /data
+    volumes:
+      - minio:/data
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:9000/minio/health/live']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One-shot: creates the bucket and opens anonymous READ on `stores/` only
+  # (product photos). Avatars and anything else stay private.
+  minio-init:
+    image: ${MC_IMAGE:-quay.io/minio/mc:latest}
+    restart: 'no'
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET:-storedesk}
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD} &&
+      mc mb local/$${S3_BUCKET} --ignore-existing &&
+      mc anonymous set download local/$${S3_BUCKET}/stores;
+      exit $$?;
+      "
+
+  # One-shot: applies the database migrations before anything serves traffic.
+  migrate:
+    build: *api-build
+    image: storedesk-api:${IMAGE_TAG:-local}
+    restart: 'no'
     depends_on:
       postgres:
         condition: service_healthy
-
-  api:
-    image: storedesk-api:latest
-    build:
-      context: .
-      dockerfile: apps/api/Dockerfile
-      target: api
-    restart: unless-stopped
-    ports:
-      - '${API_PORT:-3333}:3333'
     environment:
-      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD}@postgres:5432/${DB_DATABASE:-storedesk}?schema=public
-      REDIS_URL: redis://redis:6379
-      COOKIE_SECRET: ${COOKIE_SECRET:?defina COOKIE_SECRET no .env}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?defina BETTER_AUTH_SECRET no .env}
-      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?defina BETTER_AUTH_URL no .env}
-      APP_URL: ${APP_URL:?defina APP_URL no .env}
-      CORS_ORIGINS: ${CORS_ORIGINS:-}
-      # O painel é outra origem: precisa entrar no trustedOrigins do Better
-      # Auth (CSRF) **e** no CORS. Passar só num dos dois dá 403 no login.
-      ADMIN_URL: ${ADMIN_URL:?defina ADMIN_URL no .env}
-      # O worker dedicado abaixo processa a fila; a API apenas enfileira.
-      JOBS_IN_PROCESS: 'false'
-      SENTRY_DSN: ${SENTRY_DSN:-}
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
-      EMAIL_FROM: ${EMAIL_FROM:-}
+      DATABASE_URL: postgresql://${DB_USER:-storedesk}:${DB_PASSWORD}@postgres:5432/${DB_DATABASE:-storedesk}
+    working_dir: /app/node_modules/@repo/database
+    entrypoint: ['./node_modules/.bin/prisma']
+    command: ['migrate', 'deploy', '--schema', 'prisma/schema.prisma']
+
+  # One-shot: seeds the demo store on first boot. Does nothing unless
+  # DEMO_MODE=true, and nothing when the demo store already exists.
+  demo-seed:
+    build: *api-build
+    image: storedesk-api:${IMAGE_TAG:-local}
+    restart: 'no'
     depends_on:
-      postgres:
+      migrate:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+      minio:
         condition: service_healthy
       redis:
         condition: service_healthy
+    environment:
+      <<: *api-env
+      # Upload straight to MinIO on the internal network: the seed must not
+      # depend on the public domain (proxy, DNS, certificate) being up yet.
+      # Stored URLs still use S3_PUBLIC_URL.
+      S3_ENDPOINT: http://minio:9000
+    command: ['node', 'dist/scripts/demo-seed.js']
+
+  api:
+    build: *api-build
+    image: storedesk-api:${IMAGE_TAG:-local}
+    <<: [*restart, *logging]
+    depends_on:
       migrate:
         condition: service_completed_successfully
+      demo-seed:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    environment:
+      <<: *api-env
+      PORT: '3333'
+      # Jobs run in the worker, not in the API process.
+      JOBS_IN_PROCESS: 'false'
+      NODE_OPTIONS: --max-old-space-size=${API_HEAP_MB:-192}
+    expose: ['3333']
 
+  # Same image as the API, other command. Runs the queue and the schedules
+  # (including the daily demo reset when DEMO_MODE=true).
   worker:
-    image: storedesk-worker:latest
     build:
       context: .
       dockerfile: apps/api/Dockerfile
       target: worker
-    restart: unless-stopped
-    environment:
-      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD}@postgres:5432/${DB_DATABASE:-storedesk}?schema=public
-      REDIS_URL: redis://redis:6379
-      COOKIE_SECRET: ${COOKIE_SECRET:?defina COOKIE_SECRET no .env}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?defina BETTER_AUTH_SECRET no .env}
-      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?defina BETTER_AUTH_URL no .env}
-      APP_URL: ${APP_URL:?defina APP_URL no .env}
-      SENTRY_DSN: ${SENTRY_DSN:-}
-      RESEND_API_KEY: ${RESEND_API_KEY:-}
-      EMAIL_FROM: ${EMAIL_FROM:-}
-    # Precisa ser maior que JOBS_SHUTDOWN_TIMEOUT_MS (30s), senão o Docker mata
-    # o worker no meio de um job justamente durante o deploy.
-    stop_grace_period: 40s
+    image: storedesk-worker:${IMAGE_TAG:-local}
+    <<: [*restart, *logging]
     depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
       migrate:
         condition: service_completed_successfully
-    # Escala independente da API — é o motivo de o worker ser um serviço à parte:
-    #   docker compose -f docker-compose.prod.yml up -d --scale worker=3
+      demo-seed:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    environment:
+      <<: *api-env
+      NODE_OPTIONS: --max-old-space-size=${WORKER_HEAP_MB:-160}
+    # Let a running job finish before the container is killed.
+    stop_grace_period: 40s
 
+  # Back office (owner and manager). VITE_* values are baked in at build time.
   app:
-    image: storedesk-app:latest
     build:
       context: .
       dockerfile: apps/app/Dockerfile
       args:
-        # ATENÇÃO: `VITE_*` são assadas no bundle em build time. Mudar aqui
-        # exige `--build-arg`/rebuild — não basta reiniciar o container.
-        VITE_API_URL: ${VITE_API_URL:?defina VITE_API_URL no .env}
-        # Para onde o banner volta ao encerrar uma impersonação.
-        VITE_ADMIN_URL: ${VITE_ADMIN_URL:-http://localhost:8081}
-        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
-        VITE_POSTHOG_KEY: ${VITE_POSTHOG_KEY:-}
-        VITE_POSTHOG_HOST: ${VITE_POSTHOG_HOST:-https://us.i.posthog.com}
-    restart: unless-stopped
-    ports:
-      - '${APP_PORT:-8080}:8080'
+        VITE_API_URL: ${PUBLIC_SCHEME:-https}://${API_DOMAIN}
+        VITE_ADMIN_URL: ${PUBLIC_SCHEME:-https}://${ADMIN_DOMAIN:-admin.invalid}
+    image: storedesk-app:${IMAGE_TAG:-local}
+    <<: [*restart, *logging]
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    expose: ['8080']
 
-  # Painel administrativo — app separado, atrás do mesmo backend.
-  #
-  # Em produção, sirva-o num host/subdomínio próprio (`admin.seudominio.com`) e
-  # trate-o como superfície interna: ele expõe banir, remover conta e
-  # impersonar. Restringir por IP/VPN no proxy reverso é barato e vale a pena.
+  # Cash register (offline-capable PWA).
+  pos:
+    build:
+      context: .
+      dockerfile: apps/pos/Dockerfile
+      args:
+        VITE_API_URL: ${PUBLIC_SCHEME:-https}://${API_DOMAIN}
+        VITE_APP_URL: ${PUBLIC_SCHEME:-https}://${APP_DOMAIN}
+    image: storedesk-pos:${IMAGE_TAG:-local}
+    <<: [*restart, *logging]
+    depends_on:
+      api:
+        condition: service_healthy
+    expose: ['8080']
+
+  # Platform admin panel. Off by default: `--profile admin` turns it on.
   admin:
-    image: storedesk-admin:latest
+    profiles: [admin]
     build:
       context: .
       dockerfile: apps/admin/Dockerfile
       args:
-        VITE_API_URL: ${VITE_API_URL:?defina VITE_API_URL no .env}
-        # Para onde o painel manda o admin ao impersonar.
-        VITE_APP_URL: ${VITE_APP_URL:-http://localhost:8080}
-        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
-    restart: unless-stopped
-    ports:
-      - '${ADMIN_HTTP_PORT:-8081}:8080'
+        VITE_API_URL: ${PUBLIC_SCHEME:-https}://${API_DOMAIN}
+        VITE_APP_URL: ${PUBLIC_SCHEME:-https}://${APP_DOMAIN}
+    image: storedesk-admin:${IMAGE_TAG:-local}
+    <<: [*restart, *logging]
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    expose: ['8080']
+
+  # Optional reverse proxy with automatic HTTPS (plain docker compose only).
+  # Its network aliases make the public domains resolve to it inside the stack,
+  # so the API reaches the storage by its public URL without leaving the host.
+  caddy:
+    profiles: [proxy]
+    image: caddy:2.10-alpine
+    <<: [*restart, *logging]
+    depends_on:
+      api:
+        condition: service_healthy
+      app:
+        condition: service_started
+      pos:
+        condition: service_started
+    environment:
+      PUBLIC_SCHEME: ${PUBLIC_SCHEME:-https}
+      API_DOMAIN: ${API_DOMAIN}
+      APP_DOMAIN: ${APP_DOMAIN}
+      POS_DOMAIN: ${POS_DOMAIN}
+      STORAGE_DOMAIN: ${STORAGE_DOMAIN}
+    ports:
+      - '${HTTP_PORT:-80}:80'
+      - '${HTTPS_PORT:-443}:443'
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      default:
+        aliases:
+          - ${API_DOMAIN}
+          - ${APP_DOMAIN}
+          - ${POS_DOMAIN}
+          - ${STORAGE_DOMAIN}
 
 volumes:
   postgres:
   redis:
+  minio:
+  caddy-data:
+  caddy-config:
