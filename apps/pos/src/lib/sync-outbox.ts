@@ -8,6 +8,7 @@ import {
 } from './outbox'
 import { replayDiffers } from './replay'
 import { formatSaleCode } from './sale'
+import { reportSessionEnded } from './session-ended'
 
 export interface SyncResult {
   sent: number
@@ -108,7 +109,11 @@ async function replay(
       if (problem.network || problem.status >= 500 || problem.status === 429) {
         return 'stop'
       }
-      if (problem.status === 401 || problem.status === 403) return 'stop'
+      if (problem.status === 401) {
+        reportSessionEnded()
+        return 'stop'
+      }
+      if (problem.status === 403) return 'stop'
       if (problem.code === 'sale_code_taken') {
         // Another device used this number: keep the request id, change the code.
         const prefix = body.code.split('-')[0] ?? 'PDV'

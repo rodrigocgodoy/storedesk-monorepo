@@ -27,6 +27,7 @@ import {
   type PaymentEntry,
   paymentTotals,
 } from '@/lib/sale'
+import { reportSessionEnded } from '@/lib/session-ended'
 import { type SavedSale, submitSale } from '@/lib/submit-sale'
 import { StockDialog } from './stock-dialog'
 
@@ -171,6 +172,11 @@ export function PaymentScreen({
           // The server may or may not have it: the queue replays the same
           // request id, so a sale that did arrive is never doubled.
           await saveOffline(current, list, startedAt)
+          return
+        }
+        if (outcome.kind === 'signedOut') {
+          await saveOffline(current, list, startedAt)
+          reportSessionEnded()
           return
         }
         handle(outcome, extra)

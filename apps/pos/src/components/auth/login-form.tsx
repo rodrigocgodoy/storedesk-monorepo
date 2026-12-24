@@ -11,7 +11,10 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Logo } from '@/components/shared/logo'
+import { SIGN_IN_PROMPT_ID } from '@/hooks/use-sign-in-prompt'
 import { clearOperator, clearSignOutPending } from '@/lib/offline-session'
+import { refreshAuthState } from '@/lib/session'
+import { resetSyncBackoff } from '@/lib/sync-outbox'
 
 type SignInValues = { email: string; password: string }
 
@@ -45,7 +48,12 @@ export function LoginForm() {
     // A new sign-in replaces whatever the device remembered.
     clearSignOutPending()
     await clearOperator()
+    // Nothing read for the previous session (or for nobody) may stay.
     queryClient.removeQueries({ queryKey: ['session'] })
+    queryClient.removeQueries({ queryKey: ['pos'] })
+    refreshAuthState()
+    resetSyncBackoff()
+    toast.dismiss(SIGN_IN_PROMPT_ID)
     router.history.push(redirect || '/')
   }
 

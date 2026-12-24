@@ -8,6 +8,7 @@ import type { CartLine } from '@/lib/cart'
 import { emptyCart } from '@/lib/cart'
 import { loadCart, saveCart } from '@/lib/cart-storage'
 import { listOutbox } from '@/lib/outbox'
+import { onSessionEnded } from '@/lib/session-ended'
 import type { SavedSale } from '@/lib/submit-sale'
 import { timeoutFor } from '@/lib/timeouts'
 import { render } from './helpers/render'
@@ -226,6 +227,19 @@ describe('PaymentScreen: one request id per sale', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(onDone.mock.calls[0][0].queued).toBe(true)
     expect(await listOutbox('store-1')).not.toHaveLength(0)
+  })
+
+  it('queues a sale refused with 401 and asks to sign in', async () => {
+    api.createSale.mockImplementationOnce(() => problem(401, {}))
+    const asked = vi.fn()
+    const stop = onSessionEnded(asked)
+    const { onDone } = await mount()
+    await click(/Receber/)
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(onDone.mock.calls[0][0].queued).toBe(true)
+    expect(screen.queryByText(/Confira os dados/)).toBeNull()
+    expect(asked).toHaveBeenCalled()
+    stop()
   })
 
   it('does not even try the server when the browser is offline', async () => {

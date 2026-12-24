@@ -44,7 +44,7 @@ export function useOutboxEntries(storeId: string) {
   }
 }
 
-/** Mount once per screen: it owns the replay loop. */
+/** Mount once per store: it owns the replay loop. */
 export function useOutbox(storeId: string) {
   const { t } = useTranslation('pos')
   const online = useOnlineStatus()

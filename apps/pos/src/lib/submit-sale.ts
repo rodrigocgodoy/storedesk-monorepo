@@ -28,6 +28,8 @@ export type SubmitOutcome =
   | { kind: 'priceChanged'; prices: Record<string, number> }
   | { kind: 'codeTaken' }
   | { kind: 'sessionClosed' }
+  /** 401: the sale is fine, the person has to sign in again. */
+  | { kind: 'signedOut' }
   /** No answer: the sale may or may not exist. Retry with the same body. */
   | { kind: 'network' }
   | { kind: 'rejected'; code: string | null; problem: ApiProblem }
@@ -36,6 +38,7 @@ export type SubmitOutcome =
 export function classifySaleError(problem: ApiProblem): SubmitOutcome {
   // A gateway error or a timeout: the server is in trouble, not the sale.
   if (isUnreachable(problem.status)) return { kind: 'network' }
+  if (problem.status === 401) return { kind: 'signedOut' }
   switch (problem.code) {
     case 'approval_required':
       return { kind: 'approval', reason: problem.reason }

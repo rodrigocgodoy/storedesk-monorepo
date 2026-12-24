@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 import { OfflineReconnect } from '@/components/shared/offline-reconnect'
+import { SessionWatch } from '@/components/shared/session-watch'
 import { OfflineOperatorContext } from '@/hooks/use-operator'
 import { useRecovery } from '@/hooks/use-recovery'
 import { loadOfflineOperator, type Operator } from '@/lib/offline-session'
@@ -33,6 +34,7 @@ function AppLayout() {
   return (
     <OfflineOperatorContext.Provider value={offlineOperator}>
       <Outlet />
+      <SessionWatch />
       {offlineOperator && <OfflineReconnect />}
     </OfflineOperatorContext.Provider>
   )

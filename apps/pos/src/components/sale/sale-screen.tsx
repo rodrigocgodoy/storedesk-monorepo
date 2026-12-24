@@ -14,7 +14,7 @@ import { useBarcode } from '@/hooks/use-barcode'
 import { useCart } from '@/hooks/use-cart'
 import type { PosCashSession } from '@/hooks/use-cash-session'
 import { productsSnapshotKey, useCatalog } from '@/hooks/use-catalog'
-import { useOutbox } from '@/hooks/use-outbox'
+import { useOutboxEntries } from '@/hooks/use-outbox'
 import { useRole } from '@/hooks/use-role'
 import { useSaleDraft } from '@/hooks/use-sale-draft'
 import {
@@ -62,7 +62,7 @@ export function SaleScreen({
   const draft = useSaleDraft(session.registerCode, saleId)
   const { canManage } = useRole()
   const queryClient = useQueryClient()
-  const outbox = useOutbox(storeId)
+  const outbox = useOutboxEntries(storeId)
   const [cashOpen, setCashOpen] = useState(false)
   const [salesOpen, setSalesOpen] = useState(false)
   const search = useRef<HTMLInputElement>(null)

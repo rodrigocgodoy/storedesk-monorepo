@@ -5,6 +5,7 @@ import { OpenSession } from '@/components/cash/open-session'
 import { ConnectionChip } from '@/components/shared/connection-chip'
 import { useCashSession } from '@/hooks/use-cash-session'
 import { useOfflineOperator, useSaveOperator } from '@/hooks/use-operator'
+import { useOutbox } from '@/hooks/use-outbox'
 import { refreshAuthState } from '@/lib/session'
 import { SaleScreen } from './sale-screen'
 
@@ -60,6 +61,8 @@ function CashGate({ storeId }: { storeId: string }) {
     refetch,
   } = useCashSession(storeId)
   useSaveOperator(storeId, Boolean(session))
+  // Queued sales are sent from here, with the cash session open or not.
+  useOutbox(storeId)
 
   // A retry after a failure keeps the error screen instead of flashing back.
   if (isPending && errorUpdateCount === 0) {
