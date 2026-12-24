@@ -41,4 +41,21 @@ describe('signing in', () => {
       expect(auth.$store.notify).toHaveBeenCalledWith(signal)
     }
   })
+
+  it('ends the session signed out of offline before the new one', async () => {
+    localStorage.setItem('storedesk-pos:sign-out-pending', '1')
+    await signIn()
+    await waitFor(() => expect(push).toHaveBeenCalled())
+    expect(auth.signOut.mock.invocationCallOrder[0]).toBeLessThan(
+      auth.signIn.email.mock.invocationCallOrder[0] ?? 0,
+    )
+  })
+
+  it('does not sign in while the old session cannot be ended', async () => {
+    localStorage.setItem('storedesk-pos:sign-out-pending', '1')
+    auth.signOut.mockRejectedValue(new Error('offline'))
+    await signIn()
+    await waitFor(() => expect(toast.error).toHaveBeenCalled())
+    expect(auth.signIn.email).not.toHaveBeenCalled()
+  })
 })

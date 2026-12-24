@@ -12,7 +12,11 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import { Logo } from '@/components/shared/logo'
 import { SIGN_IN_PROMPT_ID } from '@/hooks/use-sign-in-prompt'
-import { clearOperator, clearSignOutPending } from '@/lib/offline-session'
+import {
+  clearOperator,
+  clearSignOutPending,
+  isSignOutPending,
+} from '@/lib/offline-session'
 import { refreshAuthState } from '@/lib/session'
 import { resetSyncBackoff } from '@/lib/sync-outbox'
 
@@ -39,7 +43,22 @@ export function LoginForm() {
     defaultValues: { email: '', password: '' },
   })
 
+  /** A sign-out made offline: end that server session before a new one. */
+  async function endPendingSession() {
+    if (!isSignOutPending()) return true
+    try {
+      const { error } = await authClient.signOut()
+      return !error
+    } catch {
+      return false
+    }
+  }
+
   async function onSubmit(values: SignInValues) {
+    if (!(await endPendingSession())) {
+      toast.error(t('login.failed'))
+      return
+    }
     const { error } = await authClient.signIn.email(values)
     if (error) {
       toast.error(t('login.failed'))
