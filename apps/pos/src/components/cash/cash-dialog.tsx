@@ -14,6 +14,7 @@ import { CentsInput } from '@/components/shared/cents-input'
 import { type PosCashSession, useCashActions } from '@/hooks/use-cash-session'
 import { parseApiError } from '@/lib/api-error'
 import { MAX_CASH_CENTS } from '@/lib/cash-limits'
+import { closeNotice } from '@/lib/close-notice'
 
 type Mode = 'SUPPLY' | 'WITHDRAWAL' | 'CLOSE'
 const MODES: Mode[] = ['SUPPLY', 'WITHDRAWAL', 'CLOSE']
@@ -100,7 +101,15 @@ export function CashDialog({
       }
       close.mutate(
         { sessionId: session.id, countedCents: amount },
-        { onSuccess: () => setClosed(true), onError: fail },
+        {
+          onSuccess: () => {
+            setClosed(true)
+            // The dialog goes away with the session: the opening screen
+            // shows the confirmation.
+            closeNotice.show()
+          },
+          onError: fail,
+        },
       )
       return
     }
@@ -131,8 +140,18 @@ export function CashDialog({
     )
   }
 
+  // Leaving the dialog (Esc, click outside, Ok) drops whatever was half done:
+  // it must not reopen with the close confirmation armed.
+  function changeOpen(next: boolean) {
+    if (!next) {
+      reset('SUPPLY')
+      setClosed(false)
+    }
+    onOpenChange(next)
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent className="max-w-md gap-5 rounded-xl bg-card p-7">
         <DialogTitle className="font-semibold text-xl tracking-tight">
           {t(closed ? 'cash.closedDone' : 'cash.title', {
@@ -149,7 +168,7 @@ export function CashDialog({
         {closed ? (
           <button
             type="button"
-            onClick={() => onOpenChange(false)}
+            onClick={() => changeOpen(false)}
             className="press h-12 rounded-full bg-primary font-bold text-primary-foreground"
           >
             {t('cash.ok')}

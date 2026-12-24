@@ -21,7 +21,9 @@
   --secondary: oklch(0.249 0.006 286); /* #212124 chips, tamanhos, hover */
   --secondary-foreground: oklch(0.967 0.005 95.1);
   --muted: oklch(0.249 0.006 286);
-  --muted-foreground: oklch(0.649 0.009 286.2); /* #8e8e94 */
+  --muted-foreground: oklch(
+    0.72 0.009 286.2
+  ); /* #a5a5ab, 4.5:1+ on card/secondary */
   --accent: oklch(0.249 0.006 286); /* hover/seleção do shadcn: NÃO é a lima */
   --accent-foreground: oklch(0.967 0.005 95.1);
   --destructive: oklch(0.732 0.165 28.3); /* #ff7a6b */

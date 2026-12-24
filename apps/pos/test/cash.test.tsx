@@ -1,5 +1,6 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CashDialog } from '@/components/cash/cash-dialog'
 import { OpenSession } from '@/components/cash/open-session'
@@ -16,6 +17,10 @@ const api = vi.hoisted(() => ({
 vi.mock('@repo/api-client/hooks', () => api)
 const auth = vi.hoisted(() => ({
   useActiveMember: vi.fn(),
+  useListOrganizations: vi.fn(),
+  useActiveOrganization: vi.fn(),
+  useSession: vi.fn(),
+  organization: { setActive: vi.fn() },
   getSession: vi.fn(),
   signOut: vi.fn(),
   $store: { notify: vi.fn() },
@@ -40,6 +45,16 @@ beforeEach(() => {
   localStorage.clear()
   auth.useActiveMember.mockReturnValue({ data: { role: 'cashier' } })
   auth.signOut.mockResolvedValue({ error: null })
+  auth.useListOrganizations.mockReturnValue({
+    data: [
+      { id: 'st', name: 'Own Store' },
+      { id: 'st2', name: 'Trama Moda' },
+    ],
+  })
+  auth.useActiveOrganization.mockReturnValue({
+    data: { id: 'st', name: 'Own Store' },
+  })
+  auth.useSession.mockReturnValue({ data: { user: { name: 'Operator' } } })
   api.listRegisters.mockResolvedValue({ data: { items: [] } })
 })
 
@@ -101,6 +116,19 @@ describe('opening the cash session', () => {
     )
   })
 
+  it('names the active store and lets an operator switch before opening', async () => {
+    await render(<OpenSession storeId="st" />)
+    const menu = within(screen.getByTestId('open-session-store'))
+    expect(menu.getByText('Own Store')).toBeInTheDocument()
+    await userEvent.click(menu.getByRole('button'))
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: 'Trama Moda' }),
+    )
+    expect(auth.organization.setActive).toHaveBeenCalledWith({
+      organizationId: 'st2',
+    })
+  })
+
   it('warns about the highest opening float and does not send it', async () => {
     await render(<OpenSession storeId="st" />)
     const field = screen.getByLabelText('Troco inicial')
@@ -158,6 +186,65 @@ describe('opening the cash session', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sair' }))
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/login' }))
     expect(auth.signOut).toHaveBeenCalled()
+  })
+})
+
+describe('closing the register', () => {
+  it('confirms the close on the opening screen the register falls back to', async () => {
+    api.closeCashSession.mockResolvedValue({ data: {} })
+    await render(
+      <CashDialog storeId="st" session={session} open onOpenChange={vi.fn()} />,
+    )
+    await userEvent.click(screen.getByRole('tab', { name: 'Fechar caixa' }))
+    await userEvent.type(
+      screen.getByLabelText('Dinheiro contado na gaveta'),
+      '10000',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar caixa' }))
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Confirmar fechamento' }),
+    )
+    await waitFor(() => expect(api.closeCashSession).toHaveBeenCalled())
+    // The session is gone: the sale screen (and this dialog) is replaced.
+    await render(<OpenSession storeId="st" />)
+    expect(await screen.findByTestId('register-closed')).toHaveTextContent(
+      'Contagem registrada. Bom descanso!',
+    )
+  })
+
+  it('forgets a half-done close when the dialog is dismissed with Esc', async () => {
+    function Host() {
+      const [open, setOpen] = useState(true)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>
+            reopen
+          </button>
+          <CashDialog
+            storeId="st"
+            session={session}
+            open={open}
+            onOpenChange={setOpen}
+          />
+        </>
+      )
+    }
+    await render(<Host />)
+    await userEvent.click(screen.getByRole('tab', { name: 'Fechar caixa' }))
+    await userEvent.type(
+      screen.getByLabelText('Dinheiro contado na gaveta'),
+      '10000',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar caixa' }))
+    expect(screen.getByText(/Fechar com R\$/)).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('tab')).toBeNull())
+    await userEvent.click(screen.getByRole('button', { name: 'reopen' }))
+    expect(screen.queryByText(/Fechar com R\$/)).toBeNull()
+    expect(screen.getByRole('tab', { name: 'Suprimento' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
   })
 })
 

@@ -554,7 +554,7 @@ export function PaymentScreen({
                   )}
                 >
                   {t(`payment.${item.key}`)}
-                  <span className="font-normal text-2xs opacity-70">
+                  <span className="font-normal text-2xs">
                     {off ? t('payment.needsInternet') : item.fkey}
                   </span>
                 </button>
