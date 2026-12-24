@@ -97,8 +97,50 @@ One variable, `DEMO_MODE=true`, turns on:
   worker: **it truncates every table** and seeds again;
 - sign-up and creation of new stores disabled;
 - lower request limits (60 per minute per address for anonymous routes);
-- `GET /demo/config` returns the demo logins so the login screens can show
-  "Entrar como dono" and "Entrar como caixa" buttons.
+- `GET /demo/config` returns the demo logins and the manager PIN so the login
+  screens can show "Entrar como dono" and "Entrar como caixa" buttons.
+
+### What the demo guard closes
+
+With `DEMO_MODE=true` (and only then) the API answers **403
+`demo_action_disabled`** ("Desligado na demonstração") to:
+
+- changing the password, e-mail or name of an account, deleting an account,
+  ending other sessions;
+- inviting, removing or changing the role of members, renaming or deleting the
+  store, creating teams;
+- every route that sends e-mail (invitation, password reset, verification,
+  one-time codes). As a second lock, nothing is queued as an e-mail in demo
+  mode, so no e-mail leaves the server even if a route was missed;
+- setting or changing the approval PIN (`PUT /approval-pin`). The demo owner and
+  manager share the seeded PIN, shown by `GET /demo/config`;
+- the avatar upload.
+
+Anything under `/auth` that changes something is closed unless it is on a short
+list (sign in, sign out, choose the active store), so a Better Auth route added
+by an upgrade is closed by default.
+
+### Limits of the demo
+
+| What | Limit | Refusal |
+|---|---|---|
+| Product photo | images only (PNG, JPEG, WebP), 2 MB per file | the signed upload is refused by the bucket |
+| Photo uploads | 20 per address per day (UTC) | 429 `demo_upload_limit` |
+| Sales in the demo store | 500 per day | 429 `demo_quota_reached` |
+| Products in the demo store | 200 per day | 429 `demo_quota_reached` |
+| Financial entries in the demo store | 200 per day | 429 `demo_quota_reached` |
+
+"Per day" is the last 24 hours. The upload count is kept in the API process
+memory (the demo runs one API) and starts again when the process restarts and at
+the daily reset. The address is the last entry of `X-Forwarded-For`, which the
+proxy (Caddy) writes; keep the API reachable only through the proxy.
+
+The daily reset also empties the bucket: every file under `stores/` and
+`avatars/` that is not a photo of the freshly seeded catalog is deleted. Keep
+the demo bucket for the demo only.
+
+Code that needs to behave differently in the demo (the AI features, for one)
+calls `isDemoMode()` from `apps/api/src/modules/demo/guard.ts`.
 
 The demo passwords are public by design. Never turn demo mode on for a real
 store.

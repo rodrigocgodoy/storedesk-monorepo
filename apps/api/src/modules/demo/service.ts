@@ -1,8 +1,35 @@
 import { prisma } from '@repo/database'
 import { seedDemoCatalog } from '@repo/database/seed-demo'
+import { isStorageEnabled } from '@/modules/storage/client.js'
+import { StorageService } from '@/modules/storage/service.js'
 import { seedDemoActivity } from '@/scripts/seed-demo-activity.js'
 import { ensureDemoUsers } from '@/scripts/seed-demo-users.js'
 import { env } from '@/utils/environment.js'
+import { resetDemoUploadCounters } from './uploads.js'
+
+/**
+ * Deletes from the bucket everything that is not a photo the seed just attached
+ * to a product or variant (visitor uploads, avatars, photos of the days before).
+ * No-op without storage. Returns how many files were deleted.
+ */
+export async function pruneDemoBucket(): Promise<number> {
+  if (!isStorageEnabled) return 0
+  const [products, variants] = await Promise.all([
+    prisma.products.findMany({
+      where: { imageKey: { not: null } },
+      select: { imageKey: true },
+    }),
+    prisma.productVariants.findMany({
+      where: { imageKey: { not: null } },
+      select: { imageKey: true },
+    }),
+  ])
+  const keep = new Set<string>()
+  for (const row of [...products, ...variants]) {
+    if (row.imageKey) keep.add(row.imageKey)
+  }
+  return new StorageService().pruneExcept(keep)
+}
 
 export class DemoModeOff extends Error {}
 
@@ -36,5 +63,8 @@ export async function resetDemoData(
 
   await seedDemoCatalog()
   await ensureDemoUsers({ allowProduction: true })
-  return seedDemoActivity({ allowProduction: true })
+  const activity = await seedDemoActivity({ allowProduction: true })
+  resetDemoUploadCounters()
+  await pruneDemoBucket()
+  return activity
 }

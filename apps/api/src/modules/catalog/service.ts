@@ -1,4 +1,5 @@
 import { type Categories, Prisma, prisma } from '@repo/database'
+import { assertDemoQuota } from '@/modules/demo/quota.js'
 import { DomainError, notFound } from '@/utils/domain-error.js'
 import { escapeLike, pageMeta } from '@/utils/pagination.js'
 import { applyMovement, ensureStockLevel, type Tx } from '../stock/ledger.js'
@@ -276,6 +277,7 @@ export class CatalogService {
       variants: NewVariant[]
     },
   ): Promise<ProductRow> {
+    await assertDemoQuota('products', organizationId)
     this.assertNoDuplicates(input.variants)
     for (const v of input.variants) this.assertVariantQuantities(input.unit, v)
     if (input.categoryId)
@@ -331,6 +333,7 @@ export class CatalogService {
       unit: 'UNIT' | 'KG'
     },
   ): Promise<ProductRow> {
+    await assertDemoQuota('products', organizationId)
     const taken = await prisma.productVariants.findMany({
       where: {
         organizationId,

@@ -8,6 +8,7 @@ import {
 import { roundHalfUp } from '@repo/money/money'
 import type { ApprovalService } from '@/modules/approvals/service.js'
 import { lockSession } from '@/modules/cash-sessions/service.js'
+import { assertDemoQuota } from '@/modules/demo/quota.js'
 import { applyMovement, decrementStock } from '@/modules/stock/ledger.js'
 import {
   assertQuantityFitsUnit,
@@ -138,11 +139,57 @@ export class SaleService {
   }
 
   /**
+   * Creates the sale (see `createOnce`). A sale replayed from the offline queue
+   * (`OFFLINE_SYNC`) whose provisional number is already taken, by a sale of
+   * another device, gets the next free number of the same register instead of
+   * a refusal: the server owns the final number, and the device reads it from
+   * the response. An online sale keeps the 409.
+   */
+  async create(ctx: StoreContext, input: CreateSaleInput) {
+    let attempt = input
+    for (let tries = 0; ; tries++) {
+      try {
+        return await this.createOnce(ctx, attempt)
+      } catch (error) {
+        const taken =
+          error instanceof DomainError && error.key === 'sale:codeTaken'
+        if (!taken || input.origin !== 'OFFLINE_SYNC' || tries >= 5) throw error
+        attempt = {
+          ...attempt,
+          code: await this.nextFreeCode(ctx.organizationId, attempt.code),
+        }
+      }
+    }
+  }
+
+  /**
+   * `<register>-<next number>` after the highest number of that register in
+   * the store, zero-padded to six digits like the device does.
+   */
+  private async nextFreeCode(
+    organizationId: string,
+    code: string,
+  ): Promise<string> {
+    const match = /^(.*)-(\d+)$/.exec(code)
+    const prefix = match?.[1] ?? code
+    const rows = await prisma.sales.findMany({
+      where: { organizationId, code: { startsWith: `${prefix}-` } },
+      select: { code: true },
+    })
+    let highest = Number(match?.[2] ?? 0)
+    for (const row of rows) {
+      const tail = /-(\d+)$/.exec(row.code)
+      if (tail) highest = Math.max(highest, Number(tail[1]))
+    }
+    return `${prefix}-${String(highest + 1).padStart(6, '0')}`
+  }
+
+  /**
    * Creates the sale in ONE transaction: sale, items, payments, the cash
    * movement and the stock movements. Retrying with the same `clientRequestId`
    * returns the stored sale and writes nothing (ADR 0004).
    */
-  async create(ctx: StoreContext, input: CreateSaleInput) {
+  private async createOnce(ctx: StoreContext, input: CreateSaleInput) {
     const { organizationId } = ctx
     const existing = await this.findByRequest(
       organizationId,
@@ -152,6 +199,8 @@ export class SaleService {
       this.assertMayReplay(ctx, existing)
       return { sale: existing, replayed: true, priceWarnings: [] }
     }
+
+    await assertDemoQuota('sales', organizationId)
 
     const online = input.origin === 'ONLINE'
     const occurredAt = input.occurredAt

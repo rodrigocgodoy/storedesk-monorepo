@@ -1,4 +1,5 @@
 import { prisma } from '@repo/database'
+import { hashPin } from '@/modules/approvals/pin.js'
 import { auth } from '@/utils/auth.js'
 import { env } from '@/utils/environment.js'
 
@@ -13,7 +14,7 @@ import { env } from '@/utils/environment.js'
  * opening a session, so no "personal organization" is created for them: their
  * only membership is Trama Moda.
  *
- * Idempotent: existing users keep their password (a changed password is not
+ * Idempotent: existing users keep their password and approval PIN (a changed password is not
  * reset), and the membership role is only created, never overwritten.
  * DEV ONLY: refuses to run when `ENV=production` unless
  * `DEMO_USERS_ALLOW_PRODUCTION=true` is set explicitly.
@@ -22,6 +23,13 @@ import { env } from '@/utils/environment.js'
 export const DEMO_STORE_SLUG = 'trama-moda'
 export const DEMO_DOMAIN = 'trama-moda.test'
 export const DEMO_PASSWORD = process.env.DEMO_USERS_PASSWORD || 'demo-trama-123'
+
+/**
+ * Manager approval PIN of the demo owner and manager (discounts, returns...).
+ * Public on purpose: `GET /demo/config` shows it, and visitors cannot change it
+ * while demo mode is on.
+ */
+export const DEMO_MANAGER_PIN = process.env.DEMO_MANAGER_PIN || '2468'
 
 export const DEMO_USERS = [
   { role: 'owner', name: 'Demo Owner', email: `owner@${DEMO_DOMAIN}` },
@@ -100,6 +108,19 @@ export async function ensureDemoUsers(
           role: demo.role,
         },
       })
+    }
+    if (demo.role === 'owner' || demo.role === 'manager') {
+      // Created once; a PIN that already exists is left alone.
+      const key = { organizationId: organization.id, userId: user.id }
+      const pin = await prisma.approvalPins.findUnique({
+        where: { organizationId_userId: key },
+        select: { id: true },
+      })
+      if (!pin) {
+        await prisma.approvalPins.create({
+          data: { ...key, pinHash: await hashPin(DEMO_MANAGER_PIN) },
+        })
+      }
     }
     results.push({ email: demo.email, role: demo.role, created })
   }

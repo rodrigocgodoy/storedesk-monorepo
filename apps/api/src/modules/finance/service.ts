@@ -1,4 +1,5 @@
 import { Prisma, prisma } from '@repo/database'
+import { assertDemoQuota } from '@/modules/demo/quota.js'
 import { getSalesTotals, marginBps } from '@/modules/reports/service.js'
 import { DomainError, notFound } from '@/utils/domain-error.js'
 import { pageMeta } from '@/utils/pagination.js'
@@ -209,6 +210,7 @@ export class FinanceService {
 
   async createEntry(organizationId: string, userId: string, input: EntryInput) {
     await this.checkReferences(organizationId, input.direction, input)
+    await assertDemoQuota('entries', organizationId)
     return prisma.financialEntries.create({
       data: {
         organizationId,
