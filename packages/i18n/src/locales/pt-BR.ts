@@ -551,7 +551,8 @@ export const ptBR = {
     reviewOwnSale: 'Outra pessoa precisa conferir uma venda sua.',
     requestIdReused: 'Esta venda já foi registrada por outro operador.',
     returnNotCompleted: 'Só uma venda concluída pode ter devolução.',
-    returnMethodNotUsed: 'Essa forma de devolução não foi usada no pagamento da venda.',
+    returnMethodNotUsed:
+      'Essa forma de devolução não foi usada no pagamento da venda.',
     returnItemNotFound: 'Esse item não faz parte da venda.',
     returnExceedsSold: 'A quantidade devolvida passa do que ainda pode voltar.',
     returnRequestIdReused: 'Esta devolução já foi registrada por outra pessoa.',

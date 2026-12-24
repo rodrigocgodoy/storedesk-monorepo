@@ -47,7 +47,11 @@ describeDb('sale returns (integração)', () => {
       },
     })
     await prisma.stockLevels.create({
-      data: { organizationId, variantId: variant.id, quantityMilli: stockMilli },
+      data: {
+        organizationId,
+        variantId: variant.id,
+        quantityMilli: stockMilli,
+      },
     })
     return variant
   }
@@ -162,23 +166,25 @@ describeDb('sale returns (integração)', () => {
     expect(again.statusCode).toBe(200)
     expect((again.json() as Json).id).toBe((first.json() as Json).id)
     expect(await prisma.returns.count()).toBe(1)
-    expect(await prisma.cashMovements.count({ where: { type: 'REFUND' } })).toBe(
-      1,
-    )
+    expect(
+      await prisma.cashMovements.count({ where: { type: 'REFUND' } }),
+    ).toBe(1)
   })
 
   it('Pix is a manual refund: no drawer movement', async () => {
     const v = await seedVariant()
     await openSession(a.manager)
     const sale = await sell(a.manager, v.id, 'PIX')
-    const bad = await giveBack(a.manager, sale, { refundMethod: 'CARD_REVERSAL' })
+    const bad = await giveBack(a.manager, sale, {
+      refundMethod: 'CARD_REVERSAL',
+    })
     expect(bad.statusCode).toBe(422)
     const res = await giveBack(a.manager, sale, { refundMethod: 'PIX' })
     expect(res.statusCode).toBe(201)
     expect((res.json() as Json).handledBy).toBe('MANUAL')
-    expect(await prisma.cashMovements.count({ where: { type: 'REFUND' } })).toBe(
-      0,
-    )
+    expect(
+      await prisma.cashMovements.count({ where: { type: 'REFUND' } }),
+    ).toBe(0)
   })
 
   it('a cashier needs the manager PIN', async () => {
@@ -216,9 +222,7 @@ describeDb('sale returns (integração)', () => {
     await giveBack(a.manager, sale)
     const day = new Date().toISOString().slice(0, 10)
     const flow = (
-      await as(app, a.manager).get(
-        `/finance/cash-flow?from=${day}&to=${day}`,
-      )
+      await as(app, a.manager).get(`/finance/cash-flow?from=${day}&to=${day}`)
     ).json() as Json
     expect(flow.days[0].realizedOutCents).toBeGreaterThanOrEqual(1000)
   })

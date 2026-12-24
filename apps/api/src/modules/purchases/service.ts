@@ -1,9 +1,9 @@
 import { type Prisma, prisma } from '@repo/database'
 import { DomainError, notFound } from '@/utils/domain-error.js'
 import { pageMeta } from '@/utils/pagination.js'
-import { applyMovement } from '../stock/ledger.js'
 import { dateValue } from '@/utils/store-time.js'
 import { ensureDefaultCategories } from '../finance/categories.js'
+import { applyMovement } from '../stock/ledger.js'
 import { assertQuantityFitsUnit } from '../stock/service.js'
 
 const INT4_MAX = 2_147_483_647

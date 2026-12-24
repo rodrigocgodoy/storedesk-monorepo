@@ -556,10 +556,12 @@ export const es = {
     reviewOwnSale: 'Otra persona debe revisar una venta suya.',
     requestIdReused: 'Esta venta ya fue registrada por otro operador.',
     returnNotCompleted: 'Solo una venta completada puede tener devolución.',
-    returnMethodNotUsed: 'Esa forma de devolución no se usó para pagar la venta.',
+    returnMethodNotUsed:
+      'Esa forma de devolución no se usó para pagar la venta.',
     returnItemNotFound: 'Este artículo no es parte de la venta.',
     returnExceedsSold: 'La cantidad supera lo que aún puede devolverse.',
-    returnRequestIdReused: 'Esta devolución ya fue registrada por otra persona.',
+    returnRequestIdReused:
+      'Esta devolución ya fue registrada por otra persona.',
   },
   finance: {
     entryNotFound: 'Registro financiero no encontrado',

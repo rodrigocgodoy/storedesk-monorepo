@@ -545,7 +545,8 @@ export const en = {
     returnMethodNotUsed: 'That refund method was not used to pay this sale.',
     returnItemNotFound: 'This item is not part of the sale.',
     returnExceedsSold: 'The quantity is more than what can still be returned.',
-    returnRequestIdReused: 'This return was already registered by someone else.',
+    returnRequestIdReused:
+      'This return was already registered by someone else.',
   },
   finance: {
     entryNotFound: 'Financial entry not found',
