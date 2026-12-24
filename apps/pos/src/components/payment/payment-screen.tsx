@@ -213,6 +213,18 @@ export function PaymentScreen({
         totalCents: totals.totalCents,
         changeCents,
         createdAt: occurredAt,
+        receipt: {
+          items: lines.map(line => ({
+            description: [
+              line.name,
+              [line.color, line.size].filter(Boolean).join(' · ') ||
+                line.variantName,
+            ]
+              .filter(Boolean)
+              .join(' '),
+            unit: line.unit,
+          })),
+        },
         state: 'pending',
       })
     } catch {

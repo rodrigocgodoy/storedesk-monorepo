@@ -731,6 +731,10 @@ export const es = {
       sale: 'Venta {{code}}',
       cancelled: 'VENTA CANCELADA',
       discount: 'Descuento',
+      pending: 'Pendiente de envío',
+      pendingHint:
+        'Venta aún no enviada al servidor. Este recibo es provisional.',
+      itemFallback: 'Artículo',
       notFiscal: 'Documento sin valor fiscal',
     },
     sales: {

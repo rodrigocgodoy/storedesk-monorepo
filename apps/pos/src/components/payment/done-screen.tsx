@@ -3,6 +3,7 @@ import { Check, Receipt as ReceiptIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ConnectionChip } from '@/components/shared/connection-chip'
+import { getOutboxEntry, type OutboxEntry } from '@/lib/outbox'
 import type { SavedSale } from '@/lib/submit-sale'
 import { ReceiptDialog } from './receipt-dialog'
 
@@ -17,15 +18,22 @@ export function DoneScreen({
   const { t } = useTranslation('pos')
   const next = useRef<HTMLButtonElement>(null)
   const [receipt, setReceipt] = useState(false)
+  const [queuedEntry, setQueuedEntry] = useState<OutboxEntry | null>(null)
+
+  async function openReceipt() {
+    if (sale.queued) setQueuedEntry(await getOutboxEntry(sale.id))
+    else setReceipt(true)
+  }
 
   useEffect(() => {
     next.current?.focus()
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Enter' && !event.repeat && !receipt) onNewSale()
+      if (event.key === 'Enter' && !event.repeat && !receipt && !queuedEntry)
+        onNewSale()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onNewSale, receipt])
+  }, [onNewSale, receipt, queuedEntry])
 
   return (
     <main className="grid h-dvh animate-panel place-items-center bg-primary text-primary-foreground">
@@ -68,10 +76,10 @@ export function DoneScreen({
             {t('done.queued')}
           </p>
         )}
-        {!sale.queued && (
+        {(!sale.queued || sale.id) && (
           <button
             type="button"
-            onClick={() => setReceipt(true)}
+            onClick={() => void openReceipt()}
             className="press flex h-12 items-center gap-2 rounded-full bg-primary-foreground/10 px-6 font-semibold hover:bg-primary-foreground/20"
           >
             <ReceiptIcon aria-hidden className="size-4" />
@@ -89,7 +97,11 @@ export function DoneScreen({
       </div>
       <ReceiptDialog
         saleId={receipt ? sale.id : null}
-        onClose={() => setReceipt(false)}
+        queued={queuedEntry}
+        onClose={() => {
+          setReceipt(false)
+          setQueuedEntry(null)
+        }}
       />
     </main>
   )

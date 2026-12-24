@@ -717,6 +717,10 @@ export const en = {
       sale: 'Sale {{code}}',
       cancelled: 'SALE CANCELLED',
       discount: 'Discount',
+      pending: 'Pending sync',
+      pendingHint:
+        'Sale not sent to the server yet. This receipt is provisional.',
+      itemFallback: 'Item',
       notFiscal: 'Not a fiscal document',
     },
     sales: {

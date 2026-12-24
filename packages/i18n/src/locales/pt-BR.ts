@@ -730,6 +730,10 @@ export const ptBR = {
       sale: 'Venda {{code}}',
       cancelled: 'VENDA CANCELADA',
       discount: 'Desconto',
+      pending: 'Aguardando envio',
+      pendingHint:
+        'Venda ainda não enviada ao servidor. Este recibo vale como comprovante provisório.',
+      itemFallback: 'Item',
       notFiscal: 'Documento sem valor fiscal',
     },
     sales: {
