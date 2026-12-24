@@ -384,7 +384,7 @@ export const es = {
       currentPin: 'Clave actual',
       password: 'Contraseña de la cuenta',
       usePassword: 'Usar la contraseña de la cuenta',
-      useCurrentPin: 'Usar la clave actual',
+      useCurrentPin: 'Usar el PIN actual',
       title: 'PIN de aprobación de la caja',
       description:
         'Con este PIN apruebas, en la caja, descuentos sobre el límite, ventas sin stock y cancelaciones hechas por cajeros. Usa de 4 a 8 números y no lo compartas.',
@@ -512,7 +512,7 @@ export const es = {
       'Ingrese su clave de aprobación actual o la contraseña de la cuenta.',
     confirmationInvalid: 'La clave o contraseña actual es incorrecta.',
     tooManyAttempts:
-      'Demasiadas claves incorrectas. Inténtalo de nuevo en unos minutos.',
+      'Demasiados PIN incorrectos. Inténtalo de nuevo en unos minutos.',
   },
   cashSession: {
     notFound: 'Caja no encontrada.',

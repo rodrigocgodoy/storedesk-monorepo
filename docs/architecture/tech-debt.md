@@ -55,17 +55,14 @@ Still open after the M2 QA fixes and the offline start:
   operator until the session expiry date, even when the session was revoked or
   the role changed on the server. The server applies its own checks when the
   queue is sent (ADR 0004).
-- Offline POS: the "sale done" screen follows a queued sale only when this tab
-  sends it. A sale sent by another tab, or before a reload, keeps the old
-  notice; a sale refused by the server still says it will be sent; a
-  provisional receipt already open becomes final only when reopened.
 - QA round 3 of the cashier (24/12): 2 High, 9 Medium, 11 Low, listed in the
   shared dossier (`qa-m3/REPORT.md`). Both fix branches are merged:
   `fix/sales-review` (server) and `fix/pos-qa-3` (cashier). The demo activity
   seed and the finance API landed after that round and were not part of it.
-  Still open from that round: a session left open blocks the register with
-  no picker (M3, an owner or manager can now close it from "Caixas"), and the
-  lows L3, L5, L7 and L9.
+  Paid in `fix/front-debt`: M3 and the lows L3, L5 and L7. L9 is only
+  mitigated: the sale code still comes from the device (random start of the
+  sequence), so two devices can in theory pick the same code until the server
+  assigns the number.
 - Builds: `apps/app` and `apps/admin` used to inline the whole root `.env`
   and the build machine's environment into the bundle through the
   `process.env` define inherited from the boilerplate. Both now pass only

@@ -25,10 +25,16 @@ export function savePaperWidth(width: PaperWidth) {
 /**
  * Prints the receipt on a roll of the given width. The page size cannot come
  * from a CSS variable, so a style rule is added for the time of the print.
+ * Browsers ignore `auto` as a page height, so the height is the measured one
+ * of the receipt plus a small margin, which keeps it on a single page.
  */
 export function printReceipt(width: PaperWidth) {
   const style = document.createElement('style')
-  style.textContent = `@page { size: ${width}mm auto; margin: 0 }`
+  const sheet = document.querySelector<HTMLElement>('.receipt-sheet')
+  const heightMm = sheet
+    ? Math.ceil((sheet.scrollHeight * 25.4) / 96) + 12
+    : 297
+  style.textContent = `@page { size: ${width}mm ${heightMm}mm; margin: 0 }`
   document.head.append(style)
   const cleanUp = () => {
     style.remove()
