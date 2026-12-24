@@ -5,9 +5,42 @@ selling when the connection drops, stock kept as a ledger, and the store's
 finances in one place. Built as a portfolio project, end to end, in a
 TypeScript monorepo.
 
-> **Status: in development.** The cashier, catalog, stock, finance and
-> dashboard are done and covered by tests. The AI features and the public demo
-> are in progress. See [Roadmap](#roadmap).
+**Live demo:** [back office](https://storedesk.orodrigogodoy.com.br) ·
+[cashier](https://storedesk-pos.orodrigogodoy.com.br). No account needed, see
+[Try the demo](#try-the-demo).
+
+![Back office dashboard](./docs/media/dashboard.jpg)
+
+> **Status:** the cashier, catalog, stock, finance, returns and dashboard are
+> done, covered by tests and running in the public demo. The AI features are
+> built and tested against a fake model; the demo runs without a model key, so
+> they show their "off" state there. See [Roadmap](#roadmap).
+
+## Try the demo
+
+Both sign-in screens have one-click buttons for the demo accounts, so there is
+nothing to type. The manager PIN asked by the cashier for discounts and other
+sensitive actions is `2468`.
+
+- The store is "Trama Moda", a clothing shop seeded with a catalog with photos
+  and about five weeks of sales.
+- Sell something in the cashier, then open the back office: the sale is in the
+  sales list, the stock ledger and the dashboard.
+- Everything goes back to the starting point once a day, so feel free to
+  change things.
+- Closed in the demo: sign-up, social sign-in, account and team changes, and
+  anything that sends e-mail.
+
+A sale in the cashier, from the product grid to the Pix payment
+([full walk-through, 49 s](./docs/media/demo.mp4)):
+
+![A sale in the cashier](./docs/media/cashier.gif)
+
+| | |
+|---|---|
+| ![Cashier](./docs/media/pos.jpg) | ![Payment](./docs/media/pos-payment.jpg) |
+| ![Products](./docs/media/products.jpg) | ![Stock](./docs/media/stock.jpg) |
+| ![Finance](./docs/media/finance.jpg) | |
 
 ## What it does
 
@@ -28,13 +61,29 @@ TypeScript monorepo.
   product
 - Stock as an append-only ledger: purchases with cost, adjustments, and every
   sale and cancellation as a movement
-- Sales list with review and cancellation, per register and payment method
+- Sales list with review, cancellation and returns, per register and payment
+  method
 - Finance: payables and receivables, card fee rules, cash flow with forecast
   and realized amounts
 - Dashboard and reports: revenue, gross profit, average ticket, payment mix,
   best sellers, low stock
 - Roles (owner, manager, cashier) and an audit log of who did what
 - Portuguese (Brazil), English and Spanish
+
+**AI (`apps/api/src/modules/ai`, back office page "Assistente")**: four
+features, all optional. Without `ANTHROPIC_API_KEY` they are off and the rest
+of the system works the same.
+
+- Ask your store a question in plain words; the model picks a read-only tool
+  and the server computes the numbers
+- Register products from a photo or a supplier invoice, reviewed by a person
+  before anything is saved
+- A written summary of the cash closing
+- Restock suggestion: quantities computed in code, the model only orders and
+  explains them
+
+Spending is capped per store per month. When AI is off, the page points to the
+manual way of doing the same. Details and limits in [`docs/architecture/ai.md`](./docs/architecture/ai.md).
 
 **Left out on purpose:** fiscal documents, card terminal integration and real
 Pix. Each needs a certificate, a contract or a payment provider account, which
@@ -112,9 +161,12 @@ pnpm dev
 | Cashier | http://localhost:5182 |
 | API | http://localhost:3341 (reference at `/reference`) |
 
-Demo sign-in (local seed only): `owner@trama-moda.test`,
+Demo sign-in after `pnpm db:seed:demo`: `owner@trama-moda.test`,
 `manager@trama-moda.test` or `cashier@trama-moda.test`, password
 `demo-trama-123`.
+
+To put it on a server with Docker Compose, see
+[`docs/deploy-vps.md`](./docs/deploy-vps.md).
 
 ## Tests
 
@@ -130,10 +182,13 @@ More in [`TESTING.md`](./TESTING.md).
 - [x] Catalog, variants and stock ledger
 - [x] Cashier with split payment, cash session and offline queue
 - [x] Finance, dashboard and reports
-- [ ] AI: ask your store, register products from a photo or supplier invoice,
-      closing summary, restock suggestion
-- [ ] Sale returns
-- [ ] Public demo
+- [x] Sale returns
+- [x] Public demo, reset every day
+- [x] AI: ask your store, register products from a photo or supplier invoice,
+      closing summary, restock suggestion (server, screens and tests with a
+      fake model)
+- [ ] AI answering with a real model in the public demo
+- [ ] Customers and the store-wide search in the back office
 
 ## About the code
 
