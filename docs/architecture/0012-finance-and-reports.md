@@ -37,6 +37,9 @@ reused by the AI tools (ADR 0007).
 **Cash flow (per day, at most 93 days)**
 - Forecast: entries not cancelled, on their due date. Realized: paid entries,
   on the day they were paid.
+- With the opening balance, an entry counts once: paid before the range, it is
+  not forecast again; paid in the range and due outside it, it is forecast on
+  the payment day. An open entry due before the range is not forecast.
 - Sale money is derived from the payments, net of the fee recorded at the sale,
   on sale day + `settlementDays` of the current rule (0 without rule). No
   financial entry is created for card or Pix sales.

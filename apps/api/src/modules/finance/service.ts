@@ -5,7 +5,6 @@ import { pageMeta } from '@/utils/pagination.js'
 import {
   addDays,
   dateValue,
-  dayOf,
   localDate,
   localTimeSql,
   monthRange,
@@ -435,7 +434,10 @@ export class FinanceService {
 
   /**
    * Per day of the range:
-   * - forecast: entries by due date, plus sale money by its settlement date;
+   * - forecast: entries by due date, plus sale money by its settlement date.
+   *   Each entry counts once with the opening balance: one paid before the
+   *   range is left out, one paid in it but due outside goes on the paid day.
+   *   An open entry due before the range is not forecast;
    * - realized: entries by payment date, plus sale money whose settlement date
    *   has already arrived.
    * Cash and Pix settle on the day of the sale; a card settles
@@ -447,21 +449,33 @@ export class FinanceService {
     const rules = await this.listCardFeeRules(organizationId)
     const local = localTimeSql(Prisma.sql`s."occurredAt"`, timezone)
     const [due, paid, sales] = await Promise.all([
-      prisma.financialEntries.groupBy({
-        by: ['dueDate', 'direction'],
-        where: {
-          organizationId,
-          status: { not: 'CANCELLED' },
-          salePaymentId: null,
-          dueDate: { gte: dateValue(from), lte: dateValue(to) },
-        },
-        _sum: { amountCents: true },
-      }),
+      // By due date, without what was paid before the range: that money is
+      // already in the opening balance.
       prisma.$queryRaw<
         { day: string; direction: Direction; amount: bigint }[]
+      >`SELECT to_char(e."dueDate", 'YYYY-MM-DD') AS "day",
+               e."direction"::text AS "direction",
+               SUM(e."amountCents") AS "amount"
+          FROM "financial_entries" e
+         WHERE e."organizationId" = ${organizationId}::uuid
+           AND (e."status" = 'OPEN'
+             OR (e."status" = 'PAID' AND e."paidAt" >= ${startOfDaySql(from, timezone)}))
+           AND e."salePaymentId" IS NULL
+           AND e."dueDate" BETWEEN ${from}::date AND ${to}::date
+         GROUP BY 1, 2`,
+      prisma.$queryRaw<
+        {
+          day: string
+          direction: Direction
+          amount: bigint
+          dueOutside: bigint | null
+        }[]
       >`SELECT to_char(${localTimeSql(Prisma.sql`e."paidAt"`, timezone)}, 'YYYY-MM-DD') AS "day",
                e."direction"::text AS "direction",
-               SUM(COALESCE(e."paidAmountCents", e."amountCents")) AS "amount"
+               SUM(COALESCE(e."paidAmountCents", e."amountCents")) AS "amount",
+               SUM(COALESCE(e."paidAmountCents", e."amountCents"))
+                 FILTER (WHERE e."dueDate" NOT BETWEEN ${from}::date AND ${to}::date)
+                 AS "dueOutside"
           FROM "financial_entries" e
          WHERE e."organizationId" = ${organizationId}::uuid
            AND e."status" = 'PAID'
@@ -507,18 +521,25 @@ export class FinanceService {
       })
     }
     for (const row of due) {
-      const day = days.get(dayOf(row.dueDate))
+      const day = days.get(row.day)
       if (!day) continue
-      const amount = row._sum.amountCents ?? 0
-      if (row.direction === 'RECEIVABLE') day.forecastInCents += amount
-      else day.forecastOutCents += amount
+      if (row.direction === 'RECEIVABLE') {
+        day.forecastInCents += Number(row.amount)
+      } else day.forecastOutCents += Number(row.amount)
     }
     for (const row of paid) {
       const day = days.get(row.day)
       if (!day) continue
+      // Paid in the range but due outside it: no due day here to forecast it
+      // on, so it is forecast on the day it was paid.
+      const dueOutside = Number(row.dueOutside ?? 0)
       if (row.direction === 'RECEIVABLE') {
         day.realizedInCents += Number(row.amount)
-      } else day.realizedOutCents += Number(row.amount)
+        day.forecastInCents += dueOutside
+      } else {
+        day.realizedOutCents += Number(row.amount)
+        day.forecastOutCents += dueOutside
+      }
     }
     for (const row of sales) {
       const settles = addDays(row.day, settlementDays(rules, row))
