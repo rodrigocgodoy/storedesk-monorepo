@@ -311,6 +311,16 @@ describe('stock entry form guards', () => {
     )
   })
 
+  it('asks before closing when only a header field was typed', async () => {
+    NiceModal.register(CONFIRM_ID, ConfirmModal)
+    await openEntry()
+    await userEvent.type(screen.getByLabelText('Nota fiscal'), 'NF 1')
+    await userEvent.keyboard('{Escape}')
+
+    expect(await screen.findByText('Descartar esta entrada?')).toBeVisible()
+    expect(screen.getByLabelText('Nota fiscal')).toBeInTheDocument()
+  })
+
   it('closes an untouched form without asking', async () => {
     NiceModal.register(CONFIRM_ID, ConfirmModal)
     await openEntry()

@@ -78,6 +78,8 @@ export const StockEntryModal = NiceModal.create(
       },
     })
     const lines = form.watch('lines')
+    // Read while rendering: react-hook-form only tracks `isDirty` that way.
+    const { isDirty } = form.formState
     const total = lines.reduce(
       (sum, line) =>
         sum + lineAmount(line.quantityMilli ?? 0, line.unitCostCents ?? 0),
@@ -87,7 +89,7 @@ export const StockEntryModal = NiceModal.create(
     // Closing with typed lines would lose them: ask first (Esc, X and click
     // outside all come through here). After saving there is nothing to lose.
     const requestClose = async () => {
-      if (result || (!lines.length && !form.formState.isDirty)) {
+      if (result || (!lines.length && !isDirty)) {
         modal.remove()
         return
       }
