@@ -63,6 +63,10 @@ export const productSalesSchema = z.object({
   grossProfitCents: int,
   /** Profit over revenue in basis points; null without revenue. */
   marginBps: int.nullable(),
+  imageKey: z.string().nullable(),
+  imageUrl: z.string().nullable(),
+  /** Stock on hand now (thousandths), active variants only. */
+  stockQuantityMilli: int,
 })
 
 export const lowStockResponseSchema = z.object({
@@ -89,6 +93,16 @@ export const dashboardResponseSchema = z.object({
   grossProfitCents: int,
   salesCount: int,
   averageTicketCents: int,
+  /** Same number of days before `from`, cut at the same time of day. */
+  previous: z.object({
+    from: z.string(),
+    to: z.string(),
+    until: z.string(),
+    revenueCents: int,
+    grossProfitCents: int,
+    salesCount: int,
+    averageTicketCents: int,
+  }),
   salesByHour: z.array(
     z.object({ hour: int, salesCount: int, revenueCents: int }),
   ),

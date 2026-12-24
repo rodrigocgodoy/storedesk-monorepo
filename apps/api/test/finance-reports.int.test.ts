@@ -6,7 +6,7 @@ import { getDashboard } from '../src/modules/reports/service.js'
 import { seedDemoActivity } from '../src/scripts/seed-demo-activity.js'
 import { addDays, localDate } from '../src/utils/store-time.js'
 import { buildTestApp } from './helpers/build-app.js'
-import { describeDb, resetDb } from './helpers/db.js'
+import { createUser, describeDb, resetDb } from './helpers/db.js'
 import {
   as,
   createStore,
@@ -636,4 +636,122 @@ describeDb('finance and reports (integração)', () => {
     )
     expect(month.expensesCents).toBeGreaterThan(0)
   }, 60_000)
+
+  it('compares the dashboard with the same days before, cut at the same hour', async () => {
+    const shirt = await seedVariant(a.organizationId, 'Shirt', 5000, 2000)
+    await openSession(a.cashier)
+    const at = async (iso: string) => {
+      const sale = await sell(
+        a.cashier,
+        [{ id: shirt.id, price: 5000 }],
+        [{ method: 'CASH', amountCents: 5000 }],
+      )
+      await prisma.sales.update({
+        where: { id: sale.id as string },
+        data: { occurredAt: new Date(iso) },
+      })
+    }
+    // "now" is 10/03 12:00 in Sao Paulo (15:00 UTC).
+    const now = new Date('2026-03-10T15:00:00.000Z')
+    await at('2026-03-10T13:00:00.000Z') // today
+    await at('2026-03-09T14:59:00.000Z') // yesterday before noon
+    await at('2026-03-09T15:01:00.000Z') // yesterday after noon: not compared
+
+    const today = await getDashboard(a.organizationId, 'today', now)
+    expect(today).toMatchObject({ salesCount: 1, revenueCents: 5000 })
+    expect(today.previous).toEqual({
+      from: '2026-03-09',
+      to: '2026-03-09',
+      until: '2026-03-09T15:00:00.000Z',
+      revenueCents: 5000,
+      grossProfitCents: 3000,
+      salesCount: 1,
+      averageTicketCents: 5000,
+    })
+    const month = await getDashboard(a.organizationId, 'month', now)
+    expect(month.previous).toMatchObject({
+      from: '2026-02-19',
+      to: '2026-02-28',
+      salesCount: 0,
+      averageTicketCents: 0,
+    })
+  })
+
+  it('top products carry the photo key and the current stock', async () => {
+    const { pants } = await scenario()
+    await prisma.productVariants.update({
+      where: { id: pants.id },
+      data: { imageKey: 'variant/pants.jpg' },
+    })
+    const res = await as(app, a.owner).get(
+      `/reports/top-products?from=${today()}&to=${today()}`,
+    )
+    expect(res.statusCode, res.body).toBe(200)
+    expect((res.json() as Json).items).toMatchObject([
+      { productName: 'Shirt', imageKey: null, stockQuantityMilli: 8000 },
+      {
+        productName: 'Pants',
+        imageKey: 'variant/pants.jpg',
+        stockQuantityMilli: 2000,
+      },
+    ])
+  })
+
+  it('sales filter by payment method and register, inside the cashier scope', async () => {
+    const { session } = await scenario()
+    const count = async (who: TestMember, query: string) => {
+      const res = await as(app, who).get(`/sales?status=COMPLETED&${query}`)
+      expect(res.statusCode, res.body).toBe(200)
+      return (res.json() as Json).total
+    }
+    const registerId = session.registerId as string
+    expect(await count(a.owner, 'paymentMethod=CASH')).toBe(1)
+    expect(await count(a.owner, 'paymentMethod=PIX')).toBe(1)
+    expect(await count(a.owner, 'paymentMethod=DEBIT_CARD')).toBe(0)
+    expect(await count(a.owner, `registerId=${registerId}`)).toBe(2)
+    expect(await count(b.owner, `registerId=${registerId}`)).toBe(0)
+    // the manager sold nothing: the register filter must not widen a cashier
+    const other = await createUser()
+    await prisma.member.create({
+      data: {
+        userId: other.id,
+        organizationId: a.organizationId,
+        role: 'cashier',
+      },
+    })
+    const stranger = { userId: other.id, organizationId: a.organizationId }
+    expect(await count(stranger, `registerId=${registerId}`)).toBe(0)
+  })
+
+  it('session detail names who made each movement; receipt serves the back office', async () => {
+    const { session } = await scenario()
+    await prisma.users.update({
+      where: { id: a.manager.userId },
+      data: { name: 'Gerente Ana' },
+    })
+    await as(app, a.manager).post(`/cash-sessions/${session.id}/movements`, {
+      type: 'WITHDRAWAL',
+      amountCents: 100,
+      reason: 'Sangria',
+    })
+    const detail = (
+      await as(app, a.owner).get(`/cash-sessions/${session.id}`)
+    ).json() as Json
+    expect(detail.movements).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: 'WITHDRAWAL',
+          userName: 'Gerente Ana',
+        }),
+      ]),
+    )
+    expect(
+      (await as(app, a.cashier).get(`/cash-sessions/${session.id}`)).statusCode,
+    ).toBe(403)
+    const sale = await prisma.sales.findFirstOrThrow({
+      where: { organizationId: a.organizationId },
+    })
+    const receipt = await as(app, a.owner).get(`/sales/${sale.id}/receipt`)
+    expect(receipt.statusCode, receipt.body).toBe(200)
+  })
 })

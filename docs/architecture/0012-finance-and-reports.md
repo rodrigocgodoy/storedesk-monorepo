@@ -16,6 +16,10 @@ reused by the AI tools (ADR 0007).
   product lines add up to the dashboard. The sales summary reports the fees in
   a separate field.
 - Days and hours are those of the store time zone.
+- The dashboard compares with the same number of days right before the period,
+  cut at the same time of day (`previous.until`). `month` on day 24 compares
+  with the 24 days before the 1st, not with the same days of last month.
+- Product reports carry the current photo and stock of the active variants.
 - Report functions are read-only, take the store id as first argument and know
   nothing about HTTP (`modules/reports/service.ts`).
 - The session gross profit exists only in the owner and manager view of a cash

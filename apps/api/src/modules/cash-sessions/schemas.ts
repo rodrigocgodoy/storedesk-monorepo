@@ -143,7 +143,12 @@ export const movementSchema = z.object({
 })
 
 export const sessionDetailSchema = reviewSessionSchema.extend({
-  movements: z.array(movementSchema),
+  movements: z.array(
+    movementSchema.extend({
+      /** Who made the movement. */
+      userName: z.string(),
+    }),
+  ),
   /** Sales by payment method (cash, Pix and card), completed sales only. */
   paymentsByMethod: z.array(
     z.object({

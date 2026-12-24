@@ -28686,6 +28686,9 @@
                           },
                           "occurredAt": {
                             "type": "string"
+                          },
+                          "userName": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -28695,7 +28698,8 @@
                           "reason",
                           "userId",
                           "saleId",
-                          "occurredAt"
+                          "occurredAt",
+                          "userName"
                         ],
                         "additionalProperties": false
                       }
@@ -30912,6 +30916,30 @@
             },
             "in": "query",
             "name": "cashSessionId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "query",
+            "name": "registerId",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CASH",
+                "PIX",
+                "DEBIT_CARD",
+                "CREDIT_CARD"
+              ]
+            },
+            "in": "query",
+            "name": "paymentMethod",
             "required": false
           },
           {
@@ -40996,6 +41024,50 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
+                    "previous": {
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "type": "string"
+                        },
+                        "until": {
+                          "type": "string"
+                        },
+                        "revenueCents": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "grossProfitCents": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "salesCount": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "averageTicketCents": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to",
+                        "until",
+                        "revenueCents",
+                        "grossProfitCents",
+                        "salesCount",
+                        "averageTicketCents"
+                      ],
+                      "additionalProperties": false
+                    },
                     "salesByHour": {
                       "type": "array",
                       "items": {
@@ -41107,6 +41179,31 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "imageKey": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "imageUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "stockQuantityMilli": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -41117,7 +41214,10 @@
                           "revenueCents",
                           "cogsCents",
                           "grossProfitCents",
-                          "marginBps"
+                          "marginBps",
+                          "imageKey",
+                          "imageUrl",
+                          "stockQuantityMilli"
                         ],
                         "additionalProperties": false
                       }
@@ -41240,6 +41340,7 @@
                     "grossProfitCents",
                     "salesCount",
                     "averageTicketCents",
+                    "previous",
                     "salesByHour",
                     "paymentMethods",
                     "topProducts",
@@ -41873,6 +41974,31 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "imageKey": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "imageUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "stockQuantityMilli": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -41883,7 +42009,10 @@
                           "revenueCents",
                           "cogsCents",
                           "grossProfitCents",
-                          "marginBps"
+                          "marginBps",
+                          "imageKey",
+                          "imageUrl",
+                          "stockQuantityMilli"
                         ],
                         "additionalProperties": false
                       }
@@ -42193,6 +42322,31 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "imageKey": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "imageUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "stockQuantityMilli": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -42203,7 +42357,10 @@
                           "revenueCents",
                           "cogsCents",
                           "grossProfitCents",
-                          "marginBps"
+                          "marginBps",
+                          "imageKey",
+                          "imageUrl",
+                          "stockQuantityMilli"
                         ],
                         "additionalProperties": false
                       }

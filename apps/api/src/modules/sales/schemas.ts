@@ -87,6 +87,10 @@ export const listSalesQuerySchema = paginationQuerySchema.extend({
   /** Exclusive upper bound on the sale time. */
   to: z.string().datetime().optional(),
   cashSessionId: uuid.optional(),
+  /** The register (drawer) where the sale was made, over all its sessions. */
+  registerId: uuid.optional(),
+  /** Sales with at least one payment of this method (split sales included). */
+  paymentMethod: paymentMethod.optional(),
   /** The cashier who made the sale. */
   operatorId: uuid.optional(),
   status: z.enum(['COMPLETED', 'CANCELLED']).optional(),
