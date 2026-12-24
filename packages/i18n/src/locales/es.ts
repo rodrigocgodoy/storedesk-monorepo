@@ -585,9 +585,20 @@ export const es = {
     store: {
       switch: 'Cambiar de tienda',
       lockedHint: 'Termina o vacía las ventas abiertas para cambiar de tienda.',
+      signOutConfirm: {
+        title: '¿Salir con una venta abierta?',
+        body: 'Hay artículos en el carrito o ventas en espera. Quedan guardados en este equipo hasta cerrar la caja.',
+        stay: 'Seguir vendiendo',
+        leave: 'Salir de todos modos',
+      },
       signOut: 'Salir',
       loading: 'Cargando la tienda…',
       none: 'Tu cuenta aún no pertenece a ninguna tienda.',
+    },
+    error: {
+      title: 'No se pudo abrir la caja',
+      body: 'El servidor no respondió. Las ventas guardadas en este equipo siguen a salvo.',
+      retry: 'Intentar de nuevo',
     },
     connection: {
       online: 'Conectado',
@@ -626,6 +637,7 @@ export const es = {
       stockHint: 'stock por talla',
       weight: 'Peso en gramos',
       available: 'Disponible: {{quantity}} kg',
+      overStock: 'El peso supera el stock: solo quedan {{quantity}} kg.',
       add: 'Añadir · {{amount}}',
     },
     cart: {

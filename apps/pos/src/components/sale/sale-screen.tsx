@@ -23,6 +23,7 @@ import {
   toCartLine,
   totalCents,
 } from '@/lib/cart'
+import { cartStorageKey } from '@/lib/cart-storage'
 import {
   inCategory,
   matchesSearch,
@@ -50,7 +51,9 @@ export function SaleScreen({
   const { t } = useTranslation('pos')
   const { products, categories, isPending, isError, refetch } =
     useCatalog(storeId)
-  const { lines, orderDiscountCents, held, dispatch } = useCart()
+  const { lines, orderDiscountCents, held, dispatch } = useCart(
+    cartStorageKey(storeId, session.id),
+  )
   const [discount, setDiscount] = useState<'order' | string | null>(null)
   const [category, setCategory] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -216,7 +219,10 @@ export function SaleScreen({
     <div className="grid h-dvh grid-cols-[232px_minmax(0,1fr)_372px] overflow-hidden [grid-template-areas:'rail_main_cart'] max-[1180px]:grid-cols-[minmax(0,1fr)_330px] max-[1180px]:grid-rows-[auto_minmax(0,1fr)] max-[1180px]:[grid-template-areas:'rail_rail'_'main_cart']">
       <header className="flex min-h-0 flex-col gap-5 border-r px-4 pt-5.5 pb-4 [grid-area:rail] max-[1180px]:flex-row max-[1180px]:items-center max-[1180px]:gap-3 max-[1180px]:border-r-0 max-[1180px]:border-b max-[1180px]:py-3">
         <Logo />
-        <StoreMenu locked={lines.length > 0 || held.length > 0} />
+        <StoreMenu
+          locked={lines.length > 0 || held.length > 0}
+          hasOpenSale={lines.length > 0 || held.length > 0}
+        />
         <CategoryList
           categories={categories}
           products={products}

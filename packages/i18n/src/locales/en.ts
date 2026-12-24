@@ -571,9 +571,20 @@ export const en = {
     store: {
       switch: 'Switch store',
       lockedHint: 'Finish or clear open sales to switch store.',
+      signOutConfirm: {
+        title: 'Sign out with an open sale?',
+        body: 'There are items in the cart or sales on hold. They stay saved on this computer until the register is closed.',
+        stay: 'Keep selling',
+        leave: 'Sign out anyway',
+      },
       signOut: 'Sign out',
       loading: 'Loading the store…',
       none: 'Your account is not part of any store yet.',
+    },
+    error: {
+      title: 'The register could not open',
+      body: 'The server did not answer. Sales saved on this computer are still safe.',
+      retry: 'Try again',
     },
     connection: {
       online: 'Online',
@@ -612,6 +623,7 @@ export const en = {
       stockHint: 'stock per size',
       weight: 'Weight in grams',
       available: 'Available: {{quantity}} kg',
+      overStock: 'That weight is above the stock: only {{quantity}} kg left.',
       add: 'Add · {{amount}}',
     },
     cart: {

@@ -582,9 +582,20 @@ export const ptBR = {
     store: {
       switch: 'Trocar de loja',
       lockedHint: 'Finalize ou limpe as vendas abertas para trocar de loja.',
+      signOutConfirm: {
+        title: 'Sair com uma venda aberta?',
+        body: 'Há itens no carrinho ou vendas em espera. Eles ficam guardados neste computador até o caixa ser fechado.',
+        stay: 'Continuar vendendo',
+        leave: 'Sair mesmo assim',
+      },
       signOut: 'Sair',
       loading: 'Carregando a loja…',
       none: 'Sua conta ainda não participa de nenhuma loja.',
+    },
+    error: {
+      title: 'Não foi possível abrir o caixa',
+      body: 'O servidor não respondeu. Suas vendas guardadas neste computador continuam salvas.',
+      retry: 'Tentar de novo',
     },
     connection: {
       online: 'Conectado',
@@ -623,6 +634,7 @@ export const ptBR = {
       stockHint: 'estoque por tamanho',
       weight: 'Peso em gramas',
       available: 'Disponível: {{quantity}} kg',
+      overStock: 'O peso passa do estoque: só há {{quantity}} kg.',
       add: 'Adicionar · {{amount}}',
     },
     cart: {
