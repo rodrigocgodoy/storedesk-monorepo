@@ -60,3 +60,16 @@ findings. This records the choice made for each and why.
   Known gap: `get-full-organization`, used by the app, still returns members and
   invitations to every member; hiding it needs the screen guard (front, M4).
 - Purchases refuse receipts older than five years and archived variants.
+
+## Follow-up (`fix/m2-qa-2`)
+
+- `get-full-organization` is still answered to every member (the cashier app and
+  the store switcher need the store), but `members` and `invitations` come back
+  empty for everyone except the owner.
+- Removing or replacing a product photo deletes the stored file once no product
+  or variant of the store points at it. Deletion is best-effort: a storage
+  failure leaves an orphan file and the request still succeeds.
+- The larger rate-limit budget now needs a live session: the cookie signature is
+  checked first, then the session row, cached for 60 s. A revoked session can
+  keep the larger budget for up to that minute; the routes reject it anyway.
+- Purchases carry `receivedByName`, looked up from `receivedById`.
