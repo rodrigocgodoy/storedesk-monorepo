@@ -195,6 +195,38 @@ describeDb('catalog API (integração)', () => {
       expect(managerList.total).toBe(1)
     })
 
+    it('category names that differ only by case cannot coexist', async () => {
+      const one = await as(app, a.manager).post('/categories', {
+        name: 'Drinks',
+      })
+      expect(one.statusCode).toBe(201)
+      const dup = await as(app, a.manager).post('/categories', {
+        name: 'drinks',
+      })
+      expect(dup.statusCode).toBe(409)
+      const other = await as(app, a.manager).post('/categories', {
+        name: 'Food',
+      })
+      const rename = await as(app, a.manager).patch(
+        `/categories/${other.json().id}`,
+        { name: 'DRINKS' },
+      )
+      expect(rename.statusCode).toBe(409)
+      // the same category may change its own case
+      const own = await as(app, a.manager).patch(
+        `/categories/${one.json().id}`,
+        {
+          name: 'DRINKS',
+        },
+      )
+      expect(own.statusCode).toBe(200)
+      // another store is unaffected
+      const b2 = await as(app, b.manager).post('/categories', {
+        name: 'drinks',
+      })
+      expect(b2.statusCode).toBe(201)
+    })
+
     it('categories: tree, unique name, no cycles, delete detaches products', async () => {
       const root = (await as(app, a.manager)
         .post('/categories', { name: 'Clothes' })
