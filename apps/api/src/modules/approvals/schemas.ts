@@ -4,7 +4,9 @@ import { problemSchema } from '@/utils/problem.js'
 /** Problem body plus the extension members of approval errors. */
 export const approvalErrorSchema = problemSchema.extend({
   code: z.string().optional(),
-  reason: z.enum(['discount', 'stock', 'cancel', 'withdrawal', 'return']).optional(),
+  reason: z
+    .enum(['discount', 'stock', 'cancel', 'withdrawal', 'return', 'quickProduct'])
+    .optional(),
   retryAfterSeconds: z.number().int().optional(),
 })
 

@@ -1,3 +1,4 @@
+import { prisma } from '@repo/database'
 import type { FastifyInstance } from 'fastify'
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
 import { buildTestApp } from './helpers/build-app.js'
@@ -90,6 +91,7 @@ describeDb('quick product registration', () => {
         })
       ).statusCode,
     ).toBe(400)
+    // a cashier alone is refused (see the PIN test below)
     expect(
       (await as(app, a.cashier).post('/products/quick', body)).statusCode,
     ).toBe(403)
@@ -102,5 +104,37 @@ describeDb('quick product registration', () => {
         })
       ).statusCode,
     ).toBe(401)
+  })
+
+  it('a cashier registers a product only with the manager PIN', async () => {
+    await as(app, a.manager).put('/approval-pin', { pin: '4321' })
+    const none = await as(app, a.cashier).post('/products/quick', body)
+    expect(none.statusCode).toBe(403)
+    expect(none.json()).toMatchObject({
+      code: 'approval_required',
+      reason: 'quickProduct',
+    })
+    const wrong = await as(app, a.cashier).post('/products/quick', {
+      ...body,
+      approval: { pin: '0000' },
+    })
+    expect(wrong.statusCode).toBe(403)
+    const ok = await as(app, a.cashier).post('/products/quick', {
+      ...body,
+      approval: { pin: '4321' },
+    })
+    expect(ok.statusCode).toBe(201)
+    const log = await prisma.auditLogs.findFirstOrThrow({
+      where: { action: 'product.quick_create' },
+    })
+    expect(log.metadata).toMatchObject({ approvedById: a.manager.userId })
+    // other store's PIN does not work here
+    await as(app, b.manager).put('/approval-pin', { pin: '9999' })
+    const other = await as(app, a.cashier).post('/products/quick', {
+      ...body,
+      barcode: '7891234567802',
+      approval: { pin: '9999' },
+    })
+    expect(other.statusCode).toBe(403)
   })
 })

@@ -24,6 +24,7 @@ import {
   productParamsSchema,
   productResponseSchema,
   quickProductBodySchema,
+  quickProductErrorSchema,
   setImageBodySchema,
   updateCategoryBodySchema,
   updateProductBodySchema,
@@ -244,26 +245,35 @@ export const catalogRoute = tp(async scope => {
   scope.post(
     '/products/quick',
     {
-      preValidation: storeGuard(scope, { catalog: ['create'] }),
+      preValidation: storeGuard(scope, { sale: ['read'] }),
       schema: {
         tags: ['Catalog'],
         operationId: 'createQuickProduct',
         summary:
-          'Register an unknown barcode in one request: name, price and code',
+          'Register an unknown barcode in one request: name, price and code (cashier: manager PIN)',
         body: quickProductBodySchema,
         response: {
           201: productResponseSchema,
           400: catalogErrorSchema,
-          ...readErrors,
+          401: catalogErrorSchema,
+          403: quickProductErrorSchema,
+          404: catalogErrorSchema,
           409: catalogErrorSchema,
+          429: quickProductErrorSchema,
         },
       },
     },
     async (request, reply) => {
       const ctx = await requireStore(scope, request, reply, {
-        catalog: ['create'],
+        sale: ['read'],
       })
       if (!ctx) return reply
+      // Owner and manager approve themselves; a cashier needs the manager PIN.
+      const { approverId } = await scope.services.approvals.resolve(
+        ctx,
+        request.body.approval?.pin,
+        'quickProduct',
+      )
       const product = await catalog.createQuickProduct(
         ctx.organizationId,
         ctx.userId,
@@ -279,6 +289,7 @@ export const catalogRoute = tp(async scope => {
           name: product.name,
           priceCents: request.body.priceCents,
           barcode: request.body.barcode,
+          approvedById: approverId,
         },
         ...requestMeta(request),
       })
