@@ -1,5 +1,5 @@
 import { createSale } from '@repo/api-client/hooks'
-import { type ApiProblem, parseApiError } from './api-error'
+import { type ApiProblem, isUnreachable, parseApiError } from './api-error'
 import { replayDiffers } from './replay'
 import type { SaleBody } from './sale'
 
@@ -34,7 +34,8 @@ export type SubmitOutcome =
 
 /** Maps a failed `POST /sales` to the one thing the screen must do next. */
 export function classifySaleError(problem: ApiProblem): SubmitOutcome {
-  if (problem.network) return { kind: 'network' }
+  // A gateway error or a timeout: the server is in trouble, not the sale.
+  if (isUnreachable(problem.status)) return { kind: 'network' }
   switch (problem.code) {
     case 'approval_required':
       return { kind: 'approval', reason: problem.reason }

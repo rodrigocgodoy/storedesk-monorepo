@@ -34,6 +34,17 @@ describe('API reachability', () => {
     expect(result.current).toBe(true)
   })
 
+  it('counts gateway errors as offline', async () => {
+    const { result } = renderHook(() => useConnected())
+    for (const status of [502, 503, 504]) {
+      answer(200)
+      await ask()
+      answer(status)
+      await ask()
+      expect(result.current).toBe(false)
+    }
+  })
+
   it('stays online when the API refuses with an error status', async () => {
     const { result } = renderHook(() => useConnected())
     answer(403)

@@ -648,6 +648,8 @@ export const es = {
       offline: 'Sin conexión',
       offlineQueue_one: 'Sin conexión · {{count}} venta en cola',
       offlineQueue_other: 'Sin conexión · {{count}} ventas en cola',
+      queued_one: '{{count}} venta en cola',
+      queued_other: '{{count}} ventas en cola',
       sending_one: 'Enviando {{count}} venta…',
       sending_other: 'Enviando {{count}} ventas…',
     },

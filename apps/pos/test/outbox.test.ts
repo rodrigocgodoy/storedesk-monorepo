@@ -7,7 +7,12 @@ import {
   removeFromOutbox,
 } from '@/lib/outbox'
 import { buildSaleBody } from '@/lib/sale'
-import { syncOutbox } from '@/lib/sync-outbox'
+import {
+  isSyncing,
+  resetSyncBackoff,
+  syncIsDue,
+  syncOutbox,
+} from '@/lib/sync-outbox'
 
 const api = vi.hoisted(() => ({ createSale: vi.fn() }))
 vi.mock('@repo/api-client/hooks', () => api)
@@ -102,6 +107,40 @@ describe('outbox', () => {
     expect(await syncOutbox('st')).toMatchObject({ sent: 0, stopped: true })
     expect(api.createSale).toHaveBeenCalledTimes(1)
     expect(await listOutbox('st')).toHaveLength(2)
+  })
+
+  it('keeps the queue on a 503 and waits longer before each new try', async () => {
+    await enqueueSale(entry('1', '2026-12-24T10:01:00Z'))
+    api.createSale.mockRejectedValue(problem(503))
+    resetSyncBackoff()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      await syncOutbox('st')
+      expect(await listOutbox('st')).toMatchObject([{ state: 'pending' }])
+      expect(syncIsDue()).toBe(false)
+      vi.advanceTimersByTime(10_000)
+      expect(syncIsDue()).toBe(true)
+      await syncOutbox('st')
+      vi.advanceTimersByTime(10_000)
+      expect(syncIsDue()).toBe(false)
+      expect(isSyncing()).toBe(false)
+    } finally {
+      vi.useRealTimers()
+      resetSyncBackoff()
+    }
+  })
+
+  it('reports a result once when two callers ask at the same time', async () => {
+    await enqueueSale(entry('1', '2026-12-24T10:01:00Z'))
+    api.createSale.mockResolvedValue({
+      status: 201,
+      data: { hasStockConflict: false },
+    })
+    const [first, second] = await Promise.all([
+      syncOutbox('st'),
+      syncOutbox('st'),
+    ])
+    expect(first.sent + second.sent).toBe(1)
   })
 
   it('moves a 422 sale to problems and goes on with the next', async () => {

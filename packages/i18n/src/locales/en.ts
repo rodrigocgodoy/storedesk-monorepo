@@ -631,6 +631,8 @@ export const en = {
       offline: 'Offline',
       offlineQueue_one: 'Offline · {{count}} sale queued',
       offlineQueue_other: 'Offline · {{count}} sales queued',
+      queued_one: '{{count}} sale queued',
+      queued_other: '{{count}} sales queued',
       sending_one: 'Sending {{count}} sale…',
       sending_other: 'Sending {{count}} sales…',
     },

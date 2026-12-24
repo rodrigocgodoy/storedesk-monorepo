@@ -18,6 +18,43 @@ export interface SyncResult {
 }
 
 let running: Promise<SyncResult> | null = null
+const runningListeners = new Set<() => void>()
+const setRunning = (next: Promise<SyncResult> | null) => {
+  running = next
+  for (const listener of runningListeners) listener()
+}
+
+export const isSyncing = () => running !== null
+export function onSyncingChange(listener: () => void) {
+  runningListeners.add(listener)
+  return () => {
+    runningListeners.delete(listener)
+  }
+}
+
+/** Waits between attempts while the server is in trouble: 10 s, 20 s, 30 s. */
+const BACKOFF_MS = 10_000
+const MAX_BACKOFF_MS = 30_000
+let failures = 0
+let retryAt = 0
+
+export const syncIsDue = () => Date.now() >= retryAt
+export function resetSyncBackoff() {
+  failures = 0
+  retryAt = 0
+}
+function backOff() {
+  failures++
+  retryAt = Date.now() + Math.min(MAX_BACKOFF_MS, BACKOFF_MS * failures)
+}
+window.addEventListener('online', resetSyncBackoff)
+
+const nothing = (): SyncResult => ({
+  sent: 0,
+  conflicts: 0,
+  problems: 0,
+  stopped: false,
+})
 
 /** What the server answered for a queued sale sent from this tab. */
 export interface SentSale {
@@ -95,15 +132,15 @@ async function replay(
   return 'stop'
 }
 
-/** Sends the queue in order, once at a time. Safe to call from anywhere. */
+/**
+ * Sends the queue in order, once at a time. Safe to call from anywhere: a call
+ * made while one is running waits for it and reports nothing, so each result is
+ * announced once.
+ */
 export function syncOutbox(storeId: string): Promise<SyncResult> {
-  running ??= (async () => {
-    const result: SyncResult = {
-      sent: 0,
-      conflicts: 0,
-      problems: 0,
-      stopped: false,
-    }
+  if (running) return running.then(nothing)
+  const run = (async () => {
+    const result = nothing()
     try {
       for (const entry of await listOutbox(storeId)) {
         if (entry.state !== 'pending') continue
@@ -118,10 +155,13 @@ export function syncOutbox(storeId: string): Promise<SyncResult> {
           if (outcome === 'conflict') result.conflicts++
         }
       }
+      if (result.stopped) backOff()
+      else resetSyncBackoff()
     } finally {
-      running = null
+      setRunning(null)
     }
     return result
   })()
-  return running
+  setRunning(run)
+  return run
 }

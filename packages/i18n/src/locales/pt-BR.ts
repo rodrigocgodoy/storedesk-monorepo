@@ -644,6 +644,8 @@ export const ptBR = {
       offline: 'Sem conexão',
       offlineQueue_one: 'Sem conexão · {{count}} venda na fila',
       offlineQueue_other: 'Sem conexão · {{count}} vendas na fila',
+      queued_one: '{{count}} venda na fila',
+      queued_other: '{{count}} vendas na fila',
       sending_one: 'Enviando {{count}} venda…',
       sending_other: 'Enviando {{count}} vendas…',
     },

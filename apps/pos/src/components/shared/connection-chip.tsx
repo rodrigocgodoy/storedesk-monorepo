@@ -1,7 +1,7 @@
 import { cn } from '@repo/ui/lib/utils'
 import { useTranslation } from 'react-i18next'
 import { useConnected } from '@/hooks/use-online-status'
-import { useOutboxCount } from '@/hooks/use-outbox'
+import { useOutboxCount, useSyncing } from '@/hooks/use-outbox'
 import { Crossfade } from './crossfade'
 
 export function ConnectionChip({ onAccent }: { onAccent?: boolean }) {
@@ -9,6 +9,7 @@ export function ConnectionChip({ onAccent }: { onAccent?: boolean }) {
   // Offline when the browser says so, or when the API stopped answering.
   const online = useConnected()
   const queued = useOutboxCount()
+  const sending = useSyncing()
 
   return (
     <div
@@ -34,7 +35,9 @@ export function ConnectionChip({ onAccent }: { onAccent?: boolean }) {
         showSecond={!online}
         first={
           queued > 0
-            ? t('connection.sending', { count: queued })
+            ? t(sending ? 'connection.sending' : 'connection.queued', {
+                count: queued,
+              })
             : t('connection.online')
         }
         second={

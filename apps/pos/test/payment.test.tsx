@@ -219,6 +219,15 @@ describe('PaymentScreen: one request id per sale', () => {
     expect(queued.body.occurredAt).toEqual(expect.any(String))
   })
 
+  it.each([502, 503, 504])('queues the sale on a %i', async status => {
+    api.createSale.mockImplementationOnce(() => problem(status, {}))
+    const { onDone } = await mount()
+    await click(/Receber/)
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(onDone.mock.calls[0][0].queued).toBe(true)
+    expect(await listOutbox('store-1')).not.toHaveLength(0)
+  })
+
   it('does not even try the server when the browser is offline', async () => {
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     const { onDone } = await mount()
