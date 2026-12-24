@@ -6,10 +6,12 @@ import { betterAuthRoute } from '@/modules/better-auth/route.js'
 import { cashSessionsRoute } from '@/modules/cash-sessions/route.js'
 import { catalogRoute } from '@/modules/catalog/route.js'
 import { entitlementsRoute } from '@/modules/entitlements/route.js'
+import { financeRoute } from '@/modules/finance/route.js'
 import { meRoute } from '@/modules/me/route.js'
 import { notificationsRoute } from '@/modules/notifications/route.js'
 import { paymentRoute } from '@/modules/payment/route.js'
 import { purchasesRoute } from '@/modules/purchases/route.js'
+import { reportsRoute } from '@/modules/reports/route.js'
 import { salesRoute } from '@/modules/sales/route.js'
 import { stockRoute } from '@/modules/stock/route.js'
 import { storageRoute } from '@/modules/storage/route.js'
@@ -35,4 +37,6 @@ export const routesPlugin = tp(async app => {
   await app.register(approvalsRoute)
   await app.register(cashSessionsRoute)
   await app.register(salesRoute)
+  await app.register(financeRoute)
+  await app.register(reportsRoute)
 })

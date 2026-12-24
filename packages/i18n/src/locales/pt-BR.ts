@@ -524,6 +524,22 @@ export const ptBR = {
     hasReturns: 'Uma venda com devolução não pode ser cancelada.',
     noSessionForRefund: 'Abra um caixa para devolver o dinheiro.',
   },
+  finance: {
+    entryNotFound: 'Lançamento não encontrado',
+    categoryNotFound: 'Categoria financeira não encontrada',
+    entryNotOpen: 'Este lançamento não está mais em aberto',
+    entryAlreadyCancelled: 'Este lançamento já está cancelado',
+    categoryMismatch: 'A categoria não combina com o tipo do lançamento',
+    categoryArchived: 'Esta categoria está arquivada',
+    categoryNameTaken: 'Já existe uma categoria com este nome',
+    systemCategory: 'Categorias padrão não podem ser arquivadas',
+    feeRuleOverlap: 'Esta faixa de parcelas se sobrepõe a outra regra',
+    installmentsOnlyCredit:
+      'Somente regras de cartão de crédito podem ter parcelas',
+    futurePayment: 'A data de pagamento não pode ser no futuro',
+    supplierNotFound: 'Fornecedor não encontrado',
+    invalidPeriod: 'Período inválido',
+  },
   purchase: {
     variantArchived:
       'Um item desta compra está arquivado. Restaure-o primeiro.',

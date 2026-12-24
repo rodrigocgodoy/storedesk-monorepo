@@ -25,6 +25,10 @@ export const statement = {
   register: ['read', 'manage'],
   approvalPin: ['manage'],
   audit: ['read'],
+  // Back-office money: accounts payable/receivable, cash flow, profit and loss.
+  finance: ['read', 'manage'],
+  report: ['read'],
+  cardFee: ['manage'],
 } as const
 
 export const ac = createAccessControl(statement)
@@ -54,6 +58,8 @@ export const manager = ac.newRole({
   cashSession: ['open', 'review'],
   register: ['read'],
   approvalPin: ['manage'],
+  finance: ['read', 'manage'],
+  report: ['read'],
 })
 
 /** Owner: everything. */
@@ -67,6 +73,9 @@ export const owner = ac.newRole({
   cashSession: ['open', 'review'],
   register: ['read', 'manage'],
   approvalPin: ['manage'],
+  finance: ['read', 'manage'],
+  report: ['read'],
+  cardFee: ['manage'],
   // The trail names who did what: the owner reads it, nobody else.
   audit: ['read'],
 })

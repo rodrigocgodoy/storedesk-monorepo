@@ -107,6 +107,8 @@ export const reviewSessionSchema = operatorSessionSchema.extend({
   differenceCents: z.number().int().nullable(),
   countBreakdown: z.record(z.string(), z.number()).nullable(),
   closingNotes: z.string().nullable(),
+  /** Sales of the session minus their recorded cost. Never sent to cashiers. */
+  grossProfitCents: z.number().int(),
 })
 
 /** Close and open answer with whichever shape the caller may see. */

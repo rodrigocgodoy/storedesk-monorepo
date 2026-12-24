@@ -1,3 +1,4 @@
+import { getSessionsGrossProfit } from '@/modules/reports/service.js'
 import { tp } from '@/utils/fastify.js'
 import { requireStore, type StoreContext, storeGuard } from '@/utils/store.js'
 import {
@@ -45,6 +46,7 @@ function operatorView(s: SessionWithRegister) {
 function reviewView(
   s: SessionWithRegister,
   names: Names,
+  profits: Map<string, number>,
   liveExpected?: number,
 ) {
   const expected = s.expectedCents ?? liveExpected ?? null
@@ -57,6 +59,7 @@ function reviewView(
     differenceCents: s.differenceCents,
     countBreakdown: (s.countBreakdown as Record<string, number> | null) ?? null,
     closingNotes: s.closingNotes,
+    grossProfitCents: profits.get(s.id) ?? 0,
   }
 }
 
@@ -88,7 +91,8 @@ export const cashSessionsRoute = tp(async scope => {
     const names = await cashSessions.names([s.openedById, s.closedById])
     const live =
       s.status === 'OPEN' ? await cashSessions.liveExpected(s.id) : undefined
-    return reviewView(s, names, live)
+    const profits = await getSessionsGrossProfit(ctx.organizationId, [s.id])
+    return reviewView(s, names, profits, live)
   }
 
   // ── Registers ─────────────────────────────────────────────────────────────
@@ -310,6 +314,10 @@ export const cashSessionsRoute = tp(async scope => {
       const names = await cashSessions.names(
         items.flatMap(s => [s.openedById, s.closedById]),
       )
+      const profits = await getSessionsGrossProfit(
+        ctx.organizationId,
+        items.map(s => s.id),
+      )
       const live = new Map(
         await Promise.all(
           items
@@ -320,7 +328,7 @@ export const cashSessionsRoute = tp(async scope => {
         ),
       )
       return reply.status(200).send({
-        items: items.map(s => reviewView(s, names, live.get(s.id))),
+        items: items.map(s => reviewView(s, names, profits, live.get(s.id))),
         total,
         page: request.query.page,
         pageSize: request.query.pageSize,
@@ -351,12 +359,15 @@ export const cashSessionsRoute = tp(async scope => {
         session.openedById,
         session.closedById,
       ])
+      const profits = await getSessionsGrossProfit(ctx.organizationId, [
+        session.id,
+      ])
       const live =
         session.status === 'OPEN'
           ? await cashSessions.liveExpected(session.id)
           : undefined
       return reply.status(200).send({
-        ...reviewView(session, names, live),
+        ...reviewView(session, names, profits, live),
         movements: session.movements.map(movementView),
         paymentsByMethod: payments.map(p => ({
           method: p.method,

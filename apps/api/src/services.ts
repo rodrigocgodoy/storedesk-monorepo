@@ -7,6 +7,7 @@ import { BetterAuthService } from '@/modules/better-auth/service.js'
 import { CashSessionService } from '@/modules/cash-sessions/service.js'
 import { CatalogService } from '@/modules/catalog/service.js'
 import { EntitlementsService } from '@/modules/entitlements/service.js'
+import { FinanceService } from '@/modules/finance/service.js'
 import { MeService } from '@/modules/me/service.js'
 import { NotificationService } from '@/modules/notifications/service.js'
 import { PaymentService } from '@/modules/payment/service.js'
@@ -38,6 +39,7 @@ declare module 'fastify' {
       approvals: ApprovalService
       cashSessions: CashSessionService
       sales: SaleService
+      finance: FinanceService
     }
   }
 }
@@ -69,5 +71,6 @@ export function createServices(): FastifyInstance['services'] {
     approvals,
     cashSessions: new CashSessionService(),
     sales: new SaleService(approvals, stock),
+    finance: new FinanceService(),
   }
 }
