@@ -20,8 +20,11 @@ type Metric = {
   allowed: boolean
 }
 
-/** Métricas medidas (com contador). `seats` é contagem viva — não se "consome". */
-const isMetered = (metric: string) => metric !== 'seats'
+/**
+ * Métricas que o cliente pode consumir. `seats` é contagem viva e as métricas de
+ * IA (`ai*`) só o servidor mede — o `/entitlements/track` as recusa.
+ */
+const isMetered = (metric: string) => metric === 'apiCalls'
 
 /**
  * Card "Uso do plano" (#7 Entitlements): mostra consumo vs limite por métrica do
@@ -38,6 +41,8 @@ export function PlanUsageCard() {
   if (metrics.length === 0) return null
 
   async function consume(metric: string) {
+    // Only metrics `isMetered` accepts reach here; the server enforces it too.
+    if (metric !== 'apiCalls') return
     try {
       const res = await track.mutateAsync({ data: { metric } })
       const q = res.data

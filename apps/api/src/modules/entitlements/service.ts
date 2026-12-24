@@ -100,11 +100,73 @@ export class EntitlementsService {
   }
 
   /**
-   * Consome `amount` de uma métrica medida, de forma atômica e dentro da quota:
-   * lê, valida e grava na mesma transação. Se já estourou, NÃO incrementa e
-   * devolve `allowed=false`. Em sucesso devolve `allowed=true` (mesmo que o
-   * consumo atinja o limite — `remaining` reflete o novo estado). Métricas de
-   * contagem viva (seats) não são "consumidas" — caem no `checkQuota`.
+   * Reserves `amount` of a metered metric with ONE conditional statement, so two
+   * concurrent callers can never both pass the limit (no read-then-write):
+   *
+   *   UPDATE usage_counters SET used = used + amount
+   *    WHERE …key… AND used <= limit - amount
+   *
+   * The row is created first (`used = 0`, skip if it exists). `limit` and
+   * `period` default to the plan's limit and the current month; the AI code
+   * passes its own for per-day and per-visitor counters. Returns the new state
+   * with `allowed=false` (and nothing counted) when it does not fit.
+   */
+  async reserve(
+    orgId: string,
+    metric: string,
+    amount = 1,
+    options: { limit?: number | null; period?: string } = {},
+  ): Promise<QuotaResult & { period: string }> {
+    const limit =
+      options.limit !== undefined
+        ? options.limit
+        : numericLimit(await this.getFeatures(orgId), metric)
+    const period = options.period ?? monthKey()
+    const key = { organizationId: orgId, metric, period }
+
+    await prisma.usageCounters.createMany({
+      data: [{ ...key, used: 0 }],
+      skipDuplicates: true,
+    })
+    const unlimited = limit === null || limit < 0
+    const counted = await prisma.usageCounters.updateMany({
+      where: unlimited ? key : { ...key, used: { lte: limit - amount } },
+      data: { used: { increment: amount } },
+    })
+    const row = await prisma.usageCounters.findUnique({
+      where: { organizationId_metric_period: key },
+    })
+    const used = row?.used ?? 0
+    return {
+      ...evaluateQuota(limit, used, metric),
+      // Reaching the limit with this very call is still a success.
+      allowed: counted.count === 1,
+      period,
+    }
+  }
+
+  /**
+   * Gives back (`delta < 0`) or adds (`delta > 0`) to a counter after the real
+   * amount is known: a failed model call refunds its reservation, a finished
+   * one settles the real spend against the estimate. Never goes below zero.
+   */
+  async adjust(
+    orgId: string,
+    metric: string,
+    period: string,
+    delta: number,
+  ): Promise<void> {
+    if (delta === 0) return
+    const key = { organizationId: orgId, metric, period }
+    await prisma.usageCounters.updateMany({
+      where: delta < 0 ? { ...key, used: { gte: -delta } } : key,
+      data: { used: { increment: delta } },
+    })
+  }
+
+  /**
+   * Consume `amount` of a metered metric within the plan's quota. Atomic (see
+   * `reserve`). Live-count metrics (seats) are not consumed: `checkQuota`.
    */
   async consume(
     orgId: string,
@@ -112,28 +174,11 @@ export class EntitlementsService {
     amount = 1,
   ): Promise<QuotaResult> {
     if (LIVE_METRICS.has(metric)) return this.checkQuota(orgId, metric)
-
-    const limit = numericLimit(await this.getFeatures(orgId), metric)
-    const period = monthKey()
-    const where = {
-      organizationId_metric_period: { organizationId: orgId, metric, period },
-    }
-
-    return prisma.$transaction(async tx => {
-      const existing = await tx.usageCounters.findUnique({ where })
-      const used = existing?.used ?? 0
-      const pre = evaluateQuota(limit, used, metric)
-      if (!pre.allowed) return pre // estourou — não incrementa
-
-      const next = used + amount
-      await tx.usageCounters.upsert({
-        where,
-        create: { organizationId: orgId, metric, period, used: next },
-        update: { used: next },
-      })
-      // Consumo bem-sucedido: `allowed=true` (atingir o limite agora não torna
-      // este consumo inválido). `remaining` já reflete o novo total.
-      return { ...evaluateQuota(limit, next, metric), allowed: true }
-    })
+    const { period: _period, ...quota } = await this.reserve(
+      orgId,
+      metric,
+      amount,
+    )
+    return quota
   }
 }

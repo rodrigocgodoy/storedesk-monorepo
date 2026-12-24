@@ -7,6 +7,19 @@ import { prisma } from '../src/client.js'
  * loja do AbacatePay (`prod_...`, com o `cycle` correspondente) para habilitar
  * a recorrência nativa v2. Sem ele, a rota de assinatura responde erro claro.
  */
+/**
+ * AI quotas per store and month. Every plan declares all of them: a missing AI
+ * metric blocks the feature (it never means "unlimited"). `aiSpendMicroUsd` is
+ * the hard ceiling in millionths of a US dollar (2,000,000 = US$ 2).
+ */
+const aiFeatures = {
+  aiChat: 300,
+  aiExtraction: 150,
+  aiSummary: 60,
+  aiRestock: 30,
+  aiSpendMicroUsd: 2_000_000,
+}
+
 const plans = [
   {
     slug: 'starter',
@@ -16,7 +29,7 @@ const plans = [
     interval: 'MONTHLY',
     trialDays: 0,
     externalProductId: null,
-    features: { seats: 1, projects: 1, apiCalls: 1_000 },
+    features: { seats: 1, projects: 1, apiCalls: 1_000, ...aiFeatures },
     sortOrder: 0,
   },
   {
@@ -27,7 +40,7 @@ const plans = [
     interval: 'MONTHLY',
     trialDays: 7,
     externalProductId: null,
-    features: { seats: 5, projects: 20, apiCalls: 100_000 },
+    features: { seats: 5, projects: 20, apiCalls: 100_000, ...aiFeatures },
     sortOrder: 1,
   },
   {
@@ -38,7 +51,7 @@ const plans = [
     interval: 'ANNUALLY',
     trialDays: 7,
     externalProductId: null,
-    features: { seats: 5, projects: 20, apiCalls: 100_000 },
+    features: { seats: 5, projects: 20, apiCalls: 100_000, ...aiFeatures },
     sortOrder: 2,
   },
 ]

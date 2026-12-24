@@ -55,4 +55,34 @@ describeDb('EntitlementsService (integração)', () => {
     expect(q.unlimited).toBe(true)
     expect(q.allowed).toBe(true)
   })
+
+  it('métrica ai* ausente no plano bloqueia (fail closed)', async () => {
+    const org = await orgOnPlan({ seats: 5 })
+    const e = svc()
+    const q = await e.reserve(org.id, 'aiChat', 1)
+    expect(q.allowed).toBe(false)
+    expect((await e.checkQuota(org.id, 'aiChat')).allowed).toBe(false)
+  })
+
+  it('reserve é atômico: concorrência nunca passa do limite', async () => {
+    const org = await orgOnPlan({ aiChat: 3 })
+    const e = svc()
+    const results = await Promise.all(
+      Array.from({ length: 10 }, () => e.reserve(org.id, 'aiChat', 1)),
+    )
+    expect(results.filter(r => r.allowed)).toHaveLength(3)
+    const row = await prisma.usageCounters.findFirstOrThrow({
+      where: { organizationId: org.id, metric: 'aiChat' },
+    })
+    expect(row.used).toBe(3)
+  })
+
+  it('adjust devolve uma reserva', async () => {
+    const org = await orgOnPlan({ aiChat: 1 })
+    const e = svc()
+    const first = await e.reserve(org.id, 'aiChat', 1)
+    expect(first.allowed).toBe(true)
+    await e.adjust(org.id, 'aiChat', first.period, -1)
+    expect((await e.reserve(org.id, 'aiChat', 1)).allowed).toBe(true)
+  })
 })

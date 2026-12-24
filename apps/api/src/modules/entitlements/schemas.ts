@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { problemSchema } from '@/utils/problem.js'
+import { CLIENT_TRACKABLE_METRICS } from './quota.js'
 
 /** Resultado de quota de uma métrica (limite vs uso). `null` = ilimitado. */
 export const quotaSchema = z.object({
@@ -18,8 +19,11 @@ export const entitlementsResponseSchema = z.object({
 })
 
 export const trackBodySchema = z.object({
-  /** Métrica medida a consumir (ex.: "apiCalls"). */
-  metric: z.string().min(1),
+  /**
+   * Métrica medida a consumir. Lista fechada: métricas que custam dinheiro
+   * (`ai*`) só o servidor mede.
+   */
+  metric: z.enum(CLIENT_TRACKABLE_METRICS),
   /** Quantidade (default 1). */
   amount: z.number().int().positive().max(1000).optional(),
 })
