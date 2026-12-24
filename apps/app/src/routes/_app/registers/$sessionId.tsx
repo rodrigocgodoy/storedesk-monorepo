@@ -184,7 +184,7 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
                     )}
                     <span className="block text-muted-foreground text-xs">
                       {format.dateTime(movement.occurredAt)}
-                      {` · ${movement.userName}`}
+                      {movement.userName && ` · ${movement.userName}`}
                       {movement.reason && ` · ${movement.reason}`}
                     </span>
                   </span>
