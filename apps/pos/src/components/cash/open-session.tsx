@@ -1,9 +1,14 @@
+import { listCashSessions } from '@repo/api-client/hooks'
+import { useQuery } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CentsInput } from '@/components/shared/cents-input'
 import { ConnectionChip } from '@/components/shared/connection-chip'
 import { Logo } from '@/components/shared/logo'
+import { SignOutDialog } from '@/components/shared/sign-out-dialog'
 import { useCashActions } from '@/hooks/use-cash-session'
+import { useRole } from '@/hooks/use-role'
+import { useSignOut } from '@/hooks/use-sign-out'
 import { parseApiError } from '@/lib/api-error'
 
 /** Shown instead of the sale screen while no cash session is open. */
@@ -12,14 +17,26 @@ export function OpenSession({ storeId }: { storeId: string }) {
   const { open } = useCashActions(storeId)
   const [float, setFloat] = useState<number | null>(0)
   const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const { canManage } = useRole()
+  const leaving = useSignOut(storeId)
+  // Only owners and managers may list other people's sessions.
+  const holders = useQuery({
+    queryKey: ['pos', storeId, 'open-sessions'],
+    enabled: busy && canManage,
+    queryFn: async () =>
+      (await listCashSessions({ status: 'OPEN' })).data.items,
+  })
   const fieldId = useId()
 
   function submit() {
     if (float === null || open.isPending) return
     setError(null)
+    setBusy(false)
     open.mutate(float, {
       onError: failure => {
         const { code, network } = parseApiError(failure)
+        setBusy(code === 'cash_register_busy')
         setError(
           network
             ? t('cash.needsInternet')
@@ -59,9 +76,22 @@ export function OpenSession({ storeId }: { storeId: string }) {
           />
         </div>
         {error && (
-          <p role="alert" className="text-destructive text-sm">
-            {error}
-          </p>
+          <div role="alert" className="grid gap-1 text-destructive text-sm">
+            <p>{error}</p>
+            {busy &&
+              (holders.data?.length ? (
+                holders.data.map(item => (
+                  <p key={item.id}>
+                    {t('cash.registerBusyBy', {
+                      register: item.registerCode,
+                      name: item.openedBy.name,
+                    })}
+                  </p>
+                ))
+              ) : (
+                <p>{t('cash.registerBusyHelp')}</p>
+              ))}
+          </div>
         )}
         <button
           type="submit"
@@ -70,8 +100,17 @@ export function OpenSession({ storeId }: { storeId: string }) {
         >
           {t('cash.open')}
         </button>
+        <button
+          type="button"
+          disabled={leaving.busy}
+          onClick={() => void leaving.request()}
+          className="press h-11 rounded-full bg-secondary font-medium text-sm disabled:opacity-35"
+        >
+          {t('store.signOut')}
+        </button>
         <ConnectionChip />
       </form>
+      <SignOutDialog flow={leaving} />
     </main>
   )
 }

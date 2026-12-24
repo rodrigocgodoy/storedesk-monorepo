@@ -624,6 +624,11 @@ export const ptBR = {
     store: {
       switch: 'Trocar de loja',
       lockedHint: 'Finalize ou limpe as vendas abertas para trocar de loja.',
+      signOutQueued: {
+        title_one: 'Sair com {{count}} venda na fila?',
+        title_other: 'Sair com {{count}} vendas na fila?',
+        body: 'Elas ficam salvas neste aparelho e só são enviadas quando quem as registrou entrar de novo.',
+      },
       signOutConfirm: {
         title: 'Sair com uma venda aberta?',
         body: 'Há itens no carrinho ou vendas em espera. Eles ficam guardados neste computador até o caixa ser fechado.',
@@ -713,6 +718,8 @@ export const ptBR = {
       openFailed: 'Não foi possível abrir o caixa. Tente de novo.',
       alreadyOpen: 'Você já tem um caixa aberto. Atualize a tela.',
       registerBusy: 'Esse caixa está aberto por outra pessoa.',
+      registerBusyBy: 'Caixa {{register}} está aberto por {{name}}.',
+      registerBusyHelp: 'Peça ao gerente para ver quem abriu e fechar o caixa.',
       needsInternet: 'Sem internet. Conecte para continuar.',
       actionFailed: 'Não foi possível concluir. Tente de novo.',
       mode: {
@@ -812,6 +819,10 @@ export const ptBR = {
     outbox: {
       title: 'Vendas na fila (sem internet)',
       waiting: 'Aguardando envio ao servidor.',
+      waitingFor_one:
+        '{{count}} venda espera {{name}} entrar para ser enviada.',
+      waitingFor_other:
+        '{{count}} vendas esperam {{name}} entrar para serem enviadas.',
       refused:
         'O servidor recusou esta venda ({{reason}}). Confira com o gerente.',
       retry: 'Tentar de novo',

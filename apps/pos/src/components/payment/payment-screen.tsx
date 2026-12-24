@@ -19,6 +19,7 @@ import {
   saleTotals,
 } from '@/lib/cart'
 import { popDigit, pushDigits } from '@/lib/cents'
+import { lastOperator } from '@/lib/offline-session'
 import { enqueueSale } from '@/lib/outbox'
 import {
   buildSaleBody,
@@ -206,6 +207,7 @@ export function PaymentScreen({
       occurredAt,
     })
     const changeCents = paymentTotals(totals.totalCents, list).changeCents
+    const operator = lastOperator()
     try {
       await enqueueSale({
         id: current.clientRequestId,
@@ -226,6 +228,9 @@ export function PaymentScreen({
             unit: line.unit,
           })),
         },
+        operator: operator
+          ? { id: operator.userId, name: operator.userName }
+          : undefined,
         state: 'pending',
       })
     } catch {

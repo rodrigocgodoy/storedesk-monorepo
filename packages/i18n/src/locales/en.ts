@@ -611,6 +611,11 @@ export const en = {
     store: {
       switch: 'Switch store',
       lockedHint: 'Finish or clear open sales to switch store.',
+      signOutQueued: {
+        title_one: 'Sign out with {{count}} queued sale?',
+        title_other: 'Sign out with {{count}} queued sales?',
+        body: 'They stay on this device and are only sent when the person who made them signs in again.',
+      },
       signOutConfirm: {
         title: 'Sign out with an open sale?',
         body: 'There are items in the cart or sales on hold. They stay saved on this computer until the register is closed.',
@@ -700,6 +705,8 @@ export const en = {
       openFailed: 'Could not open the register. Try again.',
       alreadyOpen: 'You already have an open register. Refresh the screen.',
       registerBusy: 'This register is open by someone else.',
+      registerBusyBy: 'Register {{register}} is open by {{name}}.',
+      registerBusyHelp: 'Ask a manager to check who opened it and close it.',
       needsInternet: 'No internet. Connect to continue.',
       actionFailed: 'Could not finish. Try again.',
       mode: {
@@ -798,6 +805,8 @@ export const en = {
     outbox: {
       title: 'Queued sales (offline)',
       waiting: 'Waiting to be sent to the server.',
+      waitingFor_one: '{{count}} sale is waiting for {{name}} to sign in.',
+      waitingFor_other: '{{count}} sales are waiting for {{name}} to sign in.',
       refused:
         'The server refused this sale ({{reason}}). Check with the manager.',
       retry: 'Try again',

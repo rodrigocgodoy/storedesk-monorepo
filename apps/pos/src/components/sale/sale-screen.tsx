@@ -237,6 +237,7 @@ export function SaleScreen({
       <header className="flex min-h-0 flex-col gap-5 border-r px-4 pt-5.5 pb-4 [grid-area:rail] max-[1180px]:flex-row max-[1180px]:items-center max-[1180px]:gap-3 max-[1180px]:border-r-0 max-[1180px]:border-b max-[1180px]:py-3">
         <Logo />
         <StoreMenu
+          storeId={storeId}
           locked={lines.length > 0 || held.length > 0}
           hasOpenSale={lines.length > 0 || held.length > 0}
         />
@@ -288,7 +289,10 @@ export function SaleScreen({
           session={session}
           open={cashOpen}
           onOpenChange={setCashOpen}
-          closeBlocked={outbox.count > 0}
+          // Only this session's sales: someone else's wait for their owner.
+          closeBlocked={outbox.entries.some(
+            entry => entry.body.cashSessionId === session.id,
+          )}
         />
       </header>
 

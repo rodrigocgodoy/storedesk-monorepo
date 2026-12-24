@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { OpenSession } from '@/components/cash/open-session'
 import { ConnectionChip } from '@/components/shared/connection-chip'
+import { OtherOperatorsNotice } from '@/components/shared/other-operators'
 import { useCashSession } from '@/hooks/use-cash-session'
 import { useOfflineOperator, useSaveOperator } from '@/hooks/use-operator'
 import { useOutbox } from '@/hooks/use-outbox'
@@ -52,6 +53,15 @@ export function SalePage() {
 
 /** No sale without an open cash session. */
 function CashGate({ storeId }: { storeId: string }) {
+  return (
+    <>
+      <OtherOperatorsNotice storeId={storeId} />
+      <CashScreens storeId={storeId} />
+    </>
+  )
+}
+
+function CashScreens({ storeId }: { storeId: string }) {
   const { t } = useTranslation('pos')
   const {
     data: session,

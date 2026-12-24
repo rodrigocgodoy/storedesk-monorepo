@@ -10,8 +10,21 @@ const api = vi.hoisted(() => ({
   addCashMovement: vi.fn(),
   closeCashSession: vi.fn(),
   getCurrentCashSession: vi.fn(),
+  listCashSessions: vi.fn(),
+  createSale: vi.fn(),
 }))
 vi.mock('@repo/api-client/hooks', () => api)
+const auth = vi.hoisted(() => ({
+  useActiveMember: vi.fn(),
+  getSession: vi.fn(),
+  signOut: vi.fn(),
+  $store: { notify: vi.fn() },
+}))
+vi.mock('@repo/utils/auth-client', () => ({ authClient: auth }))
+const navigate = vi.hoisted(() => vi.fn())
+vi.mock('@tanstack/react-router', () => ({
+  useRouter: () => ({ navigate }),
+}))
 
 const session = {
   id: 's1',
@@ -22,7 +35,12 @@ const session = {
   openedBy: 'Ana',
 }
 
-beforeEach(() => vi.resetAllMocks())
+beforeEach(() => {
+  vi.resetAllMocks()
+  localStorage.clear()
+  auth.useActiveMember.mockReturnValue({ data: { role: 'cashier' } })
+  auth.signOut.mockResolvedValue({ error: null })
+})
 
 describe('opening the cash session', () => {
   it('sends the float in cents', async () => {
@@ -48,6 +66,31 @@ describe('opening the cash session', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'aberto por outra pessoa',
     )
+    expect(api.listCashSessions).not.toHaveBeenCalled()
+  })
+
+  it('tells a manager who has the register open', async () => {
+    auth.useActiveMember.mockReturnValue({ data: { role: 'manager' } })
+    api.openCashSession.mockRejectedValue({
+      response: { status: 409, data: { code: 'cash_register_busy' } },
+    })
+    api.listCashSessions.mockResolvedValue({
+      data: {
+        items: [{ id: 'c1', registerCode: 'CX1', openedBy: { name: 'Bia' } }],
+      },
+    })
+    await render(<OpenSession storeId="st" />)
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir caixa' }))
+    expect(
+      await screen.findByText('Caixa CX1 está aberto por Bia.'),
+    ).toBeInTheDocument()
+  })
+
+  it('lets the person sign out without opening the register', async () => {
+    await render(<OpenSession storeId="st" />)
+    await userEvent.click(screen.getByRole('button', { name: 'Sair' }))
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/login' }))
+    expect(auth.signOut).toHaveBeenCalled()
   })
 })
 

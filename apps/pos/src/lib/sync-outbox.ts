@@ -1,4 +1,5 @@
 import { createSale } from '@repo/api-client/hooks'
+import { authClient } from '@repo/utils/auth-client'
 import { parseApiError } from './api-error'
 import {
   listOutbox,
@@ -8,6 +9,7 @@ import {
 } from './outbox'
 import { replayDiffers } from './replay'
 import { formatSaleCode } from './sale'
+import { readSession } from './session'
 import { reportSessionEnded } from './session-ended'
 
 export interface SyncResult {
@@ -137,6 +139,37 @@ async function replay(
   return 'stop'
 }
 
+/** The signed-in person's id; `null` when the server knows of nobody. */
+async function currentUserId() {
+  const session = await readSession(() => authClient.getSession(), {
+    retries: 0,
+  })
+  return session.data?.user.id ?? null
+}
+
+/** How long to wait when only other people's sales are left. */
+const OTHERS_WAIT_MS = 30_000
+
+/**
+ * The pending sales this session may send: each one goes under the operator
+ * who made it. `null` when it is not known who is signed in.
+ */
+async function sendable(entries: OutboxEntry[]) {
+  if (!entries.some(entry => entry.operator)) return entries
+  try {
+    const userId = await currentUserId()
+    if (!userId) {
+      reportSessionEnded()
+      return null
+    }
+    return entries.filter(
+      entry => !entry.operator || entry.operator.id === userId,
+    )
+  } catch {
+    return null
+  }
+}
+
 /**
  * Sends the queue in order, once at a time. Safe to call from anywhere: a call
  * made while one is running waits for it and reports nothing, so each result is
@@ -147,8 +180,12 @@ export function syncOutbox(storeId: string): Promise<SyncResult> {
   const run = (async () => {
     const result = nothing()
     try {
-      for (const entry of await listOutbox(storeId)) {
-        if (entry.state !== 'pending') continue
+      const pending = (await listOutbox(storeId)).filter(
+        entry => entry.state === 'pending',
+      )
+      const mine = await sendable(pending)
+      if (!mine) result.stopped = true
+      for (const entry of mine ?? []) {
         const outcome = await replay(entry)
         if (outcome === 'stop') {
           result.stopped = true
@@ -161,7 +198,12 @@ export function syncOutbox(storeId: string): Promise<SyncResult> {
         }
       }
       if (result.stopped) backOff()
-      else resetSyncBackoff()
+      else {
+        resetSyncBackoff()
+        if (mine && mine.length < pending.length) {
+          retryAt = Date.now() + OTHERS_WAIT_MS
+        }
+      }
     } finally {
       setRunning(null)
     }
