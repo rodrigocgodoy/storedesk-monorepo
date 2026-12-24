@@ -1,222 +1,393 @@
 import NiceModal, { useModal } from '@ebay/nice-modal-react'
-import {
-  useCreateStockAdjustment,
-  useListSuppliers,
-} from '@repo/api-client/hooks'
+import { useListSuppliers, useReceivePurchase } from '@repo/api-client/hooks'
+import type { ReceivePurchase201 } from '@repo/api-client/models'
 import { Button } from '@repo/ui/components/button'
 import { Field, FieldError, FieldLabel } from '@repo/ui/components/field'
 import { Input } from '@repo/ui/components/input'
 import { NativeSelect } from '@repo/ui/components/native-select'
 import { useQueryClient } from '@tanstack/react-query'
-import { Trash2 } from 'lucide-react'
+import { Check, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
-import { QuantityInput } from '@/components/decimal-input'
+import { MoneyInput, QuantityInput } from '@/components/decimal-input'
 import { SideSheet } from '@/components/side-sheet'
 import type { StockLevel } from '@/components/stock/levels-table'
 import { VariantSearch } from '@/components/stock/variant-search'
 import { errorMessage } from '@/lib/api-error'
 import { formatCents, formatQuantity, lineAmount } from '@/lib/money'
-import { stockErrorKey } from '@/lib/stock-error'
 
 export const MODAL_ID = 'stock-entry'
 
-interface EntryValues {
-  supplier: string
-  note: string
-  lines: { level: StockLevel; quantityMilli: number | null }[]
+interface EntryLine {
+  level: StockLevel
+  quantityMilli: number | null
+  /** What one unit cost on the invoice; starts at the current cost. */
+  unitCostCents: number | null
 }
 
+interface EntryValues {
+  supplierId: string
+  invoiceNumber: string
+  receivedOn: string
+  note: string
+  lines: EntryLine[]
+}
+
+/** Today as YYYY-MM-DD in the browser's timezone (what a date input uses). */
+function today() {
+  const now = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
+
+/** Today means "now"; another day is sent as noon of that day, local time. */
+function receivedAt(day: string) {
+  if (!day || day === today()) return undefined
+  return new Date(`${day}T12:00:00`).toISOString()
+}
+
+type CostChange = ReceivePurchase201['costChanges'][number]
+
 /**
- * Goods coming in. There is no purchases endpoint yet, so each line is a
- * positive adjustment whose reason names the supplier and the note.
+ * Goods coming in: one purchase with its lines, through `receivePurchase`. The
+ * API moves each variant's average cost; the sheet then shows what moved.
  */
-export const StockEntryModal = NiceModal.create(() => {
-  const modal = useModal()
-  const { t } = useTranslation('backoffice')
-  const queryClient = useQueryClient()
-  const suppliers = useListSuppliers({ pageSize: 100 })
-  const adjust = useCreateStockAdjustment()
-  const form = useForm<EntryValues>({
-    defaultValues: { supplier: '', note: '', lines: [] },
-  })
-  const lines = form.watch('lines')
-  const total = lines.reduce((sum, { level, quantityMilli }) => {
-    const cost = 'costCents' in level ? level.costCents : 0
-    return sum + lineAmount(quantityMilli ?? 0, cost)
-  }, 0)
+export const StockEntryModal = NiceModal.create(
+  ({ supplierId }: { supplierId?: string } = {}) => {
+    const modal = useModal()
+    const { t } = useTranslation('backoffice')
+    const queryClient = useQueryClient()
+    const suppliers = useListSuppliers({ pageSize: 100 })
+    const receive = useReceivePurchase()
+    const [result, setResult] = useState<{
+      changes: CostChange[]
+      names: Record<string, string>
+    } | null>(null)
+    const form = useForm<EntryValues>({
+      defaultValues: {
+        supplierId: supplierId ?? '',
+        invoiceNumber: '',
+        receivedOn: today(),
+        note: '',
+        lines: [],
+      },
+    })
+    const lines = form.watch('lines')
+    const total = lines.reduce(
+      (sum, line) =>
+        sum + lineAmount(line.quantityMilli ?? 0, line.unitCostCents ?? 0),
+      0,
+    )
 
-  const onSubmit = form.handleSubmit(async values => {
-    if (!values.lines.length) {
-      form.setError('lines', { message: t('stock.entry.noLines') })
-      return
+    const setLine = (index: number, patch: Partial<EntryLine>) => {
+      form.clearErrors('lines')
+      form.setValue(
+        'lines',
+        lines.map((line, i) => (i === index ? { ...line, ...patch } : line)),
+      )
     }
-    if (values.lines.some(line => !line.quantityMilli)) {
-      form.setError('lines', { message: t('stock.entry.noQuantity') })
-      return
-    }
-    const reason = [
-      t('stock.entry.reason'),
-      [values.supplier, values.note.trim()].filter(Boolean).join(' · '),
-    ]
-      .filter(Boolean)
-      .join(': ')
-      .slice(0, 500)
 
-    let pending = values.lines
-    try {
-      for (const line of values.lines) {
-        await adjust.mutateAsync({
+    const onSubmit = form.handleSubmit(async values => {
+      if (!values.lines.length) {
+        form.setError('lines', { message: t('stock.entry.noLines') })
+        return
+      }
+      if (values.lines.some(line => !line.quantityMilli)) {
+        form.setError('lines', { message: t('stock.entry.noQuantity') })
+        return
+      }
+      try {
+        const { data } = await receive.mutateAsync({
           data: {
-            variantId: line.level.variantId,
-            type: 'ADJUSTMENT',
-            quantityMilli: line.quantityMilli as number,
-            reason,
+            supplierId: values.supplierId || null,
+            invoiceNumber: values.invoiceNumber.trim() || null,
+            receivedAt: receivedAt(values.receivedOn),
+            notes: values.note.trim() || null,
+            items: values.lines.map(line => ({
+              variantId: line.level.variantId,
+              quantityMilli: line.quantityMilli as number,
+              unitCostCents: line.unitCostCents ?? 0,
+            })),
           },
         })
-        // A later failure must not post this line again on retry.
-        pending = pending.slice(1)
-        form.setValue('lines', pending)
+        toast.success(t('stock.entry.saved'))
+        setResult({
+          changes: data.costChanges,
+          names: Object.fromEntries(
+            values.lines.map(({ level }) => [
+              level.variantId,
+              [level.productName, level.variantName]
+                .filter(Boolean)
+                .join(' · '),
+            ]),
+          ),
+        })
+        await queryClient.invalidateQueries()
+      } catch (error) {
+        // One request, one transaction: a failure posted nothing, so the form
+        // stays as typed and the user can fix it and try again.
+        form.setError('lines', {
+          message: errorMessage(error, t('state.saveError')),
+        })
       }
-      toast.success(t('stock.entry.saved'))
-      modal.remove()
-    } catch (error) {
-      const key = stockErrorKey(error)
-      const message = key ? t(key) : errorMessage(error, t('state.saveError'))
-      form.setError('lines', {
-        message: `${pending[0]?.level.productName}: ${message}`,
-      })
-    } finally {
-      await queryClient.invalidateQueries()
-    }
-  })
+    })
 
-  return (
-    <SideSheet
-      open={modal.visible}
-      onClose={() => modal.remove()}
-      title={t('stock.entry.title')}
-      description={t('stock.entry.description')}
-    >
-      <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
-        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
-          <Controller
-            control={form.control}
-            name="supplier"
-            render={({ field }) => (
-              <Field>
-                <FieldLabel htmlFor="entry-supplier">
-                  {t('products.columns.supplier')}
-                </FieldLabel>
-                <NativeSelect {...field} id="entry-supplier">
-                  <option value="">{t('form.noSupplier')}</option>
-                  {suppliers.data?.data.items.map(supplier => (
-                    <option key={supplier.id} value={supplier.name}>
-                      {supplier.name}
-                    </option>
-                  ))}
-                </NativeSelect>
-              </Field>
-            )}
-          />
-          <Controller
-            control={form.control}
-            name="note"
-            render={({ field }) => (
-              <Field>
-                <FieldLabel htmlFor="entry-note">
-                  {t('stock.entry.note')}
-                </FieldLabel>
-                <Input {...field} id="entry-note" maxLength={200} />
-              </Field>
-            )}
-          />
-          <VariantSearch
-            onPick={level => {
-              form.clearErrors('lines')
-              if (lines.some(l => l.level.variantId === level.variantId)) return
-              form.setValue('lines', [...lines, { level, quantityMilli: null }])
-            }}
-          />
-          <ul className="flex flex-col gap-2">
-            {lines.map(({ level, quantityMilli }, index) => (
-              <li
-                key={level.variantId}
-                className="flex items-center gap-3 rounded-md border border-border p-3"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">
-                    {level.productName}
-                  </span>
-                  <span className="block text-muted-foreground text-xs">
-                    {level.variantName || level.sku} ·{' '}
-                    {t('stock.entry.balance', {
-                      now: formatQuantity(level.quantityMilli),
-                      next: formatQuantity(
-                        level.quantityMilli + (quantityMilli ?? 0),
-                      ),
-                    })}
-                  </span>
-                </span>
-                <QuantityInput
-                  aria-label={`${t('stock.columns.quantity')} ${level.sku}`}
-                  unit={level.unit}
-                  className="w-20"
-                  placeholder="0"
-                  value={quantityMilli}
-                  onValueChange={value => {
-                    form.clearErrors('lines')
-                    form.setValue(
-                      'lines',
-                      lines.map((line, i) =>
-                        i === index ? { ...line, quantityMilli: value } : line,
-                      ),
-                    )
-                  }}
+    return (
+      <SideSheet
+        open={modal.visible}
+        onClose={() => modal.remove()}
+        title={t('stock.entry.title')}
+        description={t('stock.entry.description')}
+      >
+        {result ? (
+          <CostChanges result={result} onClose={() => modal.remove()} />
+        ) : (
+          <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+            <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
+              <div className="grid grid-cols-2 gap-3">
+                <Controller
+                  control={form.control}
+                  name="supplierId"
+                  render={({ field }) => (
+                    <Field>
+                      <FieldLabel htmlFor="entry-supplier">
+                        {t('stock.entry.supplier')}
+                      </FieldLabel>
+                      <NativeSelect {...field} id="entry-supplier">
+                        <option value="">{t('form.noSupplier')}</option>
+                        {suppliers.data?.data.items.map(supplier => (
+                          <option key={supplier.id} value={supplier.id}>
+                            {supplier.name}
+                          </option>
+                        ))}
+                      </NativeSelect>
+                    </Field>
+                  )}
                 />
-                <button
-                  type="button"
-                  className="press text-muted-foreground"
-                  aria-label={t('form.removeValue', { value: level.sku })}
-                  onClick={() =>
-                    form.setValue(
-                      'lines',
-                      lines.filter((_, i) => i !== index),
-                    )
+                <Controller
+                  control={form.control}
+                  name="invoiceNumber"
+                  render={({ field }) => (
+                    <Field>
+                      <FieldLabel htmlFor="entry-invoice">
+                        {t('stock.entry.invoice')}
+                      </FieldLabel>
+                      <Input {...field} id="entry-invoice" maxLength={60} />
+                    </Field>
+                  )}
+                />
+                <Controller
+                  control={form.control}
+                  name="receivedOn"
+                  render={({ field }) => (
+                    <Field>
+                      <FieldLabel htmlFor="entry-date">
+                        {t('stock.entry.date')}
+                      </FieldLabel>
+                      <Input
+                        {...field}
+                        id="entry-date"
+                        type="date"
+                        max={today()}
+                      />
+                    </Field>
+                  )}
+                />
+                <Controller
+                  control={form.control}
+                  name="note"
+                  render={({ field }) => (
+                    <Field>
+                      <FieldLabel htmlFor="entry-note">
+                        {t('stock.entry.note')}
+                      </FieldLabel>
+                      <Input {...field} id="entry-note" maxLength={200} />
+                    </Field>
+                  )}
+                />
+              </div>
+              <VariantSearch
+                onPick={level => {
+                  form.clearErrors('lines')
+                  if (lines.some(l => l.level.variantId === level.variantId))
+                    return
+                  form.setValue('lines', [
+                    ...lines,
+                    {
+                      level,
+                      quantityMilli: null,
+                      unitCostCents: 'costCents' in level ? level.costCents : 0,
+                    },
+                  ])
+                }}
+              />
+              <ul className="flex flex-col gap-2">
+                {lines.map((line, index) => (
+                  <li
+                    key={line.level.variantId}
+                    className="flex flex-col gap-2 rounded-md border border-border p-3"
+                  >
+                    <span className="flex items-center gap-3">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">
+                          {line.level.productName}
+                        </span>
+                        <span className="block text-muted-foreground text-xs">
+                          {line.level.variantName || line.level.sku} ·{' '}
+                          {t('stock.entry.balance', {
+                            now: formatQuantity(line.level.quantityMilli),
+                            next: formatQuantity(
+                              line.level.quantityMilli +
+                                (line.quantityMilli ?? 0),
+                            ),
+                          })}
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        className="press text-muted-foreground"
+                        aria-label={t('form.removeValue', {
+                          value: line.level.sku,
+                        })}
+                        onClick={() =>
+                          form.setValue(
+                            'lines',
+                            lines.filter((_, i) => i !== index),
+                          )
+                        }
+                      >
+                        <Trash2 aria-hidden className="size-4" />
+                      </button>
+                    </span>
+                    <span className="flex items-end gap-3">
+                      <label
+                        htmlFor={`entry-qty-${line.level.sku}`}
+                        className="flex flex-1 flex-col gap-1 text-muted-foreground text-xs"
+                      >
+                        {t('stock.columns.quantity')}
+                        <QuantityInput
+                          id={`entry-qty-${line.level.sku}`}
+                          aria-label={`${t('stock.columns.quantity')} ${line.level.sku}`}
+                          unit={line.level.unit}
+                          placeholder="0"
+                          value={line.quantityMilli}
+                          onValueChange={value =>
+                            setLine(index, { quantityMilli: value })
+                          }
+                        />
+                      </label>
+                      <label
+                        htmlFor={`entry-cost-${line.level.sku}`}
+                        className="flex flex-1 flex-col gap-1 text-muted-foreground text-xs"
+                      >
+                        {t('stock.entry.unitCost')}
+                        <MoneyInput
+                          id={`entry-cost-${line.level.sku}`}
+                          aria-label={`${t('stock.entry.unitCost')} ${line.level.sku}`}
+                          placeholder="0,00"
+                          value={line.unitCostCents}
+                          onValueChange={value =>
+                            setLine(index, { unitCostCents: value })
+                          }
+                        />
+                      </label>
+                      <span className="w-24 pb-2 text-right font-medium text-sm">
+                        {formatCents(
+                          lineAmount(
+                            line.quantityMilli ?? 0,
+                            line.unitCostCents ?? 0,
+                          ),
+                        )}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <FieldError
+                errors={[
+                  form.formState.errors.lines?.root ?? {
+                    message: form.formState.errors.lines?.message,
+                  },
+                ]}
+              />
+            </div>
+            <footer className="flex items-center justify-between gap-3 border-border border-t p-5">
+              <span>
+                <span className="block text-muted-foreground text-xs">
+                  {t('stock.entry.total')}
+                </span>
+                <span className="font-[650] text-primary text-xl">
+                  {formatCents(total)}
+                </span>
+              </span>
+              <Button
+                type="submit"
+                className="press h-[38px] rounded-full px-4"
+                disabled={form.formState.isSubmitting}
+              >
+                {t('stock.entry.confirm')}
+              </Button>
+            </footer>
+          </form>
+        )}
+      </SideSheet>
+    )
+  },
+)
+
+/** What the receipt did to each variant's average cost. */
+function CostChanges({
+  result,
+  onClose,
+}: {
+  result: { changes: CostChange[]; names: Record<string, string> }
+  onClose: () => void
+}) {
+  const { t } = useTranslation('backoffice')
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-5">
+        <h3 className="flex items-center gap-2 font-[640]">
+          <Check aria-hidden className="size-4 text-success" />
+          {t('stock.entry.costsTitle')}
+        </h3>
+        <ul className="flex flex-col gap-2">
+          {result.changes.map(change => {
+            const same = change.fromCents === change.toCents
+            return (
+              <li
+                key={change.variantId}
+                className="flex items-center justify-between gap-3 rounded-md border border-border p-3 text-sm"
+              >
+                <span className="min-w-0 truncate font-medium">
+                  {result.names[change.variantId] ?? change.variantId}
+                </span>
+                <span
+                  className={
+                    same
+                      ? 'whitespace-nowrap text-muted-foreground'
+                      : 'whitespace-nowrap font-semibold'
                   }
                 >
-                  <Trash2 aria-hidden className="size-4" />
-                </button>
+                  {same
+                    ? t('stock.entry.costsSame')
+                    : t('stock.entry.costChange', {
+                        from: formatCents(change.fromCents),
+                        to: formatCents(change.toCents),
+                      })}
+                </span>
               </li>
-            ))}
-          </ul>
-          <FieldError
-            errors={[
-              form.formState.errors.lines?.root ?? {
-                message: form.formState.errors.lines?.message,
-              },
-            ]}
-          />
-        </div>
-        <footer className="flex items-center justify-between gap-3 border-border border-t p-5">
-          <span>
-            <span className="block text-muted-foreground text-xs">
-              {t('stock.entry.total')}
-            </span>
-            <span className="font-[650] text-primary text-xl">
-              {formatCents(total)}
-            </span>
-          </span>
-          <Button
-            type="submit"
-            className="press h-[38px] rounded-full px-4"
-            disabled={form.formState.isSubmitting}
-          >
-            {t('stock.entry.confirm')}
-          </Button>
-        </footer>
-      </form>
-    </SideSheet>
+            )
+          })}
+        </ul>
+      </div>
+      <footer className="flex justify-end border-border border-t p-5">
+        <Button className="press h-[38px] rounded-full px-4" onClick={onClose}>
+          {t('stock.entry.close')}
+        </Button>
+      </footer>
+    </div>
   )
-})
+}

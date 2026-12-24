@@ -12,6 +12,10 @@ import {
   CreateOrganizationModal,
 } from '@/components/modals/create-organization-modal'
 import {
+  MODAL_ID as PURCHASE_DETAIL,
+  PurchaseDetailModal,
+} from '@/components/modals/purchase-detail-modal'
+import {
   MODAL_ID as STOCK_ADJUST,
   StockAdjustModal,
 } from '@/components/modals/stock-adjust-modal'
@@ -37,3 +41,4 @@ NiceModal.register(CATEGORY, CategoryModal)
 NiceModal.register(STOCK_ENTRY, StockEntryModal)
 NiceModal.register(STOCK_ADJUST, StockAdjustModal)
 NiceModal.register(SUPPLIER, SupplierModal)
+NiceModal.register(PURCHASE_DETAIL, PurchaseDetailModal)

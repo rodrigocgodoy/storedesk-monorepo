@@ -37,6 +37,22 @@ const schema = z.object({
       'suppliers.errors.email',
     ),
   notes: z.string().max(1000),
+  contactName: z.string().max(200),
+  whatsapp: z
+    .string()
+    .refine(
+      value => value === '' || /^\d{10,15}$/.test(digits(value)),
+      'suppliers.errors.whatsapp',
+    ),
+  leadTimeDays: z
+    .string()
+    .trim()
+    .refine(
+      value =>
+        value === '' ||
+        (/^\d+$/.test(value) && Number(value) >= 0 && Number(value) <= 365),
+      'suppliers.errors.leadTime',
+    ),
 })
 
 type SupplierValues = z.infer<typeof schema>
@@ -56,6 +72,9 @@ export const SupplierModal = NiceModal.create(
         phone: supplier?.phone ?? '',
         email: supplier?.email ?? '',
         notes: supplier?.notes ?? '',
+        contactName: supplier?.contactName ?? '',
+        whatsapp: supplier?.whatsapp ?? '',
+        leadTimeDays: supplier?.leadTimeDays?.toString() ?? '',
       },
     })
 
@@ -66,6 +85,9 @@ export const SupplierModal = NiceModal.create(
         phone: values.phone.trim() || null,
         email: values.email || null,
         notes: values.notes.trim() || null,
+        contactName: values.contactName.trim() || null,
+        whatsapp: digits(values.whatsapp) || null,
+        leadTimeDays: values.leadTimeDays ? Number(values.leadTimeDays) : null,
       }
       try {
         if (supplier) {
@@ -88,6 +110,9 @@ export const SupplierModal = NiceModal.create(
       ['document', 'text'],
       ['phone', 'tel'],
       ['email', 'email'],
+      ['contactName', 'text'],
+      ['whatsapp', 'tel'],
+      ['leadTimeDays', 'text'],
     ] as const
 
     return (
@@ -117,6 +142,9 @@ export const SupplierModal = NiceModal.create(
                       {...field}
                       id={`supplier-${name}`}
                       type={type}
+                      inputMode={
+                        name === 'leadTimeDays' ? 'numeric' : undefined
+                      }
                       aria-invalid={fieldState.invalid}
                     />
                     <FieldError

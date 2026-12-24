@@ -1,5 +1,6 @@
 import {
   useListCategories,
+  useListPurchases,
   useListStockLevels,
   useListStockMovements,
 } from '@repo/api-client/hooks'
@@ -25,6 +26,7 @@ import {
 } from '@/components/page'
 import { LevelsTable } from '@/components/stock/levels-table'
 import { MovementsTable } from '@/components/stock/movements-table'
+import { PurchasesTable } from '@/components/stock/purchases-table'
 import { useDebounced } from '@/lib/use-debounced'
 import { useStoreRole } from '@/lib/use-store-role'
 import { openStockAdjust, openStockEntry } from '@/stores/modals/open-modals'
@@ -43,7 +45,7 @@ const TYPES = [
 ] as const
 
 const searchSchema = z.object({
-  tab: z.enum(['low', 'movements']).optional().catch(undefined),
+  tab: z.enum(['low', 'movements', 'purchases']).optional().catch(undefined),
   q: z.string().optional().catch(undefined),
   category: z.string().optional().catch(undefined),
   type: z.enum(TYPES).optional().catch(undefined),
@@ -72,7 +74,7 @@ function StockPage() {
   const navigate = useNavigate()
   const page = search.page ?? 1
   const tab =
-    search.tab === 'movements' && !canManage
+    (search.tab === 'movements' || search.tab === 'purchases') && !canManage
       ? 'levels'
       : (search.tab ?? 'levels')
 
@@ -114,9 +116,14 @@ function StockPage() {
     } satisfies ListStockMovementsQueryParams,
     { query: { enabled: tab === 'movements' } },
   )
+  const purchases = useListPurchases(
+    { page, pageSize: PAGE_SIZE },
+    { query: { enabled: tab === 'purchases' && canManage } },
+  )
   const categories = useListCategories()
 
-  const query = tab === 'movements' ? movements : levels
+  const query =
+    tab === 'movements' ? movements : tab === 'purchases' ? purchases : levels
   const total = query.data?.data.total
   const filtered = !!(
     search.q ||
@@ -142,13 +149,17 @@ function StockPage() {
     { id: 'levels', label: t('stock.tabs.levels') },
     { id: 'low', label: t('stock.tabs.low'), badge: low.data?.data.total },
     ...(canManage
-      ? [{ id: 'movements', label: t('stock.tabs.movements') }]
+      ? [
+          { id: 'movements', label: t('stock.tabs.movements') },
+          { id: 'purchases', label: t('stock.tabs.purchases') },
+        ]
       : []),
   ]
 
   const emptyMessage = () => {
     if (filtered || page > 1) return t('products.noResults')
     if (tab === 'movements') return t('stock.emptyMovements')
+    if (tab === 'purchases') return t('stock.purchases.empty')
     return t(tab === 'low' ? 'stock.emptyLow' : 'stock.empty')
   }
 
@@ -164,7 +175,7 @@ function StockPage() {
             >
               {t('stock.adjust.title')}
             </Button>
-            <Button className={PILL} onClick={openStockEntry}>
+            <Button className={PILL} onClick={() => openStockEntry()}>
               <Plus aria-hidden className="size-4" />
               {t('stock.entry.title')}
             </Button>
@@ -203,7 +214,7 @@ function StockPage() {
           ))}
         </nav>
 
-        {tab === 'movements' ? (
+        {tab === 'purchases' ? null : tab === 'movements' ? (
           <div className="ml-auto flex flex-wrap items-center gap-2">
             {search.variant && (
               <button
@@ -302,7 +313,9 @@ function StockPage() {
           </EmptyState>
         ) : (
           <>
-            {tab === 'movements' ? (
+            {tab === 'purchases' ? (
+              <PurchasesTable purchases={purchases.data?.data.items ?? []} />
+            ) : tab === 'movements' ? (
               <MovementsTable movements={movements.data?.data.items ?? []} />
             ) : (
               <LevelsTable
