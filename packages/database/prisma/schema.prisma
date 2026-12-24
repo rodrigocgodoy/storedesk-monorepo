@@ -652,6 +652,33 @@ model Barcodes {
   @@map("barcodes")
 }
 
+/// Public product data fetched by barcode from an outside base (Open Food
+/// Facts, ...). Global (not per store): it is public data, and sharing it saves
+/// calls against rate-limited public APIs. `code` is the canonical GTIN-14.
+/// A miss (`found = false`) is cached too, with a shorter `expiresAt`.
+model BarcodeLookups {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code      String   @unique
+  found     Boolean
+  name      String?
+  brand     String?
+  imageUrl  String?
+  source    String
+  fetchedAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([expiresAt])
+  @@map("barcode_lookups")
+}
+
+/// Per-store counter behind internal EAN-13 codes (see barcodes/generate.ts).
+model BarcodeSequences {
+  organizationId String @id @db.Uuid
+  nextValue      BigInt @default(1)
+
+  @@map("barcode_sequences")
+}
+
 /// Current balance of a variant: a projection of `StockMovements`, written in
 /// the same transaction as each movement. Sales decrement it with a
 /// conditional UPDATE so two cashiers cannot both sell the last unit

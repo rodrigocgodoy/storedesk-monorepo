@@ -448,6 +448,16 @@ export const en = {
     quantityNotWhole: 'Products sold by unit must use whole quantities.',
     duplicateInRequest: 'The request repeats a SKU or barcode.',
   },
+  barcode: {
+    invalidGtin:
+      'This code is not a valid barcode (check digit does not match).',
+    notFound: 'No product with this barcode was found in the public bases.',
+    lookupDisabled: 'Barcode lookup is not enabled on this server.',
+    lookupUnavailable:
+      'The public product base is unavailable right now. Try again later.',
+    rateLimited: 'Too many barcode lookups. Wait a moment and try again.',
+    variantHasBarcode: 'This variant already has a barcode.',
+  },
   stock: {
     insufficient: 'Not enough stock for one or more items.',
     quantityNotWhole: 'Products sold by unit must use whole quantities.',

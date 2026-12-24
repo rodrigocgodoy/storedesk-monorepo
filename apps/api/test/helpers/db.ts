@@ -44,6 +44,8 @@ const TABLES = [
   'products',
   'product_variants',
   'barcodes',
+  'barcode_lookups',
+  'barcode_sequences',
   'stock_levels',
   'stock_movements',
   'suppliers',
