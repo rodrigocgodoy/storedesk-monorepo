@@ -72,6 +72,8 @@ export const serverEnvSchema = z.object({
   // autenticação têm limites próprios (do Better Auth) e o webhook é isento —
   // ver `apps/api/src/plugin.ts`.
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
+  // Requests carrying a session cookie, per address per minute (a shop shares one address).
+  RATE_LIMIT_SESSION_MAX: z.coerce.number().int().positive().default(1500),
   // Google OAuth — opcionais (deixe vazio para usar só email/senha)
   GOOGLE_CLIENT_ID: z.string().default(''),
   GOOGLE_CLIENT_SECRET: z.string().default(''),
