@@ -46,16 +46,22 @@ pointing at a store that does not exist.
 - **Sales**: no financial entries for card and Pix, card and Pix refunds on cancel are manual, no public receipt link, no approval limit for withdrawals, cashiers cannot quick-register a product (owner and manager only).
 - **Fresh worktree**: `pnpm api-client` fails before the first build because its typecheck needs `@repo/env` built. Run `pnpm turbo run build` first, or make the script depend on the build.
 
-## Notes from the M2 QA fixes review (24/12/2026)
+## Review notes (24/12/2026)
 
-- Rate limit: any request carrying something that looks like a session cookie
-  gets the larger per-address budget (`RATE_LIMIT_SESSION_MAX`), valid cookie or
-  not. Sign-in routes stay strict and other routes answer 401, but the cheap
-  budget for anonymous traffic can be bypassed. Validate the session before
-  picking the bucket if this ever matters.
-- `apps/pos` has no equivalent of the back office session guard: a 429 or a
-  5xx on the session read is not told apart from "signed out" there.
-- `get-full-organization` still returns members and invitations to every
-  member; only the dedicated list routes are owner only.
-- A photo cannot be removed from the product form before saving.
+Still open after the M2 QA fixes and the offline start:
+
 - Audit rows written before the fix keep raw ids as target labels.
+- Offline POS: a device that starts with no connection sells under the saved
+  operator until the session expiry date, even when the session was revoked or
+  the role changed on the server. The server applies its own checks when the
+  queue is sent (ADR 0004).
+- Offline POS: once a queued sale is sent, the "sale done" screen still says it
+  is saved on this device.
+- Offline POS: a `429` or a `500` on the session read does not open the
+  cashier from the saved copies (by design). Revisit if a real outage answers
+  `500`.
+- A local `vite build` with the root `.env` in development ships React's
+  development build. Production builds need `NODE_ENV=production`.
+- Testing the offline start: the OpenBot embedded browser removes service
+  workers between page loads. Use a regular Chrome (a headless one with a
+  throwaway profile works) against `vite preview`.
