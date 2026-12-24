@@ -184,6 +184,7 @@ export class CatalogService {
       categoryId?: string
       supplierId?: string
       includeArchived?: boolean
+      stockState?: 'ok' | 'low' | 'out'
       page: number
       pageSize: number
     },
@@ -193,6 +194,9 @@ export class CatalogService {
       isActive: input.includeArchived ? undefined : true,
       categoryId: input.categoryId,
       supplierId: input.supplierId,
+      ...(input.stockState
+        ? await this.stockStateFilter(organizationId, input.stockState)
+        : {}),
       OR: input.q
         ? [
             { name: { contains: escapeLike(input.q), mode: 'insensitive' } },
@@ -224,6 +228,27 @@ export class CatalogService {
       prisma.products.count({ where }),
     ])
     return { items, total }
+  }
+
+  /** Prisma cannot compare two columns across relations, hence the raw query. */
+  private async stockStateFilter(
+    organizationId: string,
+    state: 'ok' | 'low' | 'out',
+  ): Promise<Prisma.ProductsWhereInput> {
+    const condition = {
+      out: Prisma.sql`COALESCE(l."quantityMilli", 0) <= 0`,
+      low: Prisma.sql`COALESCE(l."quantityMilli", 0) > 0 AND COALESCE(l."quantityMilli", 0) <= v."minStockMilli"`,
+      ok: Prisma.sql`(COALESCE(l."quantityMilli", 0) <= 0 OR COALESCE(l."quantityMilli", 0) <= v."minStockMilli")`,
+    }[state]
+    const rows = await prisma.$queryRaw<{ productId: string }[]>`
+      SELECT DISTINCT v."productId"
+        FROM "product_variants" v
+        LEFT JOIN "stock_levels" l ON l."variantId" = v."id"
+       WHERE v."organizationId" = ${organizationId}::uuid
+         AND v."isActive" = true
+         AND ${condition}`
+    const ids = rows.map(row => row.productId)
+    return { id: state === 'ok' ? { notIn: ids } : { in: ids } }
   }
 
   async getProduct(
@@ -328,6 +353,33 @@ export class CatalogService {
       await tx.productVariants.updateMany({
         where: { productId, organizationId, isActive: true },
         data: { isActive: false, archivedAt: now },
+      })
+    })
+    return this.getProduct(organizationId, productId)
+  }
+
+  /**
+   * Undoes `archiveProduct`. Variants archived before the product (one by one)
+   * carry another timestamp and stay archived.
+   */
+  async restoreProduct(
+    organizationId: string,
+    productId: string,
+  ): Promise<ProductRow> {
+    await prisma.$transaction(async tx => {
+      const product = await tx.products.findFirst({
+        where: { id: productId, organizationId },
+        select: { archivedAt: true },
+      })
+      if (!product) throw notFound('catalog:productNotFound')
+      if (!product.archivedAt) return
+      await tx.products.updateMany({
+        where: { id: productId, organizationId },
+        data: { isActive: true, archivedAt: null },
+      })
+      await tx.productVariants.updateMany({
+        where: { productId, organizationId, archivedAt: product.archivedAt },
+        data: { isActive: true, archivedAt: null },
       })
     })
     return this.getProduct(organizationId, productId)

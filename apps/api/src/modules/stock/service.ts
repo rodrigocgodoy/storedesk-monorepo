@@ -1,5 +1,6 @@
 import type { StockMovementType } from '@repo/database'
 import { Prisma, prisma } from '@repo/database'
+import { isStorageEnabled, publicUrlFor } from '@/modules/storage/client.js'
 import { DomainError, notFound } from '@/utils/domain-error.js'
 import { escapeLike, pageMeta } from '@/utils/pagination.js'
 import {
@@ -21,12 +22,15 @@ export type StockLevelRow = {
   minStockMilli: number
   isLow: boolean
   costCents: number
+  attributes: Record<string, string> | null
+  imageUrl: string | null
 }
 
 export type ListLevelsInput = {
   q?: string
   categoryId?: string
   lowStock?: boolean
+  sort?: 'name' | 'shortage'
   page: number
   pageSize: number
 }
@@ -86,18 +90,26 @@ export class StockService {
     const where = Prisma.join(filters, ' AND ')
     const { skip, take } = pageMeta(input.page, input.pageSize)
 
-    const [items, count] = await Promise.all([
-      prisma.$queryRaw<StockLevelRow[]>`
+    const order =
+      input.sort === 'shortage'
+        ? Prisma.sql`(COALESCE(l."quantityMilli", 0) <= 0) DESC, (COALESCE(l."quantityMilli", 0) - v."minStockMilli"), p."name", v."sku", v."id"`
+        : Prisma.sql`p."name", v."sku", v."id"`
+
+    const [rows, count] = await Promise.all([
+      prisma.$queryRaw<
+        (Omit<StockLevelRow, 'imageUrl'> & { imageKey: string | null })[]
+      >`
         SELECT v."id" AS "variantId", p."id" AS "productId", p."name" AS "productName",
                v."sku", v."name" AS "variantName", p."unit"::text AS "unit", p."categoryId",
                COALESCE(l."quantityMilli", 0) AS "quantityMilli", v."minStockMilli",
                (COALESCE(l."quantityMilli", 0) <= v."minStockMilli") AS "isLow",
-               v."costCents"
+               v."costCents", v."attributes",
+               COALESCE(v."imageKey", p."imageKey") AS "imageKey"
           FROM "product_variants" v
           JOIN "products" p ON p."id" = v."productId"
           LEFT JOIN "stock_levels" l ON l."variantId" = v."id"
          WHERE ${where}
-         ORDER BY p."name", v."sku", v."id"
+         ORDER BY ${order}
          LIMIT ${take} OFFSET ${skip}`,
       prisma.$queryRaw<{ count: bigint }[]>`
         SELECT count(*) AS "count"
@@ -106,6 +118,10 @@ export class StockService {
           LEFT JOIN "stock_levels" l ON l."variantId" = v."id"
          WHERE ${where}`,
     ])
+    const items = rows.map(({ imageKey, ...row }) => ({
+      ...row,
+      imageUrl: imageKey && isStorageEnabled ? publicUrlFor(imageKey) : null,
+    }))
     return { items, total: Number(count[0]?.count ?? 0) }
   }
 
@@ -126,10 +142,37 @@ export class StockService {
           { id: 'desc' },
         ],
         ...pageMeta(input.page, input.pageSize),
+        include: {
+          variant: {
+            select: {
+              name: true,
+              sku: true,
+              productId: true,
+              product: { select: { name: true, unit: true } },
+            },
+          },
+        },
       }),
       prisma.stockMovements.count({ where }),
     ])
-    return { items, total }
+    const userIds = [...new Set(items.flatMap(m => m.userId ?? []))]
+    const users = await prisma.users.findMany({
+      where: { id: { in: userIds } },
+      select: { id: true, name: true },
+    })
+    const names = new Map(users.map(u => [u.id, u.name]))
+    return {
+      items: items.map(m => ({
+        ...m,
+        productId: m.variant.productId,
+        productName: m.variant.product.name,
+        unit: m.variant.product.unit,
+        variantName: m.variant.name,
+        sku: m.variant.sku,
+        userName: m.userId ? (names.get(m.userId) ?? null) : null,
+      })),
+      total,
+    }
   }
 
   /** Manual ADJUSTMENT or LOSS (owner/manager). Never takes stock below zero unless the store allows it. */
