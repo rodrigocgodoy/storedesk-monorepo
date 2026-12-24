@@ -1164,6 +1164,16 @@ export const en = {
         'The store dashboard is for the owner and the manager. Your sales happen at the register.',
     },
     sales: {
+      returns: {
+        open: 'Return items',
+        title: 'Return for sale {{code}}',
+        description:
+          'Pick what comes back, how the money goes back and the reason.',
+        list: 'Returns',
+        returned: 'returned: {{quantity}}',
+        reason: 'Reason: {{reason}}',
+        netNote: 'Figures are net of returns.',
+      },
       title: 'Sales',
       subtitle: 'What was sold and what needs checking',
       tabs: { all: 'All', review: 'To check' },

@@ -1188,6 +1188,16 @@ export const ptBR = {
         'O painel da loja é só para o dono e o gerente. Suas vendas acontecem no caixa.',
     },
     sales: {
+      returns: {
+        open: 'Devolver itens',
+        title: 'Devolução da venda {{code}}',
+        description:
+          'Escolha o que volta, como o dinheiro é devolvido e o motivo.',
+        list: 'Devoluções',
+        returned: 'devolvido: {{quantity}}',
+        reason: 'Motivo: {{reason}}',
+        netNote: 'Valores já descontam as devoluções.',
+      },
       title: 'Vendas',
       subtitle: 'O que foi vendido e o que precisa de conferência',
       tabs: { all: 'Todas', review: 'Para conferir' },

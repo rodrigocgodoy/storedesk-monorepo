@@ -1197,6 +1197,16 @@ export const es = {
         'El panel de la tienda es solo para el dueño y el gerente. Tus ventas se hacen en la caja.',
     },
     sales: {
+      returns: {
+        open: 'Devolver artículos',
+        title: 'Devolución de la venta {{code}}',
+        description:
+          'Elige qué vuelve, cómo se devuelve el dinero y el motivo.',
+        list: 'Devoluciones',
+        returned: 'devuelto: {{quantity}}',
+        reason: 'Motivo: {{reason}}',
+        netNote: 'Los valores ya descuentan las devoluciones.',
+      },
       title: 'Ventas',
       subtitle: 'Lo que se vendió y lo que falta revisar',
       tabs: { all: 'Todas', review: 'Por revisar' },
