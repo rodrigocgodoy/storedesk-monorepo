@@ -1,11 +1,11 @@
 import { useGetProfitAndLoss } from '@repo/api-client/hooks'
 import { Input } from '@repo/ui/components/input'
+import { Money } from '@repo/ui/components/money'
 import { Skeleton } from '@repo/ui/components/skeleton'
 import { cn } from '@repo/ui/lib/utils'
 import { useTranslation } from 'react-i18next'
 import { EmptyState, ErrorState, Panel } from '@/components/page'
 import { loadFailed } from '@/lib/load-failed'
-import { formatCents } from '@/lib/money'
 
 function Line({
   label,
@@ -27,7 +27,9 @@ function Line({
       )}
     >
       <dt>{label}</dt>
-      <dd className="tabular-nums">{formatCents(cents)}</dd>
+      <dd className="tabular-nums">
+        <Money cents={cents} />
+      </dd>
     </div>
   )
 }
@@ -73,14 +75,19 @@ export function MonthView({
             </p>
             <p
               className={cn(
-                'mb-4 font-[640] text-2xl tracking-[-0.03em] [overflow-wrap:anywhere] sm:text-3xl',
+                'mb-4 font-[640] text-2xl tracking-[-0.03em] sm:text-3xl',
                 data.resultCents < 0 ? 'text-destructive' : 'text-primary',
               )}
             >
-              {formatCents(data.resultCents)}
+              <Money cents={data.resultCents} />
             </p>
             <dl>
               <Line label={t('finance.pl.revenue')} cents={data.revenueCents} />
+              <Line
+                label={t('finance.pl.returns')}
+                cents={data.returnsCents}
+                indent
+              />
               <Line
                 label={t('finance.pl.cardFees')}
                 cents={-data.cardFeeCents}

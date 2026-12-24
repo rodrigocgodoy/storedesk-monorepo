@@ -460,6 +460,13 @@ export const ptBR = {
   },
   demo: {
     actionDisabled: 'Desligado na demonstração',
+    notice: 'Loja de demonstração: os dados voltam ao início todo dia.',
+    enterOwner: 'Entrar como dono',
+    enterManager: 'Entrar como gerente',
+    enterCashier: 'Entrar como caixa',
+    managerPin: 'PIN do gerente na demonstração: {{pin}}',
+    pinHint: 'Demonstração: o PIN do gerente é {{pin}}.',
+    title: 'Experimente sem cadastro',
     uploadLimit:
       'Limite diário de envios da demonstração atingido. Tente de novo amanhã.',
     fileTooLarge: 'Arquivo grande demais para a demonstração (máximo 2 MB).',
@@ -692,6 +699,16 @@ export const ptBR = {
     },
   },
   pos: {
+    demo: {
+      disabled: 'Desligado na demonstração',
+      notice: 'Loja de demonstração: os dados voltam ao início todo dia.',
+      enterOwner: 'Entrar como dono',
+      enterCashier: 'Entrar como caixa',
+      managerPin: 'PIN do gerente na demonstração: {{pin}}',
+      pinHint: 'Demonstração: o PIN do gerente é {{pin}}.',
+      title: 'Experimente sem cadastro',
+      quotaReached: 'Limite diário da demonstração atingido.',
+    },
     notFound: {
       title: 'Página não encontrada',
       body: 'Este endereço não existe no caixa.',
@@ -914,6 +931,70 @@ export const ptBR = {
         generic: 'Não foi possível cancelar a venda.',
       },
     },
+    returns: {
+      open: 'Devolver',
+      title: 'Devolução da venda {{code}}',
+      hint: 'Escolha o que volta, como o dinheiro é devolvido e o motivo.',
+      loading: 'Carregando a venda…',
+      close: 'Fechar',
+      needsConnection:
+        'A devolução precisa de conexão com a internet e não fica na fila. Tente de novo quando a conexão voltar.',
+      past: 'Devoluções já feitas',
+      reprint: 'Imprimir',
+      nothingLeft: 'Todos os itens desta venda já foram devolvidos.',
+      remaining: 'Restam {{remaining}} de {{total}}',
+      quantityOf: 'Quantidade a devolver de {{name}}',
+      restockOf: 'Voltar ao estoque: {{name}}',
+      restock: 'Voltar ao estoque',
+      quantityInvalid: 'Quantidade inválida.',
+      method: 'Devolver o dinheiro por',
+      methods: {
+        CASH: 'Dinheiro (sai da gaveta)',
+        PIX: 'Pix (devolução à mão)',
+        CARD_REVERSAL: 'Estorno no cartão (à mão)',
+      },
+      noMethod: 'Nenhuma forma de devolução disponível para esta venda.',
+      noDrawer: 'Dinheiro só sai de um caixa aberto.',
+      reason: 'Motivo da devolução',
+      estimate: 'Valor a devolver (estimado)',
+      needsManager: 'Precisa da senha de um gerente.',
+      submit: 'Registrar devolução',
+      summary: {
+        title: 'Devolução registrada',
+        total: 'Valor devolvido: {{amount}}',
+        damaged: 'avariado, não voltou ao estoque',
+        drawer: 'O dinheiro já saiu da gaveta do caixa.',
+        manual:
+          'Devolva o valor por fora: Pix ou estorno na maquininha. O sistema só registrou a devolução.',
+        print: 'Imprimir recibo',
+      },
+      receipt: {
+        heading: 'Recibo da devolução',
+        title: 'DEVOLUÇÃO',
+        reason: 'Motivo',
+        method: 'Forma',
+        total: 'Total devolvido',
+        damaged: 'Avariado: não voltou ao estoque',
+      },
+      errors: {
+        loadFailed: 'Não foi possível carregar a venda.',
+        notFound: 'Venda não encontrada.',
+        notCompleted: 'Só uma venda concluída pode ter devolução.',
+        requestIdReused: 'Esta devolução já foi registrada por outra pessoa.',
+        noSession: 'Não há caixa aberto para devolver o dinheiro.',
+        exceedsSold:
+          'A quantidade passa do que ainda pode voltar. Restam {{remaining}}.',
+        methodNotUsed: 'A venda não foi paga desse jeito. Escolha outra forma.',
+        itemNotFound: 'Um dos itens não faz parte desta venda.',
+        demoDisabled: 'Desligado na demonstração',
+        network:
+          'Sem conexão. A devolução não foi registrada. Tente de novo com internet.',
+        generic: 'Não foi possível registrar a devolução.',
+        approvalRequired: 'Um gerente precisa autorizar a devolução.',
+        invalidPin: 'PIN incorreto.',
+        rateLimited: 'Muitas tentativas. Aguarde para tentar de novo.',
+      },
+    },
     quick: {
       title: 'Produto não cadastrado',
       hint: 'Cadastre agora e o item entra na venda. Complete os detalhes depois no painel.',
@@ -939,6 +1020,8 @@ export const ptBR = {
         '{{count}} vendas esperam {{name}} entrar para serem enviadas.',
       refused:
         'O servidor recusou esta venda ({{reason}}). Confira com o gerente.',
+      demoQuota:
+        'A loja de demonstração atingiu o limite diário. Esta venda não foi registrada.',
       retry: 'Tentar de novo',
       discard: 'Descartar',
       discardConfirm: 'Confirmar descarte',
@@ -1010,7 +1093,12 @@ export const ptBR = {
       cancel: 'Cancelar',
       invalid: 'PIN incorreto. Tente de novo.',
       wait: 'Muitas tentativas. Aguarde {{seconds}} s para tentar de novo.',
+      waitMinutes:
+        'Muitas tentativas. Aguarde {{minutes}} min para tentar de novo.',
       reason: {
+        return: 'A devolução precisa da autorização de um gerente.',
+        quickProduct:
+          'Cadastrar um produto novo precisa da autorização de um gerente.',
         withdrawal:
           'Depois de várias retiradas recusadas, é preciso a autorização de um gerente.',
         discount: 'Desconto acima de 10% precisa da autorização de um gerente.',
@@ -1038,7 +1126,7 @@ export const ptBR = {
       total: 'Total',
       refused:
         'O servidor recusou esta venda e ela não foi registrada. Chame o gerente antes de entregar o produto.',
-      codeChanged: 'O número final da venda é {{code}}.',
+      codeChanged: 'Venda registrada como {{code}}.',
       newSale: 'Nova venda',
       stockConflict:
         'Esta venda deixou algum item com estoque negativo. O gerente vai conferir.',
@@ -1068,7 +1156,9 @@ export const ptBR = {
       periods: { today: 'Hoje', '7d': '7 dias', month: 'Mês' },
       partial: '{{day}} · parcial até {{time}}',
       range: 'De {{from}} a {{to}}',
-      revenue: 'Vendas',
+      revenue: 'Vendas líquidas',
+      returnsNote: 'Já sem devoluções:',
+      revenueHelp: 'Já sem devoluções',
       grossProfit: 'Sobra bruta',
       grossProfitHelp: 'Venda menos custo',
       margin: 'Margem de {{value}}%',
@@ -1107,6 +1197,16 @@ export const ptBR = {
         'O painel da loja é só para o dono e o gerente. Suas vendas acontecem no caixa.',
     },
     sales: {
+      returns: {
+        open: 'Devolver itens',
+        title: 'Devolução da venda {{code}}',
+        description:
+          'Escolha o que volta, como o dinheiro é devolvido e o motivo.',
+        list: 'Devoluções',
+        returned: 'devolvido: {{quantity}}',
+        reason: 'Motivo: {{reason}}',
+        netNote: 'Valores já descontam as devoluções.',
+      },
       title: 'Vendas',
       subtitle: 'O que foi vendido e o que precisa de conferência',
       tabs: { all: 'Todas', review: 'Para conferir' },
@@ -1195,7 +1295,8 @@ export const ptBR = {
         settings: 'Categorias e taxas',
       },
       pl: {
-        revenue: 'Receita',
+        revenue: 'Receita de vendas',
+        returns: 'Devoluções (já descontadas da receita)',
         cardFees: 'Taxas de cartão',
         netRevenue: 'Receita líquida',
         cogs: 'Custo da mercadoria',
@@ -1698,6 +1799,15 @@ export const ptBR = {
         costsSame: 'O custo não mudou.',
         costChange: '{{from}} → {{to}}',
         close: 'Fechar',
+        makePayable: 'Gerar conta a pagar',
+        dueOn: 'Vencimento',
+        dueRequired: 'Informe o vencimento da conta a pagar.',
+        payableAmount: 'Valor da conta',
+        payableAmountHint:
+          'Em branco: total da compra. Use para frete ou nota diferente dos itens.',
+        payableCreated: 'Conta a pagar criada',
+        payableDue: 'Vence em {{date}}',
+        payableLink: 'Ver contas a pagar',
       },
       purchases: {
         empty: 'Nenhuma compra registrada ainda.',

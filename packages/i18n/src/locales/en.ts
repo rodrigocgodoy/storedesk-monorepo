@@ -457,6 +457,13 @@ export const en = {
   },
   demo: {
     actionDisabled: 'Turned off in the demo',
+    notice: 'Demo store: the data resets every day.',
+    enterOwner: 'Sign in as owner',
+    enterManager: 'Sign in as manager',
+    enterCashier: 'Sign in as cashier',
+    managerPin: 'Manager PIN in the demo: {{pin}}',
+    pinHint: 'Demo: the manager PIN is {{pin}}.',
+    title: 'Try it without signing up',
     uploadLimit: 'Daily upload limit of the demo reached. Try again tomorrow.',
     fileTooLarge: 'File too large for the demo (max 2 MB).',
     quota: {
@@ -678,6 +685,16 @@ export const en = {
     },
   },
   pos: {
+    demo: {
+      disabled: 'Turned off in the demo',
+      notice: 'Demo store: the data resets every day.',
+      enterOwner: 'Sign in as owner',
+      enterCashier: 'Sign in as cashier',
+      managerPin: 'Manager PIN in the demo: {{pin}}',
+      pinHint: 'Demo: the manager PIN is {{pin}}.',
+      title: 'Try it without signing up',
+      quotaReached: 'The demo daily limit was reached.',
+    },
     notFound: {
       title: 'Page not found',
       body: 'This address does not exist in the register.',
@@ -899,6 +916,70 @@ export const en = {
         generic: 'Could not cancel the sale.',
       },
     },
+    returns: {
+      open: 'Return',
+      title: 'Return for sale {{code}}',
+      hint: 'Pick what comes back, how the money goes back and why.',
+      loading: 'Loading the sale…',
+      close: 'Close',
+      needsConnection:
+        'A return needs an internet connection and is not queued. Try again when the connection is back.',
+      past: 'Returns already made',
+      reprint: 'Print',
+      nothingLeft: 'Every item of this sale was already returned.',
+      remaining: '{{remaining}} of {{total}} left',
+      quantityOf: 'Quantity to return of {{name}}',
+      restockOf: 'Back to stock: {{name}}',
+      restock: 'Back to stock',
+      quantityInvalid: 'Invalid quantity.',
+      method: 'Give the money back by',
+      methods: {
+        CASH: 'Cash (leaves the drawer)',
+        PIX: 'Pix (refunded by hand)',
+        CARD_REVERSAL: 'Card reversal (by hand)',
+      },
+      noMethod: 'No refund method is available for this sale.',
+      noDrawer: 'Cash only leaves an open register.',
+      reason: 'Reason for the return',
+      estimate: 'Amount to return (estimate)',
+      needsManager: 'A manager PIN is needed.',
+      submit: 'Record return',
+      summary: {
+        title: 'Return recorded',
+        total: 'Amount returned: {{amount}}',
+        damaged: 'damaged, not back in stock',
+        drawer: 'The money already left the cash drawer.',
+        manual:
+          'Give the money back outside the system: Pix or a card machine reversal. The system only recorded the return.',
+        print: 'Print receipt',
+      },
+      receipt: {
+        heading: 'Return receipt',
+        title: 'RETURN',
+        reason: 'Reason',
+        method: 'Method',
+        total: 'Total returned',
+        damaged: 'Damaged: not back in stock',
+      },
+      errors: {
+        loadFailed: 'Could not load the sale.',
+        notFound: 'Sale not found.',
+        notCompleted: 'Only a completed sale can have a return.',
+        requestIdReused: 'This return was already recorded by someone else.',
+        noSession: 'There is no open register to give the cash back.',
+        exceedsSold:
+          'The quantity is more than can still come back. {{remaining}} left.',
+        methodNotUsed: 'The sale was not paid that way. Pick another method.',
+        itemNotFound: 'One of the items is not part of this sale.',
+        demoDisabled: 'Turned off in the demo',
+        network:
+          'No connection. The return was not recorded. Try again online.',
+        generic: 'Could not record the return.',
+        approvalRequired: 'A manager has to approve the return.',
+        invalidPin: 'Wrong PIN.',
+        rateLimited: 'Too many attempts. Wait before trying again.',
+      },
+    },
     quick: {
       title: 'Product not registered',
       hint: 'Register it now and it joins the sale. Fill in the details later in the back office.',
@@ -922,6 +1003,8 @@ export const en = {
       waitingFor_other: '{{count}} sales are waiting for {{name}} to sign in.',
       refused:
         'The server refused this sale ({{reason}}). Check with the manager.',
+      demoQuota:
+        'The demo store reached its daily limit. This sale was not recorded.',
       retry: 'Try again',
       discard: 'Discard',
       discardConfirm: 'Confirm discard',
@@ -987,7 +1070,11 @@ export const en = {
       cancel: 'Cancel',
       invalid: 'Wrong PIN. Try again.',
       wait: 'Too many attempts. Wait {{seconds}} s to try again.',
+      waitMinutes: 'Too many attempts. Wait {{minutes}} min to try again.',
       reason: {
+        return: 'A return needs a manager to approve it.',
+        quickProduct:
+          'Registering a new product needs a manager to approve it.',
         withdrawal:
           'After several refused withdrawals, a manager has to approve.',
         discount: 'A discount above 10% needs a manager’s approval.',
@@ -1015,7 +1102,7 @@ export const en = {
       total: 'Total',
       refused:
         'The server refused this sale and it was not recorded. Call the manager before handing over the goods.',
-      codeChanged: 'The final sale number is {{code}}.',
+      codeChanged: 'Sale recorded as {{code}}.',
       newSale: 'New sale',
       stockConflict:
         'This sale left an item with negative stock. The manager will review it.',
@@ -1045,7 +1132,9 @@ export const en = {
       periods: { today: 'Today', '7d': '7 days', month: 'Month' },
       partial: '{{day}} · so far, at {{time}}',
       range: '{{from}} to {{to}}',
-      revenue: 'Sales',
+      revenue: 'Net sales',
+      returnsNote: 'Net of returns:',
+      revenueHelp: 'Net of returns',
       grossProfit: 'Gross profit',
       grossProfitHelp: 'Sales minus cost',
       margin: '{{value}}% margin',
@@ -1084,6 +1173,16 @@ export const en = {
         'The store dashboard is for the owner and the manager. Your sales happen at the register.',
     },
     sales: {
+      returns: {
+        open: 'Return items',
+        title: 'Return for sale {{code}}',
+        description:
+          'Pick what comes back, how the money goes back and the reason.',
+        list: 'Returns',
+        returned: 'returned: {{quantity}}',
+        reason: 'Reason: {{reason}}',
+        netNote: 'Figures are net of returns.',
+      },
       title: 'Sales',
       subtitle: 'What was sold and what needs checking',
       tabs: { all: 'All', review: 'To check' },
@@ -1169,7 +1268,8 @@ export const en = {
         settings: 'Categories and fees',
       },
       pl: {
-        revenue: 'Revenue',
+        revenue: 'Sales revenue',
+        returns: 'Returns (already taken off revenue)',
         cardFees: 'Card fees',
         netRevenue: 'Net revenue',
         cogs: 'Cost of goods',
@@ -1670,6 +1770,15 @@ export const en = {
         costsSame: 'The cost did not change.',
         costChange: '{{from}} → {{to}}',
         close: 'Close',
+        makePayable: 'Create a payable',
+        dueOn: 'Due date',
+        dueRequired: 'Enter the due date of the payable.',
+        payableAmount: 'Payable amount',
+        payableAmountHint:
+          'Blank: the purchase total. Use it for freight or an invoice that differs from the items.',
+        payableCreated: 'Payable created',
+        payableDue: 'Due {{date}}',
+        payableLink: 'See payables',
       },
       purchases: {
         empty: 'No purchases registered yet.',

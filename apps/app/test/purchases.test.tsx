@@ -138,6 +138,81 @@ async function addLine() {
   )
 }
 
+describe('stock entry: payable', () => {
+  const costChanges = [
+    { variantId: level.variantId, fromCents: 5000, toCents: 5000 },
+  ]
+
+  async function fillAndSave() {
+    await addLine()
+    await userEvent.type(screen.getByLabelText('Quantidade CAL-AZU-40'), '4')
+    await userEvent.click(screen.getByRole('button', { name: 'Dar entrada' }))
+  }
+
+  it('sends no payable unless asked', async () => {
+    api.receive.mockResolvedValue({ data: { costChanges, payable: null } })
+    await openEntry()
+    expect(screen.queryByLabelText('Vencimento')).not.toBeInTheDocument()
+    await fillAndSave()
+    await waitFor(() => expect(api.receive).toHaveBeenCalledTimes(1))
+    expect(api.receive.mock.calls[0][0].data.payable).toBeUndefined()
+    expect(screen.queryByTestId('created-payable')).not.toBeInTheDocument()
+  })
+
+  it('requires the due date and sends nothing without it', async () => {
+    await openEntry()
+    await userEvent.click(screen.getByLabelText('Gerar conta a pagar'))
+    await fillAndSave()
+    expect(
+      await screen.findByText('Informe o vencimento da conta a pagar.'),
+    ).toBeInTheDocument()
+    expect(api.receive).not.toHaveBeenCalled()
+  })
+
+  it('sends the due date, defaults the amount and shows the created payable', async () => {
+    api.receive.mockResolvedValue({
+      data: {
+        costChanges,
+        payable: { id: 'p1', dueDate: '2027-01-15', amountCents: 25000 },
+      },
+    })
+    await openEntry()
+    await userEvent.click(screen.getByLabelText('Gerar conta a pagar'))
+    await userEvent.type(screen.getByLabelText('Vencimento'), '2027-01-15')
+    await fillAndSave()
+
+    await waitFor(() => expect(api.receive).toHaveBeenCalledTimes(1))
+    const { data } = api.receive.mock.calls[0][0]
+    expect(data.payable).toEqual({ dueDate: '2027-01-15' })
+    expect(typeof data.clientRequestId).toBe('string')
+
+    const created = await screen.findByTestId('created-payable')
+    expect(within(created).getByText('Conta a pagar criada')).toBeVisible()
+    expect(created).toHaveTextContent('15/01/2027')
+    expect(created).toHaveTextContent(plain(25000))
+    expect(
+      within(created).getByRole('link', { name: 'Ver contas a pagar' }),
+    ).toHaveAttribute('href', '/finance?tab=entries&direction=PAYABLE')
+  })
+
+  it('sends a custom amount and keeps the same request key on retry', async () => {
+    api.receive
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce({ data: { costChanges, payable: null } })
+    await openEntry()
+    await userEvent.click(screen.getByLabelText('Gerar conta a pagar'))
+    await userEvent.type(screen.getByLabelText('Vencimento'), '2027-01-15')
+    await userEvent.type(screen.getByLabelText('Valor da conta'), '300')
+    await fillAndSave()
+    await screen.findByRole('alert')
+    await userEvent.click(screen.getByRole('button', { name: 'Dar entrada' }))
+    await waitFor(() => expect(api.receive).toHaveBeenCalledTimes(2))
+    const [first, second] = api.receive.mock.calls.map(c => c[0].data)
+    expect(first.payable).toEqual({ dueDate: '2027-01-15', amountCents: 30000 })
+    expect(second.clientRequestId).toBe(first.clientRequestId)
+  })
+})
+
 describe('stock entry (receivePurchase)', () => {
   it('sends one purchase with supplier, invoice, note and cost per line', async () => {
     api.receive.mockResolvedValue({
@@ -164,7 +239,9 @@ describe('stock entry (receivePurchase)', () => {
     await userEvent.type(cost, '70')
     await userEvent.type(screen.getByLabelText('Quantidade CAL-AZU-40'), '4')
     expect(
-      screen.getByText(plain(28000), { selector: 'span.text-xl' }),
+      screen.getByText(plain(28000), {
+        selector: 'span.text-xl span, span.text-xl',
+      }),
     ).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Dar entrada' }))
@@ -172,6 +249,7 @@ describe('stock entry (receivePurchase)', () => {
     await waitFor(() => expect(api.receive).toHaveBeenCalledTimes(1))
     const { data } = api.receive.mock.calls[0][0]
     expect(data).toEqual({
+      clientRequestId: expect.any(String),
       supplierId: supplier.id,
       invoiceNumber: 'NF 902',
       // Today: the server stamps "now".

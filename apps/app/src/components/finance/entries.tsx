@@ -4,6 +4,7 @@ import {
   useListFinancialEntries,
 } from '@repo/api-client/hooks'
 import { Button } from '@repo/ui/components/button'
+import { Money } from '@repo/ui/components/money'
 import { NativeSelect } from '@repo/ui/components/native-select'
 import {
   Table,
@@ -177,7 +178,7 @@ export function Entries({
           />
           {t('finance.entries.onlyOverdue')}
         </label>
-        <span className="flex items-center gap-2">
+        <span className="flex flex-wrap items-center gap-2">
           {(['from', 'to'] as const).map(key => (
             <DateField
               key={key}
@@ -259,7 +260,9 @@ export function Entries({
                     <TableCell
                       className={cn(TD, 'whitespace-nowrap text-right')}
                     >
-                      {formatCents(entry.paidAmountCents ?? entry.amountCents)}
+                      <Money
+                        cents={entry.paidAmountCents ?? entry.amountCents}
+                      />
                       {entry.paidAmountCents != null &&
                         entry.paidAmountCents !== entry.amountCents && (
                           <span className="block text-muted-foreground text-xs">

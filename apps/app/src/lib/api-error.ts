@@ -5,12 +5,22 @@ export function apiProblem(error: unknown): {
   detail?: string
   /** Balance the server holds, sent with `stock_count_unchanged`. */
   currentMilli?: number
+  /** What is left to return, sent with `return_exceeds_sold`. */
+  remainingMilli?: number
+  /** Seconds until a PIN can be tried again (`approval_rate_limited`). */
+  retryAfterSeconds?: number
 } {
   const response = (
     error as {
       response?: {
         status?: number
-        data?: { code?: unknown; detail?: unknown; currentMilli?: unknown }
+        data?: {
+          code?: unknown
+          detail?: unknown
+          currentMilli?: unknown
+          remainingMilli?: unknown
+          retryAfterSeconds?: unknown
+        }
       }
     } | null
   )?.response
@@ -21,6 +31,14 @@ export function apiProblem(error: unknown): {
     detail: typeof data?.detail === 'string' ? data.detail : undefined,
     currentMilli:
       typeof data?.currentMilli === 'number' ? data.currentMilli : undefined,
+    remainingMilli:
+      typeof data?.remainingMilli === 'number'
+        ? data.remainingMilli
+        : undefined,
+    retryAfterSeconds:
+      typeof data?.retryAfterSeconds === 'number'
+        ? data.retryAfterSeconds
+        : undefined,
   }
 }
 

@@ -1,5 +1,6 @@
 import { useGetCashSession } from '@repo/api-client/hooks'
 import { Button } from '@repo/ui/components/button'
+import { Money } from '@repo/ui/components/money'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ChevronLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -151,7 +152,7 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
                 <li key={payment.method} className="flex justify-between gap-3">
                   <span>{t(`paymentMethods.${payment.method}`)}</span>
                   <span className="tabular-nums">
-                    {formatCents(payment.amountCents)}
+                    <Money cents={payment.amountCents} />
                   </span>
                 </li>
               ))}
@@ -189,7 +190,7 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
                     </span>
                   </span>
                   <span className="tabular-nums">
-                    {formatCents(movement.amountCents)}
+                    <Money cents={movement.amountCents} />
                   </span>
                 </li>
               ))}

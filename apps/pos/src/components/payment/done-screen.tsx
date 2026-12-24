@@ -1,4 +1,4 @@
-import { formatCents } from '@repo/ui/lib/money'
+import { Money } from '@repo/ui/components/money'
 import { Check, Receipt as ReceiptIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -61,7 +61,7 @@ export function DoneScreen({
           <div className="flex items-baseline justify-between border-primary-foreground/15 border-b pb-3">
             <dt className="opacity-70">{t('done.total')}</dt>
             <dd className="font-bold text-3xl tracking-tighter">
-              {formatCents(sale.totalCents)}
+              <Money cents={sale.totalCents} />
             </dd>
           </div>
           <div className="flex items-baseline justify-between">
@@ -70,7 +70,7 @@ export function DoneScreen({
               data-testid="change"
               className="rounded-md bg-primary-foreground px-3 py-1 font-bold text-2xl text-primary"
             >
-              {formatCents(sale.changeCents)}
+              <Money cents={sale.changeCents} />
             </dd>
           </div>
         </dl>

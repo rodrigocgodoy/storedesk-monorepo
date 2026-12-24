@@ -6,6 +6,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { type ChangeEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { DemoOff } from '@/components/demo-off'
+import { useDemoMode } from '@/hooks/use-demo-config'
 
 const MAX_BYTES = 2 * 1024 * 1024
 
@@ -18,6 +20,7 @@ export function AvatarUpload() {
   const { t } = useTranslation('storage')
   const qc = useQueryClient()
   const { data: session } = authClient.useSession()
+  const demo = useDemoMode()
   const presign = useCreateAvatarUpload()
   const inputRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -72,11 +75,12 @@ export function AvatarUpload() {
         <Button
           variant="outline"
           size="sm"
-          disabled={busy}
+          disabled={busy || demo}
           onClick={() => inputRef.current?.click()}
         >
           {busy ? t('avatar.uploading') : t('avatar.change')}
         </Button>
+        <DemoOff className="mt-1 text-muted-foreground text-xs" />
       </div>
     </div>
   )

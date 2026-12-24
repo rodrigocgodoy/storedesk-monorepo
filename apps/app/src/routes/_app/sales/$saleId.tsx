@@ -1,4 +1,6 @@
 import { useGetSale } from '@repo/api-client/hooks'
+import { Button } from '@repo/ui/components/button'
+import { Money } from '@repo/ui/components/money'
 import {
   Table,
   TableBody,
@@ -9,7 +11,8 @@ import {
 } from '@repo/ui/components/table'
 import { cn } from '@repo/ui/lib/utils'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Undo2 } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   EmptyState,
@@ -17,6 +20,7 @@ import {
   Page,
   PageHead,
   Panel,
+  PILL,
   TableSkeleton,
   TD,
   TH,
@@ -25,6 +29,7 @@ import {
 import { RoleGate } from '@/components/role-gate'
 import { ReceiptButton } from '@/components/sales/receipt-button'
 import { ReviewForm } from '@/components/sales/review-form'
+import { SaleReturnSheet } from '@/components/sales/sale-return-sheet'
 import { SaleTags } from '@/components/sales/sale-tags'
 import { apiProblem } from '@/lib/api-error'
 import { useDateFormat } from '@/lib/dates'
@@ -57,15 +62,19 @@ function Total({
       className={cn('flex justify-between gap-3', strong && 'font-semibold')}
     >
       <dt className={cn(!strong && 'text-muted-foreground')}>{label}</dt>
-      <dd className="tabular-nums">{formatCents(cents)}</dd>
+      <dd className="tabular-nums">
+        <Money cents={cents} />
+      </dd>
     </div>
   )
 }
 
 export function SalePage({ saleId }: { saleId: string }) {
   const { t } = useTranslation('backoffice')
+  const { t: tp } = useTranslation('pos')
   const format = useDateFormat()
   const query = useGetSale(saleId)
+  const [returning, setReturning] = useState(false)
   const sale = query.data?.data
 
   const back = (
@@ -113,8 +122,24 @@ export function SalePage({ saleId }: { saleId: string }) {
         back={back}
       >
         <SaleTags sale={sale} />
+        {sale.status === 'COMPLETED' && (
+          <Button
+            type="button"
+            variant="outline"
+            className={PILL}
+            onClick={() => setReturning(true)}
+          >
+            <Undo2 aria-hidden className="size-4" />
+            {t('sales.returns.open')}
+          </Button>
+        )}
         <ReceiptButton saleId={sale.id} />
       </PageHead>
+      <SaleReturnSheet
+        saleId={sale.id}
+        open={returning}
+        onClose={() => setReturning(false)}
+      />
 
       <div className="grid items-start gap-4 min-[1180px]:grid-cols-[1fr_320px]">
         <div className="flex min-w-0 flex-col gap-4">
@@ -148,9 +173,19 @@ export function SalePage({ saleId }: { saleId: string }) {
                     <TableCell className={cn(TD, 'text-right tabular-nums')}>
                       {formatQuantity(item.quantityMilli)}
                       {item.unit === 'KG' && ' kg'}
+                      {item.returnedQuantityMilli > 0 && (
+                        <span
+                          data-testid={`returned-${item.id}`}
+                          className="block whitespace-nowrap text-warning text-xs"
+                        >
+                          {t('sales.returns.returned', {
+                            quantity: `${formatQuantity(item.returnedQuantityMilli)}${item.unit === 'KG' ? ' kg' : ''}`,
+                          })}
+                        </span>
+                      )}
                     </TableCell>
                     <TableCell className={cn(TD, 'text-right tabular-nums')}>
-                      {formatCents(item.unitPriceCents)}
+                      <Money cents={item.unitPriceCents} />
                     </TableCell>
                     <TableCell className={cn(TD, 'text-right tabular-nums')}>
                       {item.discountCents + item.orderDiscountShareCents > 0
@@ -160,7 +195,7 @@ export function SalePage({ saleId }: { saleId: string }) {
                         : '—'}
                     </TableCell>
                     <TableCell className={cn(TD, 'text-right tabular-nums')}>
-                      {formatCents(item.totalCents)}
+                      <Money cents={item.totalCents} />
                     </TableCell>
                   </TableRow>
                 ))}
@@ -186,7 +221,7 @@ export function SalePage({ saleId }: { saleId: string }) {
                     )}
                   </span>
                   <span className="tabular-nums">
-                    {formatCents(payment.amountCents)}
+                    <Money cents={payment.amountCents} />
                   </span>
                 </li>
               ))}
@@ -211,6 +246,44 @@ export function SalePage({ saleId }: { saleId: string }) {
               )}
             </dl>
           </Panel>
+
+          {sale.returns.length > 0 && (
+            <Panel className="flex flex-col gap-3 p-4 text-sm">
+              <h2 className="font-semibold">{t('sales.returns.list')}</h2>
+              <ul data-testid="returns-list" className="flex flex-col gap-3">
+                {sale.returns.map(entry => (
+                  <li key={entry.id} className="flex flex-col gap-1">
+                    <div className="flex justify-between gap-3">
+                      <span className="text-muted-foreground">
+                        {format.dateTime(entry.createdAt)} ·{' '}
+                        {tp(
+                          `returns.methods.${entry.refundMethod}` as 'returns.title',
+                        )}
+                      </span>
+                      <span className="whitespace-nowrap font-medium tabular-nums">
+                        <Money cents={entry.totalCents} />
+                      </span>
+                    </div>
+                    <p>{t('sales.returns.reason', { reason: entry.reason })}</p>
+                    <ul className="text-muted-foreground text-xs">
+                      {entry.items.map(line => {
+                        const original = sale.items.find(
+                          item => item.id === line.saleItemId,
+                        )
+                        return (
+                          <li key={line.id}>
+                            {formatQuantity(line.quantityMilli)}
+                            {original?.unit === 'KG' && ' kg'} ×{' '}
+                            {original?.description}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
 
           {sale.status === 'CANCELLED' && (
             <Panel className="p-4 text-sm">

@@ -5,11 +5,12 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@repo/ui/components/dialog'
-import { formatCents } from '@repo/ui/lib/money'
+import { Money } from '@repo/ui/components/money'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ReceiptDialog } from '@/components/payment/receipt-dialog'
+import { ReturnDialog } from '@/components/sales/return-dialog'
 import { ApprovalDialog } from '@/components/shared/approval-dialog'
 import { useOutboxEntries } from '@/hooks/use-outbox'
 import { useRole } from '@/hooks/use-role'
@@ -60,6 +61,7 @@ export function SessionSales({
   const [queuedReceipt, setQueuedReceipt] = useState<OutboxEntry | null>(null)
   const [discarding, setDiscarding] = useState<string | null>(null)
   const [cancelling, setCancelling] = useState<string | null>(null)
+  const [returning, setReturning] = useState<string | null>(null)
   const [reason, setReason] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -145,7 +147,7 @@ export function SessionSales({
               {refunds.map(refund => (
                 <p key={`${refund.method}-${refund.amountCents}`}>
                   {t(`payment.${METHOD[refund.method as keyof typeof METHOD]}`)}{' '}
-                  {formatCents(refund.amountCents)}:{' '}
+                  <Money cents={refund.amountCents} />:{' '}
                   {refund.handledBy === 'CASH_DRAWER'
                     ? t('sales.refundDrawer')
                     : t('sales.refundManual')}
@@ -169,7 +171,7 @@ export function SessionSales({
                         {entry.body.code}
                       </span>
                       <span className="font-bold tabular-nums">
-                        {formatCents(entry.totalCents)}
+                        <Money cents={entry.totalCents} />
                       </span>
                     </div>
                     {entry.state === 'pending' ? (
@@ -190,12 +192,14 @@ export function SessionSales({
                         <p role="alert" className="text-destructive text-sm">
                           {entry.problem?.code === 'sale_request_id_reused'
                             ? t('payment.error.sale_request_id_reused')
-                            : t('outbox.refused', {
-                                reason:
-                                  entry.problem?.code ??
-                                  entry.problem?.status ??
-                                  '?',
-                              })}
+                            : entry.problem?.code === 'demo_quota_reached'
+                              ? t('outbox.demoQuota')
+                              : t('outbox.refused', {
+                                  reason:
+                                    entry.problem?.code ??
+                                    entry.problem?.status ??
+                                    '?',
+                                })}
                         </p>
                         <div className="flex gap-2">
                           <button
@@ -262,7 +266,7 @@ export function SessionSales({
                       {time.format(new Date(sale.occurredAt))}
                     </span>
                     <span className="font-bold tabular-nums">
-                      {formatCents(sale.totalCents)}
+                      <Money cents={sale.totalCents} />
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
@@ -284,6 +288,15 @@ export function SessionSales({
                     >
                       {t('receipt.view')}
                     </button>
+                    {sale.status === 'COMPLETED' && (
+                      <button
+                        type="button"
+                        onClick={() => setReturning(sale.id)}
+                        className="press h-9 rounded-full bg-secondary px-4 font-medium text-sm"
+                      >
+                        {t('returns.open')}
+                      </button>
+                    )}
                     {sale.status === 'COMPLETED' && (
                       <button
                         type="button"
@@ -357,6 +370,14 @@ export function SessionSales({
         pending={pending}
         onSubmit={pin => void submit(pin)}
         onCancel={() => setApproval(null)}
+      />
+      <ReturnDialog
+        saleId={returning}
+        drawerOpen
+        onClose={() => {
+          setReturning(null)
+          void queryClient.invalidateQueries({ queryKey: ['pos'] })
+        }}
       />
       <ReceiptDialog
         saleId={receiptId}

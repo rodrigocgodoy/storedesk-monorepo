@@ -18,6 +18,8 @@ import { authClient } from '@repo/utils/auth-client'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { DemoOff } from '@/components/demo-off'
+import { useDemoMode } from '@/hooks/use-demo-config'
 
 export type OrgMember = {
   id: string
@@ -32,6 +34,7 @@ function memberLabel(m: OrgMember): string {
 /** Times da organização ativa: criar, excluir e gerenciar membros por time. */
 export function TeamsSection({ members }: { members: OrgMember[] }) {
   const { t } = useTranslation('organization')
+  const demo = useDemoMode()
   const qc = useQueryClient()
   const [name, setName] = useState('')
   const [creating, setCreating] = useState(false)
@@ -68,9 +71,10 @@ export function TeamsSection({ members }: { members: OrgMember[] }) {
             placeholder={t('teams.namePlaceholder')}
             className="min-w-56 flex-1"
           />
-          <Button type="submit" disabled={creating || !name.trim()}>
+          <Button type="submit" disabled={demo || creating || !name.trim()}>
             {creating ? t('teams.creating') : t('teams.create')}
           </Button>
+          <DemoOff className="w-full text-muted-foreground text-sm" />
         </form>
 
         {teams.length === 0 ? (
@@ -100,6 +104,7 @@ function TeamRow({
   members: OrgMember[]
 }) {
   const { t } = useTranslation('organization')
+  const demo = useDemoMode()
   const qc = useQueryClient()
   const key = ['team-members', teamId]
 
@@ -120,6 +125,7 @@ function TeamRow({
         <Button
           variant="ghost"
           size="sm"
+          disabled={demo}
           onClick={async () => {
             await authClient.organization.removeTeam({ teamId })
             qc.invalidateQueries({ queryKey: ['teams'] })
@@ -142,6 +148,7 @@ function TeamRow({
               {m ? memberLabel(m) : tm.userId}
               <button
                 type="button"
+                disabled={demo}
                 className="ml-1 opacity-60 hover:opacity-100"
                 onClick={async () => {
                   await authClient.organization.removeTeamMember({
@@ -159,6 +166,7 @@ function TeamRow({
 
         {available.length > 0 && (
           <Select
+            disabled={demo}
             value=""
             onValueChange={async userId => {
               await authClient.organization.addTeamMember({ teamId, userId })

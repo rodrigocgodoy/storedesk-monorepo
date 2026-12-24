@@ -462,6 +462,13 @@ export const es = {
   },
   demo: {
     actionDisabled: 'Desactivado en la demostración',
+    notice: 'Tienda de demostración: los datos vuelven al inicio cada día.',
+    enterOwner: 'Entrar como dueño',
+    enterManager: 'Entrar como gerente',
+    enterCashier: 'Entrar como cajero',
+    managerPin: 'PIN del gerente en la demostración: {{pin}}',
+    pinHint: 'Demostración: el PIN del gerente es {{pin}}.',
+    title: 'Pruébalo sin registrarte',
     uploadLimit:
       'Se alcanzó el límite diario de subidas de la demostración. Inténtalo de nuevo mañana.',
     fileTooLarge:
@@ -701,6 +708,16 @@ export const es = {
     },
   },
   pos: {
+    demo: {
+      disabled: 'Desactivado en la demostración',
+      notice: 'Tienda de demostración: los datos vuelven al inicio cada día.',
+      enterOwner: 'Entrar como dueño',
+      enterCashier: 'Entrar como cajero',
+      managerPin: 'PIN del gerente en la demostración: {{pin}}',
+      pinHint: 'Demostración: el PIN del gerente es {{pin}}.',
+      title: 'Pruébalo sin registrarte',
+      quotaReached: 'Se alcanzó el límite diario de la demostración.',
+    },
     notFound: {
       title: 'Página no encontrada',
       body: 'Esta dirección no existe en la caja.',
@@ -920,6 +937,70 @@ export const es = {
         generic: 'No se pudo cancelar la venta.',
       },
     },
+    returns: {
+      open: 'Devolver',
+      title: 'Devolución de la venta {{code}}',
+      hint: 'Elige qué vuelve, cómo se devuelve el dinero y el motivo.',
+      loading: 'Cargando la venta…',
+      close: 'Cerrar',
+      needsConnection:
+        'La devolución necesita conexión a internet y no queda en cola. Inténtalo de nuevo cuando vuelva la conexión.',
+      past: 'Devoluciones ya hechas',
+      reprint: 'Imprimir',
+      nothingLeft: 'Todos los artículos de esta venta ya se devolvieron.',
+      remaining: 'Quedan {{remaining}} de {{total}}',
+      quantityOf: 'Cantidad a devolver de {{name}}',
+      restockOf: 'Volver al stock: {{name}}',
+      restock: 'Volver al stock',
+      quantityInvalid: 'Cantidad no válida.',
+      method: 'Devolver el dinero por',
+      methods: {
+        CASH: 'Efectivo (sale del cajón)',
+        PIX: 'Pix (devolución a mano)',
+        CARD_REVERSAL: 'Anulación en la tarjeta (a mano)',
+      },
+      noMethod: 'No hay forma de devolución disponible para esta venta.',
+      noDrawer: 'El efectivo solo sale de una caja abierta.',
+      reason: 'Motivo de la devolución',
+      estimate: 'Importe a devolver (estimado)',
+      needsManager: 'Hace falta el PIN de un gerente.',
+      submit: 'Registrar devolución',
+      summary: {
+        title: 'Devolución registrada',
+        total: 'Importe devuelto: {{amount}}',
+        damaged: 'dañado, no volvió al stock',
+        drawer: 'El dinero ya salió del cajón de la caja.',
+        manual:
+          'Devuelve el importe por fuera: Pix o anulación en el datáfono. El sistema solo registró la devolución.',
+        print: 'Imprimir recibo',
+      },
+      receipt: {
+        heading: 'Recibo de la devolución',
+        title: 'DEVOLUCIÓN',
+        reason: 'Motivo',
+        method: 'Forma',
+        total: 'Total devuelto',
+        damaged: 'Dañado: no volvió al stock',
+      },
+      errors: {
+        loadFailed: 'No se pudo cargar la venta.',
+        notFound: 'Venta no encontrada.',
+        notCompleted: 'Solo una venta completada puede tener devolución.',
+        requestIdReused: 'Esta devolución ya fue registrada por otra persona.',
+        noSession: 'No hay una caja abierta para devolver el dinero.',
+        exceedsSold:
+          'La cantidad supera lo que aún puede volver. Quedan {{remaining}}.',
+        methodNotUsed: 'La venta no se pagó así. Elige otra forma.',
+        itemNotFound: 'Uno de los artículos no forma parte de esta venta.',
+        demoDisabled: 'Desactivado en la demostración',
+        network:
+          'Sin conexión. La devolución no se registró. Inténtalo de nuevo con internet.',
+        generic: 'No se pudo registrar la devolución.',
+        approvalRequired: 'Un gerente debe autorizar la devolución.',
+        invalidPin: 'PIN incorrecto.',
+        rateLimited: 'Demasiados intentos. Espera para intentarlo de nuevo.',
+      },
+    },
     quick: {
       title: 'Producto no registrado',
       hint: 'Regístralo ahora y entra en la venta. Completa los detalles luego en el panel.',
@@ -945,6 +1026,8 @@ export const es = {
         '{{count}} ventas esperan que {{name}} entre para enviarse.',
       refused:
         'El servidor rechazó esta venta ({{reason}}). Consulta con el gerente.',
+      demoQuota:
+        'La tienda de demostración alcanzó su límite diario. Esta venta no se registró.',
       retry: 'Intentar de nuevo',
       discard: 'Descartar',
       discardConfirm: 'Confirmar descarte',
@@ -1018,7 +1101,12 @@ export const es = {
       cancel: 'Cancelar',
       invalid: 'PIN incorrecto. Inténtalo de nuevo.',
       wait: 'Demasiados intentos. Espera {{seconds}} s para intentar de nuevo.',
+      waitMinutes:
+        'Demasiados intentos. Espera {{minutes}} min para intentarlo de nuevo.',
       reason: {
+        return: 'La devolución necesita la autorización de un gerente.',
+        quickProduct:
+          'Registrar un producto nuevo necesita la autorización de un gerente.',
         withdrawal:
           'Tras varios retiros rechazados, hace falta la autorización de un gerente.',
         discount:
@@ -1047,7 +1135,7 @@ export const es = {
       total: 'Total',
       refused:
         'El servidor rechazó esta venta y no quedó registrada. Llame al gerente antes de entregar la mercadería.',
-      codeChanged: 'El número final de la venta es {{code}}.',
+      codeChanged: 'Venta registrada como {{code}}.',
       newSale: 'Nueva venta',
       stockConflict:
         'Esta venta dejó un artículo con stock negativo. El gerente lo revisará.',
@@ -1077,7 +1165,9 @@ export const es = {
       periods: { today: 'Hoy', '7d': '7 días', month: 'Mes' },
       partial: '{{day}} · parcial hasta las {{time}}',
       range: 'Del {{from}} al {{to}}',
-      revenue: 'Ventas',
+      revenue: 'Ventas netas',
+      returnsNote: 'Sin devoluciones:',
+      revenueHelp: 'Sin devoluciones',
       grossProfit: 'Ganancia bruta',
       grossProfitHelp: 'Venta menos costo',
       margin: 'Margen del {{value}}%',
@@ -1116,6 +1206,16 @@ export const es = {
         'El panel de la tienda es solo para el dueño y el gerente. Tus ventas se hacen en la caja.',
     },
     sales: {
+      returns: {
+        open: 'Devolver artículos',
+        title: 'Devolución de la venta {{code}}',
+        description:
+          'Elige qué vuelve, cómo se devuelve el dinero y el motivo.',
+        list: 'Devoluciones',
+        returned: 'devuelto: {{quantity}}',
+        reason: 'Motivo: {{reason}}',
+        netNote: 'Los valores ya descuentan las devoluciones.',
+      },
       title: 'Ventas',
       subtitle: 'Lo que se vendió y lo que falta revisar',
       tabs: { all: 'Todas', review: 'Por revisar' },
@@ -1205,7 +1305,8 @@ export const es = {
         settings: 'Categorías y comisiones',
       },
       pl: {
-        revenue: 'Ingresos',
+        revenue: 'Ingresos por ventas',
+        returns: 'Devoluciones (ya descontadas de los ingresos)',
         cardFees: 'Comisiones de tarjeta',
         netRevenue: 'Ingresos netos',
         cogs: 'Costo de la mercadería',
@@ -1707,6 +1808,15 @@ export const es = {
         costsSame: 'El costo no cambió.',
         costChange: '{{from}} → {{to}}',
         close: 'Cerrar',
+        makePayable: 'Generar cuenta por pagar',
+        dueOn: 'Vencimiento',
+        dueRequired: 'Indica el vencimiento de la cuenta por pagar.',
+        payableAmount: 'Valor de la cuenta',
+        payableAmountHint:
+          'En blanco: total de la compra. Úsalo para flete o factura distinta de los ítems.',
+        payableCreated: 'Cuenta por pagar creada',
+        payableDue: 'Vence el {{date}}',
+        payableLink: 'Ver cuentas por pagar',
       },
       purchases: {
         empty: 'Aún no hay compras registradas.',

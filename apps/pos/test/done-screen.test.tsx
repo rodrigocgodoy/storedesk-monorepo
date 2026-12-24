@@ -119,7 +119,7 @@ describe('DoneScreen', () => {
     expect(screen.queryByText(/guardada neste aparelho/)).toBeNull()
     expect(screen.getByText('Venda CX1-000777')).toBeInTheDocument()
     expect(
-      screen.getByText(/número final da venda é CX1-000777/),
+      screen.getByText(/Venda registrada como CX1-000777/),
     ).toBeInTheDocument()
   })
 

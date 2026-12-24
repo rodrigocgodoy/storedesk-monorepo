@@ -28,8 +28,10 @@ import { createFileRoute } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { DemoOff } from '@/components/demo-off'
 import { RoleGate } from '@/components/role-gate'
 import { TeamsSection } from '@/components/teams-section'
+import { useDemoMode } from '@/hooks/use-demo-config'
 export const Route = createFileRoute('/_app/organization')({
   component: () => (
     <RoleGate allow="owner">
@@ -43,6 +45,8 @@ const ROLES = ['cashier', 'manager', 'owner'] as const
 function OrganizationPage() {
   const { t } = useTranslation('organization')
   const { t: tc } = useTranslation('common')
+  const { t: tDemo } = useTranslation('demo')
+  const demo = useDemoMode()
   const qc = useQueryClient()
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<(typeof ROLES)[number]>('cashier')
@@ -150,9 +154,13 @@ function OrganizationPage() {
                   <SelectItem value="manager">{t('roles.manager')}</SelectItem>
                 </SelectContent>
               </Select>
-              <Button type="submit" disabled={inviting || !email.trim()}>
+              <Button
+                type="submit"
+                disabled={demo || inviting || !email.trim()}
+              >
                 {inviting ? t('inviting') : t('invite')}
               </Button>
+              <DemoOff className="w-full text-muted-foreground text-sm" />
             </form>
           </CardContent>
         </Card>
@@ -186,6 +194,8 @@ function OrganizationPage() {
                       <Button
                         variant="ghost"
                         size="sm"
+                        disabled={demo}
+                        title={demo ? tDemo('actionDisabled') : undefined}
                         onClick={async () => {
                           await authClient.organization.removeMember({
                             memberIdOrEmail: m.id,
@@ -232,6 +242,8 @@ function OrganizationPage() {
                         <Button
                           variant="ghost"
                           size="sm"
+                          disabled={demo}
+                          title={demo ? tDemo('actionDisabled') : undefined}
                           onClick={async () => {
                             await authClient.organization.cancelInvitation({
                               invitationId: inv.id,

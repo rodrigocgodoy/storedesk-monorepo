@@ -1,4 +1,5 @@
 import { useGetProductProfit } from '@repo/api-client/hooks'
+import { Money } from '@repo/ui/components/money'
 import { NativeSelect } from '@repo/ui/components/native-select'
 import {
   Table,
@@ -25,7 +26,7 @@ import {
 } from '@/components/page'
 import { localDay } from '@/lib/finance'
 import { loadFailed } from '@/lib/load-failed'
-import { formatCents, formatQuantity } from '@/lib/money'
+import { formatQuantity } from '@/lib/money'
 
 const PAGE_SIZE = 20
 const SORTS = ['profit', 'revenue', 'quantity'] as const
@@ -146,7 +147,7 @@ export function ProductProfit({
                           value < 0 && 'text-destructive',
                         )}
                       >
-                        {formatCents(value)}
+                        <Money cents={value} />
                       </TableCell>
                     ))}
                     <TableCell className={cn(TD, 'text-right')}>

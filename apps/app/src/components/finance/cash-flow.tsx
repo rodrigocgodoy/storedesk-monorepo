@@ -1,6 +1,7 @@
 import { useGetCashFlow } from '@repo/api-client/hooks'
 import type { GetCashFlow200 } from '@repo/api-client/models'
 import { Button } from '@repo/ui/components/button'
+import { Money } from '@repo/ui/components/money'
 import {
   Table,
   TableBody,
@@ -174,7 +175,7 @@ export function CashFlow({
                   data.openingBalanceCents < 0 && 'text-destructive',
                 )}
               >
-                {formatCents(data.openingBalanceCents)}
+                <Money cents={data.openingBalanceCents} />
               </p>
               <p className="text-muted-foreground text-xs">
                 {t('finance.flow.openingHint')}
@@ -189,7 +190,7 @@ export function CashFlow({
                     {t(`finance.flow.${kind}`)}
                   </p>
                   <p className="font-[640] text-2xl">
-                    {formatCents(income - outcome)}
+                    <Money cents={income - outcome} />
                   </p>
                   <p className="text-muted-foreground text-xs">
                     {t('finance.flow.inOut', {
@@ -263,7 +264,7 @@ export function CashFlow({
                           value < 0 && 'text-destructive',
                         )}
                       >
-                        {formatCents(value)}
+                        <Money cents={value} />
                       </TableCell>
                     ))}
                   </TableRow>

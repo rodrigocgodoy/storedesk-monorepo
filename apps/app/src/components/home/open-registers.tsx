@@ -1,4 +1,5 @@
 import type { GetDashboard200 } from '@repo/api-client/models'
+import { Money } from '@repo/ui/components/money'
 import {
   Table,
   TableBody,
@@ -12,7 +13,6 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Panel, TD, TH, TR } from '@/components/page'
 import { useDateFormat } from '@/lib/dates'
-import { formatCents } from '@/lib/money'
 
 export function OpenRegisters({
   sessions,
@@ -77,7 +77,7 @@ export function OpenRegisters({
                   {session.salesCount}
                 </TableCell>
                 <TableCell className={cn(TD, 'text-right tabular-nums')}>
-                  {formatCents(session.revenueCents)}
+                  <Money cents={session.revenueCents} />
                 </TableCell>
               </TableRow>
             ))}

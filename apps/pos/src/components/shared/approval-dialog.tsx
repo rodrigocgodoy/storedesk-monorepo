@@ -6,12 +6,15 @@ import {
 } from '@repo/ui/components/dialog'
 import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useDemoConfig } from '@/hooks/use-demo-config'
 
 export type ApprovalReason =
   | 'discount'
   | 'stock'
   | 'cancel'
   | 'withdrawal'
+  | 'return'
+  | 'quickProduct'
   | null
 
 interface ApprovalDialogProps {
@@ -40,6 +43,7 @@ export function ApprovalDialog({
   const [pin, setPin] = useState('')
   const [left, setLeft] = useState(waitSeconds)
   const id = useId()
+  const demo = useDemoConfig()
 
   useEffect(() => {
     setLeft(waitSeconds)
@@ -66,6 +70,14 @@ export function ApprovalDialog({
         <DialogDescription className="text-muted-foreground">
           {t(`approval.reason.${reason ?? 'other'}`)}
         </DialogDescription>
+        {demo?.managerPin && (
+          <p
+            data-testid="demo-pin-hint"
+            className="rounded-md bg-secondary px-3 py-2 text-sm tabular-nums"
+          >
+            {t('demo.pinHint', { pin: demo.managerPin })}
+          </p>
+        )}
         <form
           className="grid gap-4"
           onSubmit={event => {
@@ -97,7 +109,9 @@ export function ApprovalDialog({
           )}
           {left > 0 && (
             <p role="alert" className="text-sm text-warning">
-              {t('approval.wait', { seconds: left })}
+              {left >= 60
+                ? t('approval.waitMinutes', { minutes: Math.ceil(left / 60) })
+                : t('approval.wait', { seconds: left })}
             </p>
           )}
           <div className="flex gap-2">

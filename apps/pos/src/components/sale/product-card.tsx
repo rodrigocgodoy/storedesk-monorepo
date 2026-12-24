@@ -1,5 +1,5 @@
 import { formatQuantity } from '@repo/money/money'
-import { formatCents } from '@repo/ui/lib/money'
+import { Money } from '@repo/ui/components/money'
 import { cn } from '@repo/ui/lib/utils'
 import { useTranslation } from 'react-i18next'
 import {
@@ -49,7 +49,7 @@ export function ProductCard({
           {product.name}
         </span>
         <span className="whitespace-nowrap font-semibold text-md">
-          {formatCents(lowestPrice(product))}
+          <Money cents={lowestPrice(product)} />
         </span>
         <span
           className={cn(

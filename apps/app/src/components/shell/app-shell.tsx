@@ -32,6 +32,16 @@ const ITEM =
   'flex h-9 items-center gap-2.5 rounded-sm px-2.5 font-medium text-sm max-[1180px]:justify-center max-[1180px]:px-0'
 const LABEL = 'truncate max-[1180px]:sr-only'
 
+type NavTo =
+  | '/'
+  | '/sales'
+  | '/registers'
+  | '/finance'
+  | '/products'
+  | '/stock'
+  | '/suppliers'
+  | '/organization'
+
 function Group({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5">
@@ -49,15 +59,7 @@ function NavLink({
   label,
   badge,
 }: {
-  to:
-    | '/'
-    | '/sales'
-    | '/registers'
-    | '/finance'
-    | '/products'
-    | '/stock'
-    | '/suppliers'
-    | '/organization'
+  to: NavTo
   icon: LucideIcon
   label: string
   badge?: number
@@ -110,9 +112,34 @@ export function AppShell({ children }: { children: ReactNode }) {
     { query: { enabled: !!role } },
   )
 
+  const bottom: { to: NavTo; icon: LucideIcon; label: string }[] = [
+    { to: '/', icon: LayoutDashboard, label: t('nav.dashboard') },
+    ...(canManage
+      ? [
+          { to: '/sales' as const, icon: Receipt, label: t('nav.sales') },
+          {
+            to: '/registers' as const,
+            icon: Monitor,
+            label: t('nav.registers'),
+          },
+        ]
+      : []),
+    { to: '/products', icon: Shirt, label: t('nav.products') },
+    { to: '/stock', icon: Boxes, label: t('nav.stock') },
+    ...(canManage
+      ? [
+          { to: '/suppliers' as const, icon: Truck, label: t('nav.suppliers') },
+          { to: '/finance' as const, icon: Wallet, label: t('nav.finance') },
+        ]
+      : []),
+    ...(isOwner
+      ? [{ to: '/organization' as const, icon: UserCog, label: t('nav.team') }]
+      : []),
+  ]
+
   return (
     <div className="flex min-h-screen w-full">
-      <aside className="sticky top-0 flex h-screen w-[232px] shrink-0 flex-col gap-5 overflow-y-auto border-border border-r p-3 max-[1180px]:w-[68px]">
+      <aside className="sticky top-0 flex h-screen w-[232px] shrink-0 flex-col gap-5 overflow-y-auto border-border border-r p-3 max-[640px]:hidden max-[1180px]:w-[68px]">
         <p className="flex items-center gap-2 px-1.5 font-[650] text-md max-[1180px]:justify-center max-[1180px]:px-0">
           <span className="flex size-7 shrink-0 items-center justify-center rounded-sm bg-primary text-primary-foreground">
             S
@@ -225,8 +252,30 @@ export function AppShell({ children }: { children: ReactNode }) {
             </a>
           </div>
         </div>
-        <main className="flex min-w-0 flex-1 flex-col">{children}</main>
+        <main className="flex min-w-0 flex-1 flex-col max-[640px]:pb-16">
+          {children}
+        </main>
       </div>
+      {/* On a phone the rail would eat a fifth of the width: the same links
+          move to a bar at the bottom, where the thumb is. */}
+      <nav
+        aria-label={t('nav.label')}
+        data-testid="bottom-nav"
+        className="fixed inset-x-0 bottom-0 z-30 hidden h-14 items-center justify-between gap-0.5 overflow-x-auto border-border border-t bg-background px-1.5 max-[640px]:flex"
+      >
+        {bottom.map(({ to, icon: Icon, label }) => (
+          <Link
+            key={to}
+            to={to}
+            aria-label={label}
+            title={label}
+            activeOptions={{ exact: to === '/', includeSearch: false }}
+            className="press flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground data-[status=active]:bg-secondary data-[status=active]:text-foreground"
+          >
+            <Icon aria-hidden className="size-5" />
+          </Link>
+        ))}
+      </nav>
     </div>
   )
 }

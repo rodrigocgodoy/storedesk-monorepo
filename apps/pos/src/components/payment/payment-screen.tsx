@@ -1,4 +1,5 @@
 import { formatQuantity } from '@repo/money/money'
+import { Money } from '@repo/ui/components/money'
 import { formatCents } from '@repo/ui/lib/money'
 import { cn } from '@repo/ui/lib/utils'
 import type { TFunction } from 'i18next'
@@ -445,13 +446,13 @@ export function PaymentScreen({
             data-testid="remaining"
             className="my-2 whitespace-nowrap font-bold text-hero leading-none tracking-tighter"
           >
-            {formatCents(summary.remainingCents)}
+            <Money cents={summary.remainingCents} />
           </p>
           <p className="mb-auto text-md opacity-70">
             {t('payment.saleTotal', {
               items: t('cart.items', { count: itemCount(lines) }),
             })}{' '}
-            · {formatCents(totals.totalCents)}
+            · <Money cents={totals.totalCents} />
           </p>
 
           <div className="grid min-h-0 grid-cols-2 gap-7 max-[1180px]:grid-cols-1">
@@ -478,7 +479,9 @@ export function PaymentScreen({
                           : ''}
                       </span>
                       <span className="flex items-center gap-2">
-                        <strong>{formatCents(payment.amountCents)}</strong>
+                        <strong>
+                          <Money cents={payment.amountCents} />
+                        </strong>
                         <button
                           type="button"
                           disabled={locked}
@@ -513,7 +516,7 @@ export function PaymentScreen({
                       {line.unit === 'KG' ? ' kg' : '×'} {lineLabel(line)}
                     </span>
                     <strong className="whitespace-nowrap">
-                      {formatCents(lineTotalCents(line))}
+                      <Money cents={lineTotalCents(line)} />
                     </strong>
                   </li>
                 ))}
@@ -567,7 +570,7 @@ export function PaymentScreen({
                 data-testid="received"
                 className="font-semibold text-3xl leading-tight tracking-tighter"
               >
-                {formatCents(shown)}
+                <Money cents={shown} />
               </p>
             </div>
             {method === 'CREDIT_CARD' && (
@@ -609,7 +612,7 @@ export function PaymentScreen({
                   onClick={() => setEntered(note)}
                   className="press h-10 rounded-full bg-secondary px-4 font-semibold disabled:opacity-60"
                 >
-                  {formatCents(note)}
+                  <Money cents={note} />
                 </button>
               ))}
           </div>
@@ -619,7 +622,7 @@ export function PaymentScreen({
               data-testid="change"
               className="font-semibold text-2xl text-success"
             >
-              {formatCents(summary.changeCents + prospectiveChange)}
+              <Money cents={summary.changeCents + prospectiveChange} />
             </strong>
           </p>
           <div className="grid min-h-0 flex-1 grid-cols-3 gap-2">

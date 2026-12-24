@@ -108,8 +108,8 @@ describe('CartPanel', () => {
         ]}
       />,
     )
-    expect(screen.getByText(/^−R\$\s15,00$/)).toBeInTheDocument()
-    expect(screen.getByText(/^−R\$\s10,00$/)).toBeInTheDocument()
+    expect(screen.getByText(withText(/^−R\$\s15,00$/))).toBeInTheDocument()
+    expect(screen.getByText(withText(/^−R\$\s10,00$/))).toBeInTheDocument()
     await userEvent.click(
       screen.getByRole('button', { name: /Desconto em Camiseta/ }),
     )
@@ -195,3 +195,9 @@ describe('CartPanel', () => {
     expect(actions.onQuantity).not.toHaveBeenCalled()
   })
 })
+
+// The sign and the no-break amount live in sibling nodes; match the element's full text.
+function withText(re: RegExp) {
+  return (_: string, el: Element | null) =>
+    re.test(el?.textContent ?? '') && el?.children.length === 1
+}

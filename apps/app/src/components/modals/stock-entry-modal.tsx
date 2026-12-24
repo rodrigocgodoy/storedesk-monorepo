@@ -4,10 +4,11 @@ import type { ReceivePurchase201 } from '@repo/api-client/models'
 import { Button } from '@repo/ui/components/button'
 import { Field, FieldError, FieldLabel } from '@repo/ui/components/field'
 import { Input } from '@repo/ui/components/input'
+import { Money, NoWrap } from '@repo/ui/components/money'
 import { NativeSelect } from '@repo/ui/components/native-select'
 import { useQueryClient } from '@tanstack/react-query'
 import { Check, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { type FormEvent, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -16,6 +17,7 @@ import { SideSheet } from '@/components/side-sheet'
 import type { StockLevel } from '@/components/stock/levels-table'
 import { VariantSearch } from '@/components/stock/variant-search'
 import { errorMessage } from '@/lib/api-error'
+import { useDateFormat } from '@/lib/dates'
 import { formatCents, formatQuantity, lineAmount } from '@/lib/money'
 import { variantLabel } from '@/lib/variant-label'
 import { openConfirm } from '@/stores/modals/open-modals'
@@ -35,6 +37,11 @@ interface EntryValues {
   receivedOn: string
   note: string
   lines: EntryLine[]
+  /** "Generate payable": one account for this receipt. */
+  makePayable: boolean
+  dueOn: string
+  /** Blank means the receipt total. */
+  payableCents: number | null
 }
 
 /** Today as YYYY-MM-DD in the browser's timezone (what a date input uses). */
@@ -51,6 +58,7 @@ function receivedAt(day: string) {
 }
 
 type CostChange = ReceivePurchase201['costChanges'][number]
+type CreatedPayable = NonNullable<ReceivePurchase201['payable']>
 
 /**
  * Goods coming in: one purchase with its lines, through `receivePurchase`. The
@@ -67,7 +75,11 @@ export const StockEntryModal = NiceModal.create(
     const [result, setResult] = useState<{
       changes: CostChange[]
       names: Record<string, string>
+      payable: CreatedPayable | null
     } | null>(null)
+    // One key per open form: a retry after a dropped answer is the same
+    // receipt, never a second one.
+    const requestId = useRef(crypto.randomUUID())
     const form = useForm<EntryValues>({
       defaultValues: {
         supplierId: supplierId ?? '',
@@ -75,6 +87,9 @@ export const StockEntryModal = NiceModal.create(
         receivedOn: today(),
         note: '',
         lines: [],
+        makePayable: false,
+        dueOn: '',
+        payableCents: null,
       },
     })
     const lines = form.watch('lines')
@@ -109,7 +124,12 @@ export const StockEntryModal = NiceModal.create(
       )
     }
 
-    const onSubmit = form.handleSubmit(async values => {
+    const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+      // A leftover manual error (a failed save) would block the retry.
+      form.clearErrors()
+      await submit(event)
+    }
+    const submit = form.handleSubmit(async values => {
       if (!values.receivedOn) {
         form.setError('receivedOn', { message: t('stock.entry.dateRequired') })
         return
@@ -122,9 +142,22 @@ export const StockEntryModal = NiceModal.create(
         form.setError('lines', { message: t('stock.entry.noQuantity') })
         return
       }
+      if (values.makePayable && !/^\d{4}-\d{2}-\d{2}$/.test(values.dueOn)) {
+        form.setError('dueOn', { message: t('stock.entry.dueRequired') })
+        return
+      }
       try {
         const { data } = await receive.mutateAsync({
           data: {
+            clientRequestId: requestId.current,
+            payable: values.makePayable
+              ? {
+                  dueDate: values.dueOn,
+                  ...(values.payableCents
+                    ? { amountCents: values.payableCents }
+                    : {}),
+                }
+              : undefined,
             supplierId: values.supplierId || null,
             invoiceNumber: values.invoiceNumber.trim() || null,
             receivedAt: receivedAt(values.receivedOn),
@@ -139,6 +172,7 @@ export const StockEntryModal = NiceModal.create(
         toast.success(t('stock.entry.saved'))
         setResult({
           changes: data.costChanges,
+          payable: data.payable ?? null,
           names: Object.fromEntries(
             values.lines.map(({ level }) => [
               level.variantId,
@@ -329,12 +363,12 @@ export const StockEntryModal = NiceModal.create(
                         />
                       </label>
                       <span className="w-24 pb-2 text-right font-medium text-sm">
-                        {formatCents(
-                          lineAmount(
+                        <Money
+                          cents={lineAmount(
                             line.quantityMilli ?? 0,
                             line.unitCostCents ?? 0,
-                          ),
-                        )}
+                          )}
+                        />
                       </span>
                     </span>
                   </li>
@@ -344,6 +378,70 @@ export const StockEntryModal = NiceModal.create(
                 <p role="alert" className="text-destructive text-sm">
                   {t('stock.entry.negativeHint')}
                 </p>
+              )}
+              <Controller
+                control={form.control}
+                name="makePayable"
+                render={({ field }) => (
+                  <label
+                    htmlFor="entry-payable"
+                    className="flex items-center gap-2 text-sm"
+                  >
+                    <input
+                      id="entry-payable"
+                      type="checkbox"
+                      checked={field.value}
+                      onChange={event => field.onChange(event.target.checked)}
+                    />
+                    {t('stock.entry.makePayable')}
+                  </label>
+                )}
+              />
+              {form.watch('makePayable') && (
+                <div className="grid grid-cols-2 gap-3">
+                  <Controller
+                    control={form.control}
+                    name="dueOn"
+                    render={({ field, fieldState }) => (
+                      <Field>
+                        <FieldLabel htmlFor="entry-due">
+                          {t('stock.entry.dueOn')}
+                        </FieldLabel>
+                        <Input
+                          {...field}
+                          id="entry-due"
+                          type="date"
+                          aria-invalid={fieldState.invalid}
+                          onChange={event => {
+                            form.clearErrors('dueOn')
+                            field.onChange(event)
+                          }}
+                        />
+                        <FieldError errors={[fieldState.error]} />
+                      </Field>
+                    )}
+                  />
+                  <Controller
+                    control={form.control}
+                    name="payableCents"
+                    render={({ field }) => (
+                      <Field>
+                        <FieldLabel htmlFor="entry-payable-amount">
+                          {t('stock.entry.payableAmount')}
+                        </FieldLabel>
+                        <MoneyInput
+                          id="entry-payable-amount"
+                          placeholder={formatCents(total)}
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        />
+                        <span className="text-muted-foreground text-xs">
+                          {t('stock.entry.payableAmountHint')}
+                        </span>
+                      </Field>
+                    )}
+                  />
+                </div>
               )}
               <FieldError
                 errors={[
@@ -359,7 +457,7 @@ export const StockEntryModal = NiceModal.create(
                   {t('stock.entry.total')}
                 </span>
                 <span className="font-[650] text-primary text-xl">
-                  {formatCents(total)}
+                  <Money cents={total} />
                 </span>
               </span>
               <Button
@@ -382,10 +480,15 @@ function CostChanges({
   result,
   onClose,
 }: {
-  result: { changes: CostChange[]; names: Record<string, string> }
+  result: {
+    changes: CostChange[]
+    names: Record<string, string>
+    payable: CreatedPayable | null
+  }
   onClose: () => void
 }) {
   const { t } = useTranslation('backoffice')
+  const dates = useDateFormat()
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-5">
@@ -422,6 +525,36 @@ function CostChanges({
             )
           })}
         </ul>
+        {result.payable && (
+          <p
+            data-testid="created-payable"
+            className="flex flex-col gap-1 rounded-md border border-border p-3 text-sm"
+          >
+            <span className="font-medium">
+              {t('stock.entry.payableCreated')}
+            </span>
+            <span>
+              <NoWrap>
+                {t('stock.entry.payableDue', {
+                  date: dates.day(result.payable.dueDate, {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                  }),
+                })}
+              </NoWrap>
+              {' · '}
+              <Money cents={result.payable.amountCents} />
+            </span>
+            {/* Modals render outside the router, so a plain link (full load). */}
+            <a
+              href="/finance?tab=entries&direction=PAYABLE"
+              className="text-primary underline"
+            >
+              {t('stock.entry.payableLink')}
+            </a>
+          </p>
+        )}
       </div>
       <footer className="flex justify-end border-border border-t p-5">
         <Button className="press h-[38px] rounded-full px-4" onClick={onClose}>

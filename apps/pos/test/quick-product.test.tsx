@@ -84,3 +84,90 @@ describe('unknown barcode', () => {
     ).toBeInTheDocument()
   })
 })
+
+describe('quick register approval', () => {
+  const problem = (status: number, data: Record<string, unknown>) =>
+    Object.assign(new Error('x'), { response: { status, data } })
+  const created = {
+    data: {
+      name: 'Meia',
+      unit: 'UNIT',
+      variants: [{ id: 'v9', name: 'Meia', priceCents: 1500 }],
+    },
+  }
+
+  async function fill(onCreated = vi.fn()) {
+    await render(
+      <QuickProductDialog
+        code="7890001"
+        onClose={vi.fn()}
+        onCreated={onCreated}
+      />,
+    )
+    await userEvent.type(screen.getByLabelText('Nome do produto'), 'Meia')
+    await userEvent.type(screen.getByLabelText('Preço de venda'), '15,00')
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Cadastrar e adicionar' }),
+    )
+    return onCreated
+  }
+
+  beforeEach(() => api.createQuickProduct.mockReset())
+
+  it('asks for the PIN and resends with it', async () => {
+    api.createQuickProduct
+      .mockRejectedValueOnce(
+        problem(403, { code: 'approval_required', reason: 'quickProduct' }),
+      )
+      .mockResolvedValueOnce(created)
+    const onCreated = await fill()
+    const pin = await screen.findByLabelText(/PIN/i)
+    await userEvent.type(pin, '1234')
+    await userEvent.click(
+      screen.getByRole('button', { name: /autorizar|confirmar/i }),
+    )
+    await waitFor(() => expect(onCreated).toHaveBeenCalled())
+    expect(api.createQuickProduct).toHaveBeenLastCalledWith(
+      expect.objectContaining({ approval: { pin: '1234' } }),
+    )
+  })
+
+  it('says the PIN is wrong and lets the manager retry', async () => {
+    api.createQuickProduct
+      .mockRejectedValueOnce(problem(403, { code: 'approval_required' }))
+      .mockRejectedValueOnce(problem(403, { code: 'approval_invalid_pin' }))
+    await fill()
+    await userEvent.type(await screen.findByLabelText(/PIN/i), '0000')
+    await userEvent.click(
+      screen.getByRole('button', { name: /autorizar|confirmar/i }),
+    )
+    expect(
+      await screen.findByText(/PIN (incorreto|inválido)|incorreto/i),
+    ).toBeVisible()
+  })
+
+  it('shows the lockout time in minutes', async () => {
+    api.createQuickProduct
+      .mockRejectedValueOnce(problem(403, { code: 'approval_required' }))
+      .mockRejectedValueOnce(
+        problem(429, {
+          code: 'approval_rate_limited',
+          retryAfterSeconds: 1800,
+        }),
+      )
+    await fill()
+    await userEvent.type(await screen.findByLabelText(/PIN/i), '0000')
+    await userEvent.click(
+      screen.getByRole('button', { name: /autorizar|confirmar/i }),
+    )
+    expect(await screen.findByText(/30 min/)).toBeVisible()
+  })
+
+  it('shows the demo notice for a disabled action', async () => {
+    api.createQuickProduct.mockRejectedValueOnce(
+      problem(403, { code: 'demo_action_disabled' }),
+    )
+    await fill()
+    expect(await screen.findByText('Desligado na demonstração')).toBeVisible()
+  })
+})

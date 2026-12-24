@@ -1,4 +1,5 @@
 import type { ListProducts200 } from '@repo/api-client/models'
+import { NoWrap } from '@repo/ui/components/money'
 import {
   Table,
   TableBody,
@@ -151,10 +152,14 @@ export function ProductsTable({
                 </Tag>
               </TableCell>
               {canManage && (
-                <TableCell className={num}>{formatCentsRange(costs)}</TableCell>
+                <TableCell className={num}>
+                  <NoWrap>{formatCentsRange(costs)}</NoWrap>
+                </TableCell>
               )}
               <TableCell className={num}>
-                {formatCentsRange(variants.map(v => v.priceCents))}
+                <NoWrap>
+                  {formatCentsRange(variants.map(v => v.priceCents))}
+                </NoWrap>
               </TableCell>
               {canManage && (
                 <TableCell className={num}>

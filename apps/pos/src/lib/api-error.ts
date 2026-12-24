@@ -7,6 +7,10 @@ export interface ApiProblem {
   retryAfterSeconds: number | null
   totalCents: number | null
   paidCents: number | null
+  /** What can still be returned, sent with `return_exceeds_sold`. */
+  remainingMilli: number | null
+  /** The server's own sentence, already in the screen language. */
+  detail: string | null
   variants: {
     variantId: string
     quantityMilli?: number
@@ -56,6 +60,8 @@ export function parseApiError(error: unknown): ApiProblem {
     retryAfterSeconds: num(data.retryAfterSeconds),
     totalCents: num(data.totalCents),
     paidCents: num(data.paidCents),
+    remainingMilli: num(data.remainingMilli),
+    detail: str(data.detail),
     variants,
     holder:
       openedAt && registerCode
