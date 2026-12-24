@@ -15,6 +15,7 @@ import ReactDOM from 'react-dom/client'
 import { capturePageview, initAnalytics } from './analytics'
 import { CloseLabel } from './components/close-label'
 import { apiProblem } from './lib/api-error'
+import { showDemoRefusals } from './lib/demo-refusals'
 import { initObservability, ObservabilityBoundary } from './observability'
 // Import com efeito colateral: registra os modais por id. Precisa vir antes do
 // primeiro `show()`, e uma vez só — por isso mora aqui, no entrypoint.
@@ -29,6 +30,7 @@ initObservability()
 initAnalytics()
 
 setupApiClient()
+showDemoRefusals()
 
 const queryClient = new QueryClient({
   defaultOptions: {

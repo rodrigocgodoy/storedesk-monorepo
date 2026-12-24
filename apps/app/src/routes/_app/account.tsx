@@ -26,6 +26,8 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ApprovalPinCard } from '@/components/approval-pin-card'
 import { AvatarUpload } from '@/components/avatar-upload'
+import { DemoOff } from '@/components/demo-off'
+import { useDemoMode } from '@/hooks/use-demo-config'
 
 export const Route = createFileRoute('/_app/account')({
   component: AccountPage,
@@ -33,6 +35,7 @@ export const Route = createFileRoute('/_app/account')({
 
 function AccountPage() {
   const { t } = useTranslation(['account', 'storage'])
+  const demo = useDemoMode()
   const router = useRouter()
   const queryClient = useQueryClient()
   const [exporting, setExporting] = useState(false)
@@ -124,9 +127,14 @@ function AccountPage() {
           <CardDescription>{t('delete.description')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <Button variant="destructive" onClick={() => setConfirmOpen(true)}>
+          <Button
+            variant="destructive"
+            disabled={demo}
+            onClick={() => setConfirmOpen(true)}
+          >
             {t('delete.action')}
           </Button>
+          <DemoOff className="mt-2 text-muted-foreground text-sm" />
         </CardContent>
       </Card>
 

@@ -15,14 +15,18 @@ import { Label } from '@repo/ui/components/label'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+import { DemoOff } from '@/components/demo-off'
+import { useDemoConfig } from '@/hooks/use-demo-config'
 import { apiProblem, errorMessage } from '@/lib/api-error'
 import { useStoreRole } from '@/lib/use-store-role'
 
 /** Owner/manager sets the PIN that approves risky actions at the register. */
 export function ApprovalPinCard() {
   const { t } = useTranslation('account')
+  const { t: td } = useTranslation('demo')
   const { canManage } = useStoreRole()
   const status = useGetApprovalPinStatus({ query: { enabled: canManage } })
+  const demo = useDemoConfig()
   const save = useSetApprovalPin()
   const [pin, setPin] = useState('')
   const [proof, setProof] = useState('')
@@ -34,7 +38,7 @@ export function ApprovalPinCard() {
   const isSet = status.data?.data.isSet === true
   const valid = /^\d{4,8}$/.test(pin)
   const proven = !isSet || (byPassword ? proof !== '' : /^\d{4,8}$/.test(proof))
-  const ready = status.data !== undefined && valid && proven
+  const ready = !demo && status.data !== undefined && valid && proven
 
   async function submit() {
     if (!ready) return
@@ -140,6 +144,12 @@ export function ApprovalPinCard() {
               {error}
             </p>
           )}
+          {demo?.managerPin && (
+            <p data-testid="demo-pin" className="text-sm tabular-nums">
+              {td('managerPin', { pin: demo.managerPin })}
+            </p>
+          )}
+          <DemoOff />
           <div>
             <Button type="submit" disabled={!ready || save.isPending}>
               {isSet

@@ -14,6 +14,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/lib/use-store-role', () => ({
   useStoreRole: () => ({ canManage: mocks.canManage }),
 }))
+vi.mock('@/hooks/use-demo-config', () => ({
+  useDemoConfig: () => null,
+  useDemoMode: () => false,
+}))
 vi.mock('@repo/api-client/hooks', () => ({
   useGetApprovalPinStatus: () => ({
     data: { data: { isSet: mocks.isSet } },

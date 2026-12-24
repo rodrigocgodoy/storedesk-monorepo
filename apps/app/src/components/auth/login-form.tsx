@@ -26,12 +26,15 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { LanguageSwitcher } from '@/components/language-switcher'
+import { useDemoConfig } from '@/hooks/use-demo-config'
 
 type SignInValues = { email: string; password: string }
 type SignUpValues = SignInValues & { name: string }
 
 export function LoginForm() {
   const { t } = useTranslation(['auth', 'validation'])
+  const { t: td } = useTranslation('demo')
+  const demo = useDemoConfig()
   const router = useRouter()
   const queryClient = useQueryClient()
   const { redirect } = useSearch({ from: '/_auth' })
@@ -139,9 +142,15 @@ export function LoginForm() {
 
       <CardContent className="flex flex-col gap-6">
         <Tabs defaultValue="signin">
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList
+            className={
+              demo ? 'grid w-full grid-cols-1' : 'grid w-full grid-cols-2'
+            }
+          >
             <TabsTrigger value="signin">{t('tabs.signIn')}</TabsTrigger>
-            <TabsTrigger value="signup">{t('tabs.signUp')}</TabsTrigger>
+            {!demo && (
+              <TabsTrigger value="signup">{t('tabs.signUp')}</TabsTrigger>
+            )}
           </TabsList>
 
           <TabsContent value="signin" className="mt-4">
@@ -195,12 +204,14 @@ export function LoginForm() {
                   ? t('actions.signingIn')
                   : t('actions.signIn')}
               </Button>
-              <Link
-                to="/forgot-password"
-                className="text-center text-muted-foreground text-sm hover:text-foreground"
-              >
-                {t('actions.forgot')}
-              </Link>
+              {!demo && (
+                <Link
+                  to="/forgot-password"
+                  className="text-center text-muted-foreground text-sm hover:text-foreground"
+                >
+                  {t('actions.forgot')}
+                </Link>
+              )}
             </form>
           </TabsContent>
 
@@ -276,6 +287,39 @@ export function LoginForm() {
             </form>
           </TabsContent>
         </Tabs>
+
+        {demo && demo.accounts.length > 0 && (
+          <div data-testid="demo-login" className="grid gap-2">
+            <p className="text-muted-foreground text-sm">{td('notice')}</p>
+            {demo.accounts.map(account => (
+              <Button
+                key={account.role}
+                type="button"
+                variant="secondary"
+                disabled={signInForm.formState.isSubmitting}
+                onClick={() =>
+                  void onSignIn({
+                    email: account.email,
+                    password: account.password,
+                  })
+                }
+              >
+                {td(
+                  account.role === 'owner'
+                    ? 'enterOwner'
+                    : account.role === 'manager'
+                      ? 'enterManager'
+                      : 'enterCashier',
+                )}
+              </Button>
+            ))}
+            {demo.managerPin && (
+              <p className="text-muted-foreground text-sm tabular-nums">
+                {td('managerPin', { pin: demo.managerPin })}
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="flex items-center gap-3 text-muted-foreground text-xs">
           <span className="h-px flex-1 bg-border" />

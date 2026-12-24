@@ -460,6 +460,13 @@ export const ptBR = {
   },
   demo: {
     actionDisabled: 'Desligado na demonstração',
+    notice: 'Loja de demonstração: os dados voltam ao início todo dia.',
+    enterOwner: 'Entrar como dono',
+    enterManager: 'Entrar como gerente',
+    enterCashier: 'Entrar como caixa',
+    managerPin: 'PIN do gerente na demonstração: {{pin}}',
+    pinHint: 'Demonstração: o PIN do gerente é {{pin}}.',
+    title: 'Experimente sem cadastro',
     uploadLimit:
       'Limite diário de envios da demonstração atingido. Tente de novo amanhã.',
     fileTooLarge: 'Arquivo grande demais para a demonstração (máximo 2 MB).',

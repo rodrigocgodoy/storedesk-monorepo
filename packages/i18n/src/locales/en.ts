@@ -457,6 +457,13 @@ export const en = {
   },
   demo: {
     actionDisabled: 'Turned off in the demo',
+    notice: 'Demo store: the data resets every day.',
+    enterOwner: 'Sign in as owner',
+    enterManager: 'Sign in as manager',
+    enterCashier: 'Sign in as cashier',
+    managerPin: 'Manager PIN in the demo: {{pin}}',
+    pinHint: 'Demo: the manager PIN is {{pin}}.',
+    title: 'Try it without signing up',
     uploadLimit: 'Daily upload limit of the demo reached. Try again tomorrow.',
     fileTooLarge: 'File too large for the demo (max 2 MB).',
     quota: {

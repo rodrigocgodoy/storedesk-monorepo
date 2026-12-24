@@ -462,6 +462,13 @@ export const es = {
   },
   demo: {
     actionDisabled: 'Desactivado en la demostración',
+    notice: 'Tienda de demostración: los datos vuelven al inicio cada día.',
+    enterOwner: 'Entrar como dueño',
+    enterManager: 'Entrar como gerente',
+    enterCashier: 'Entrar como cajero',
+    managerPin: 'PIN del gerente en la demostración: {{pin}}',
+    pinHint: 'Demostración: el PIN del gerente es {{pin}}.',
+    title: 'Pruébalo sin registrarte',
     uploadLimit:
       'Se alcanzó el límite diario de subidas de la demostración. Inténtalo de nuevo mañana.',
     fileTooLarge:
