@@ -53,6 +53,7 @@ function NavLink({
     | '/'
     | '/sales'
     | '/registers'
+    | '/finance'
     | '/products'
     | '/stock'
     | '/suppliers'
@@ -175,7 +176,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Group>
           {canManage && (
             <Group label={t('nav.management')}>
-              <Coming icon={Wallet} label={t('nav.finance')} />
+              {canManage && (
+                <NavLink to="/finance" icon={Wallet} label={t('nav.finance')} />
+              )}
               <Coming icon={Users} label={t('nav.customers')} />
               {isOwner && (
                 <NavLink
