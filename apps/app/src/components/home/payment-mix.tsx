@@ -1,9 +1,9 @@
 import type { GetDashboard200 } from '@repo/api-client/models'
 import { roundHalfUp } from '@repo/money/money'
+import { Money } from '@repo/ui/components/money'
 import { cn } from '@repo/ui/lib/utils'
 import { useTranslation } from 'react-i18next'
 import { Panel } from '@/components/page'
-import { formatCents } from '@/lib/money'
 
 const COLORS = {
   PIX: 'bg-primary',
@@ -43,7 +43,7 @@ export function PaymentMix({
             />
             {t(`paymentMethods.${method.method}`)}
             <span className="ml-auto tabular-nums">
-              {formatCents(method.amountCents)}
+              <Money cents={method.amountCents} />
             </span>
             <span className="w-10 text-right text-muted-foreground tabular-nums">
               {roundHalfUp(method.amountCents * 100, total)}%

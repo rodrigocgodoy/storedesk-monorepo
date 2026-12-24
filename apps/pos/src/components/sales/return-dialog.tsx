@@ -6,6 +6,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@repo/ui/components/dialog'
+import { Money } from '@repo/ui/components/money'
 import { formatCents } from '@repo/ui/lib/money'
 import {
   estimateRefundCents,
@@ -238,7 +239,7 @@ export function ReturnDialog({
                         {!item.restock && ` (${t('returns.summary.damaged')})`}
                       </span>
                       <span className="whitespace-nowrap tabular-nums">
-                        {formatCents(item.amountCents)}
+                        <Money cents={item.amountCents} />
                       </span>
                     </li>
                   ))}
@@ -295,7 +296,7 @@ export function ReturnDialog({
                           {time(past.createdAt)} · {past.reason}
                         </span>
                         <span className="whitespace-nowrap font-medium tabular-nums">
-                          {formatCents(past.totalCents)}
+                          <Money cents={past.totalCents} />
                         </span>
                         <button
                           type="button"
@@ -467,7 +468,7 @@ export function ReturnDialog({
                     <p className="flex justify-between gap-3 font-semibold">
                       <span>{t('returns.estimate')}</span>
                       <span className="whitespace-nowrap tabular-nums">
-                        {formatCents(estimate)}
+                        <Money cents={estimate} />
                       </span>
                     </p>
                     {!canManage && (

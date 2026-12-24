@@ -4,6 +4,7 @@ import {
   useListFinancialEntries,
 } from '@repo/api-client/hooks'
 import { Button } from '@repo/ui/components/button'
+import { Money } from '@repo/ui/components/money'
 import { NativeSelect } from '@repo/ui/components/native-select'
 import {
   Table,
@@ -259,7 +260,9 @@ export function Entries({
                     <TableCell
                       className={cn(TD, 'whitespace-nowrap text-right')}
                     >
-                      {formatCents(entry.paidAmountCents ?? entry.amountCents)}
+                      <Money
+                        cents={entry.paidAmountCents ?? entry.amountCents}
+                      />
                       {entry.paidAmountCents != null &&
                         entry.paidAmountCents !== entry.amountCents && (
                           <span className="block text-muted-foreground text-xs">

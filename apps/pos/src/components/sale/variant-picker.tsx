@@ -1,5 +1,6 @@
 import { formatQuantity, lineAmount } from '@repo/money/money'
 import { Input } from '@repo/ui/components/input'
+import { Money } from '@repo/ui/components/money'
 import { formatCents } from '@repo/ui/lib/money'
 import { cn } from '@repo/ui/lib/utils'
 import { useState } from 'react'
@@ -67,7 +68,7 @@ export function VariantPicker({
       >
         <div className="pr-10">{title}</div>
         <p className="mt-1 font-semibold text-primary text-xl">
-          {formatCents(selected.priceCents)}
+          <Money cents={selected.priceCents} />
           {weighed && ' / kg'}
         </p>
 

@@ -4,6 +4,7 @@ import type { ReceivePurchase201 } from '@repo/api-client/models'
 import { Button } from '@repo/ui/components/button'
 import { Field, FieldError, FieldLabel } from '@repo/ui/components/field'
 import { Input } from '@repo/ui/components/input'
+import { Money } from '@repo/ui/components/money'
 import { NativeSelect } from '@repo/ui/components/native-select'
 import { useQueryClient } from '@tanstack/react-query'
 import { Check, Trash2 } from 'lucide-react'
@@ -329,12 +330,12 @@ export const StockEntryModal = NiceModal.create(
                         />
                       </label>
                       <span className="w-24 pb-2 text-right font-medium text-sm">
-                        {formatCents(
-                          lineAmount(
+                        <Money
+                          cents={lineAmount(
                             line.quantityMilli ?? 0,
                             line.unitCostCents ?? 0,
-                          ),
-                        )}
+                          )}
+                        />
                       </span>
                     </span>
                   </li>
@@ -359,7 +360,7 @@ export const StockEntryModal = NiceModal.create(
                   {t('stock.entry.total')}
                 </span>
                 <span className="font-[650] text-primary text-xl">
-                  {formatCents(total)}
+                  <Money cents={total} />
                 </span>
               </span>
               <Button

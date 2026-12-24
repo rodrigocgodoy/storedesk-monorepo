@@ -1,4 +1,5 @@
 import { formatQuantity } from '@repo/money/money'
+import { Money } from '@repo/ui/components/money'
 import { formatCents } from '@repo/ui/lib/money'
 import { cn } from '@repo/ui/lib/utils'
 import { Minus, Pause, Plus, Tag, Trash2 } from 'lucide-react'
@@ -97,10 +98,10 @@ export function CartPanel({
                 </p>
               </div>
               <p className="text-right font-semibold">
-                {formatCents(lineTotalCents(line))}
+                <Money cents={lineTotalCents(line)} />
                 {line.discountCents > 0 && (
                   <span className="block font-normal text-success text-xs">
-                    −{formatCents(line.discountCents)}
+                    −<Money cents={line.discountCents} />
                   </span>
                 )}
               </p>
@@ -186,12 +187,16 @@ export function CartPanel({
       <div className="grid gap-3 px-5.5 pt-4 pb-5.5">
         <p className="flex justify-between text-muted-foreground text-sm">
           <span>{t('cart.subtotal')}</span>
-          <span>{formatCents(totals.grossCents)}</span>
+          <span>
+            <Money cents={totals.grossCents} />
+          </span>
         </p>
         {discounts > 0 && (
           <p className="flex justify-between text-sm text-success">
             <span>{t('discount.discounts')}</span>
-            <span>−{formatCents(discounts)}</span>
+            <span>
+              −<Money cents={discounts} />
+            </span>
           </p>
         )}
         <p className="flex items-baseline justify-between border-t border-dashed pt-3 font-medium">

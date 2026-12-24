@@ -1,5 +1,5 @@
 import { formatQuantity, lineAmount } from '@repo/money/money'
-import { formatCents } from '@repo/ui/lib/money'
+import { Money } from '@repo/ui/components/money'
 import type { PaperWidth } from '@repo/ui/lib/print-receipt'
 import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -86,14 +86,18 @@ export function QueuedReceipt({
               <span>
                 {formatQuantity(item.quantityMilli)}
                 {item.unit === 'KG' ? ' kg' : ''} ×{' '}
-                {formatCents(item.unitPriceCents)}
+                <Money cents={item.unitPriceCents} />
               </span>
-              <span>{formatCents(item.totalCents + item.discountCents)}</span>
+              <span>
+                <Money cents={item.totalCents + item.discountCents} />
+              </span>
             </span>
             {item.discountCents > 0 && (
               <span className="flex justify-between">
                 <span>{t('receipt.discount')}</span>
-                <span>−{formatCents(item.discountCents)}</span>
+                <span>
+                  −<Money cents={item.discountCents} />
+                </span>
               </span>
             )}
           </li>
@@ -102,23 +106,31 @@ export function QueuedReceipt({
       <hr className="my-2 border-black border-dashed" />
       <p className="flex justify-between">
         <span>{t('cart.subtotal')}</span>
-        <span>{formatCents(subtotal)}</span>
+        <span>
+          <Money cents={subtotal} />
+        </span>
       </p>
       {itemDiscounts > 0 && (
         <p className="flex justify-between">
           <span>{t('discount.discounts')}</span>
-          <span>−{formatCents(itemDiscounts)}</span>
+          <span>
+            −<Money cents={itemDiscounts} />
+          </span>
         </p>
       )}
       {orderDiscount > 0 && (
         <p className="flex justify-between">
           <span>{t('receipt.orderDiscount')}</span>
-          <span>−{formatCents(orderDiscount)}</span>
+          <span>
+            −<Money cents={orderDiscount} />
+          </span>
         </p>
       )}
       <p className="flex justify-between font-bold text-sm">
         <span>{t('cart.total')}</span>
-        <span>{formatCents(entry.totalCents)}</span>
+        <span>
+          <Money cents={entry.totalCents} />
+        </span>
       </p>
       <hr className="my-2 border-black border-dashed" />
       {body.payments.map((payment, index) => (
@@ -134,14 +146,16 @@ export function QueuedReceipt({
               : ''}
           </span>
           <span>
-            {formatCents(payment.tenderedCents ?? payment.amountCents)}
+            <Money cents={payment.tenderedCents ?? payment.amountCents} />
           </span>
         </p>
       ))}
       {entry.changeCents > 0 && (
         <p className="flex justify-between">
           <span>{t('payment.change')}</span>
-          <span>{formatCents(entry.changeCents)}</span>
+          <span>
+            <Money cents={entry.changeCents} />
+          </span>
         </p>
       )}
       <p className="mt-3 text-center text-[10px]">{t('receipt.notFiscal')}</p>

@@ -6,6 +6,7 @@ import {
 import { Button } from '@repo/ui/components/button'
 import { Input } from '@repo/ui/components/input'
 import { Label } from '@repo/ui/components/label'
+import { Money } from '@repo/ui/components/money'
 import {
   estimateRefundCents,
   parseReturnQuantity,
@@ -320,7 +321,7 @@ export function SaleReturnSheet({
               <p className="flex justify-between gap-3 font-semibold text-sm">
                 <span>{tr('estimate')}</span>
                 <span className="whitespace-nowrap tabular-nums">
-                  {formatCents(estimate)}
+                  <Money cents={estimate} />
                 </span>
               </p>
               {error && (

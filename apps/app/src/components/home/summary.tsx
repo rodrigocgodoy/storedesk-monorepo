@@ -1,5 +1,6 @@
 import type { GetDashboard200 } from '@repo/api-client/models'
 import { roundHalfUp } from '@repo/money/money'
+import { Money, NoWrap } from '@repo/ui/components/money'
 import { cn } from '@repo/ui/lib/utils'
 import { useTranslation } from 'react-i18next'
 import { Panel } from '@/components/page'
@@ -69,19 +70,28 @@ export function Summary({
   ]
 
   return (
-    <Panel className="grid grid-cols-[1.4fr_1fr_1fr_1fr] divide-x divide-border max-[1180px]:grid-cols-2 max-[1180px]:divide-x-0">
+    <Panel className="grid grid-cols-[1.4fr_1fr_1fr_1fr] divide-x divide-border max-[1180px]:grid-cols-2 max-[430px]:grid-cols-1 max-[1180px]:divide-x-0 max-[430px]:divide-y">
       <div className="min-w-0 p-5">
         <p className="text-muted-foreground text-xs">{t('home.revenue')}</p>
-        <p className="font-[680] text-2xl text-primary tabular-nums tracking-[-0.04em] [overflow-wrap:anywhere] sm:text-3xl">
-          {formatCents(data.revenueCents)}
+        <p className="font-[680] text-2xl text-primary tabular-nums tracking-[-0.04em] sm:text-3xl">
+          <Money cents={data.revenueCents} />
+        </p>
+        <p className="text-muted-foreground text-xs">
+          {data.returnsCents > 0 ? (
+            <>
+              {t('home.returnsNote')} <Money cents={data.returnsCents} />
+            </>
+          ) : (
+            t('home.revenueHelp')
+          )}
         </p>
         {change(data.revenueCents, previous.revenueCents)}
       </div>
       {figures.map(figure => (
         <div key={figure.label} className="min-w-0 p-5">
           <p className="text-muted-foreground text-xs">{figure.label}</p>
-          <p className="font-[640] text-xl tabular-nums [overflow-wrap:anywhere]">
-            {figure.value}
+          <p className="font-[640] text-xl">
+            <NoWrap>{figure.value}</NoWrap>
           </p>
           <p className="text-muted-foreground text-xs">{figure.note}</p>
           {figure.change}

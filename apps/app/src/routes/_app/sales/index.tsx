@@ -1,6 +1,7 @@
 import { useListRegisters, useListSales } from '@repo/api-client/hooks'
 import { Button } from '@repo/ui/components/button'
 import { Input } from '@repo/ui/components/input'
+import { Money } from '@repo/ui/components/money'
 import { NativeSelect } from '@repo/ui/components/native-select'
 import {
   Table,
@@ -35,7 +36,6 @@ import { ReviewForm } from '@/components/sales/review-form'
 import { SaleTags } from '@/components/sales/sale-tags'
 import { SideSheet } from '@/components/side-sheet'
 import { dayBound, useDateFormat } from '@/lib/dates'
-import { formatCents } from '@/lib/money'
 import { useDebounced } from '@/lib/use-debounced'
 
 const PAGE_SIZE = 20
@@ -362,7 +362,7 @@ function SalesPage() {
                     </>
                   )}
                   <TableCell className={cn(TD, 'text-right tabular-nums')}>
-                    {formatCents(sale.totalCents)}
+                    <Money cents={sale.totalCents} />
                   </TableCell>
                   {reviewing && (
                     <TableCell className={cn(TD, 'text-right')}>

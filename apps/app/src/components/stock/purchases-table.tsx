@@ -1,4 +1,5 @@
 import type { ListPurchases200 } from '@repo/api-client/models'
+import { Money } from '@repo/ui/components/money'
 import {
   Table,
   TableBody,
@@ -10,7 +11,6 @@ import {
 import { cn } from '@repo/ui/lib/utils'
 import { useTranslation } from 'react-i18next'
 import { TD, TH, TR } from '@/components/page'
-import { formatCents } from '@/lib/money'
 import { openPurchaseDetail } from '@/stores/modals/open-modals'
 
 export type PurchaseSummary = ListPurchases200['items'][number]
@@ -91,7 +91,7 @@ export function PurchasesTable({
               {t('stock.purchases.items', { count: purchase.itemsCount })}
             </TableCell>
             <TableCell className={cn(num, 'font-semibold')}>
-              {formatCents(purchase.totalCents)}
+              <Money cents={purchase.totalCents} />
             </TableCell>
             <TableCell className={cn(TD, 'whitespace-nowrap text-right')}>
               <button

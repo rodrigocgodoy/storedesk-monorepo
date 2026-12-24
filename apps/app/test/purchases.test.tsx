@@ -164,7 +164,9 @@ describe('stock entry (receivePurchase)', () => {
     await userEvent.type(cost, '70')
     await userEvent.type(screen.getByLabelText('Quantidade CAL-AZU-40'), '4')
     expect(
-      screen.getByText(plain(28000), { selector: 'span.text-xl' }),
+      screen.getByText(plain(28000), {
+        selector: 'span.text-xl span, span.text-xl',
+      }),
     ).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Dar entrada' }))

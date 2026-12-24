@@ -5,7 +5,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@repo/ui/components/dialog'
-import { formatCents } from '@repo/ui/lib/money'
+import { Money } from '@repo/ui/components/money'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -147,7 +147,7 @@ export function SessionSales({
               {refunds.map(refund => (
                 <p key={`${refund.method}-${refund.amountCents}`}>
                   {t(`payment.${METHOD[refund.method as keyof typeof METHOD]}`)}{' '}
-                  {formatCents(refund.amountCents)}:{' '}
+                  <Money cents={refund.amountCents} />:{' '}
                   {refund.handledBy === 'CASH_DRAWER'
                     ? t('sales.refundDrawer')
                     : t('sales.refundManual')}
@@ -171,7 +171,7 @@ export function SessionSales({
                         {entry.body.code}
                       </span>
                       <span className="font-bold tabular-nums">
-                        {formatCents(entry.totalCents)}
+                        <Money cents={entry.totalCents} />
                       </span>
                     </div>
                     {entry.state === 'pending' ? (
@@ -266,7 +266,7 @@ export function SessionSales({
                       {time.format(new Date(sale.occurredAt))}
                     </span>
                     <span className="font-bold tabular-nums">
-                      {formatCents(sale.totalCents)}
+                      <Money cents={sale.totalCents} />
                     </span>
                   </div>
                   <div className="flex items-center gap-2">

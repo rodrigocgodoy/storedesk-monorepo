@@ -1,10 +1,11 @@
 import NiceModal, { useModal } from '@ebay/nice-modal-react'
 import { useGetPurchase } from '@repo/api-client/hooks'
+import { Money } from '@repo/ui/components/money'
 import { useTranslation } from 'react-i18next'
 import { ErrorState } from '@/components/page'
 import { SideSheet } from '@/components/side-sheet'
 import { registeredBy } from '@/components/stock/purchases-table'
-import { formatCents, formatQuantity } from '@/lib/money'
+import { formatQuantity } from '@/lib/money'
 
 export const MODAL_ID = 'purchase-detail'
 
@@ -96,10 +97,10 @@ export const PurchaseDetailModal = NiceModal.create(
                         {formatQuantity(item.quantityMilli)}
                       </td>
                       <td className="whitespace-nowrap py-2 text-right">
-                        {formatCents(item.unitCostCents)}
+                        <Money cents={item.unitCostCents} />
                       </td>
                       <td className="whitespace-nowrap py-2 text-right font-medium">
-                        {formatCents(item.totalCents)}
+                        <Money cents={item.totalCents} />
                       </td>
                     </tr>
                   ))}
@@ -114,7 +115,7 @@ export const PurchaseDetailModal = NiceModal.create(
               {t('stock.purchases.columns.total')}
             </span>
             <span className="font-[650] text-primary text-xl">
-              {formatCents(purchase.totalCents)}
+              <Money cents={purchase.totalCents} />
             </span>
           </footer>
         )}

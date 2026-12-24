@@ -1,4 +1,5 @@
 import type { GetDashboard200 } from '@repo/api-client/models'
+import { Money } from '@repo/ui/components/money'
 import {
   Table,
   TableBody,
@@ -10,7 +11,7 @@ import {
 import { cn } from '@repo/ui/lib/utils'
 import { useTranslation } from 'react-i18next'
 import { Panel, TD, TH, Thumb, TR } from '@/components/page'
-import { formatCents, formatQuantity } from '@/lib/money'
+import { formatQuantity } from '@/lib/money'
 
 export function TopProducts({
   products,
@@ -57,10 +58,10 @@ export function TopProducts({
                 {product.unit === 'KG' && ' kg'}
               </TableCell>
               <TableCell className={cn(TD, 'text-right tabular-nums')}>
-                {formatCents(product.revenueCents)}
+                <Money cents={product.revenueCents} />
               </TableCell>
               <TableCell className={cn(TD, 'text-right tabular-nums')}>
-                {formatCents(product.grossProfitCents)}
+                <Money cents={product.grossProfitCents} />
               </TableCell>
               <TableCell className={cn(TD, 'text-right tabular-nums')}>
                 {formatQuantity(product.stockQuantityMilli)}

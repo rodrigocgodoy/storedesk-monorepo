@@ -1,5 +1,6 @@
 import { useGetSale } from '@repo/api-client/hooks'
 import { Button } from '@repo/ui/components/button'
+import { Money } from '@repo/ui/components/money'
 import {
   Table,
   TableBody,
@@ -61,7 +62,9 @@ function Total({
       className={cn('flex justify-between gap-3', strong && 'font-semibold')}
     >
       <dt className={cn(!strong && 'text-muted-foreground')}>{label}</dt>
-      <dd className="tabular-nums">{formatCents(cents)}</dd>
+      <dd className="tabular-nums">
+        <Money cents={cents} />
+      </dd>
     </div>
   )
 }
@@ -182,7 +185,7 @@ export function SalePage({ saleId }: { saleId: string }) {
                       )}
                     </TableCell>
                     <TableCell className={cn(TD, 'text-right tabular-nums')}>
-                      {formatCents(item.unitPriceCents)}
+                      <Money cents={item.unitPriceCents} />
                     </TableCell>
                     <TableCell className={cn(TD, 'text-right tabular-nums')}>
                       {item.discountCents + item.orderDiscountShareCents > 0
@@ -192,7 +195,7 @@ export function SalePage({ saleId }: { saleId: string }) {
                         : '—'}
                     </TableCell>
                     <TableCell className={cn(TD, 'text-right tabular-nums')}>
-                      {formatCents(item.totalCents)}
+                      <Money cents={item.totalCents} />
                     </TableCell>
                   </TableRow>
                 ))}
@@ -218,7 +221,7 @@ export function SalePage({ saleId }: { saleId: string }) {
                     )}
                   </span>
                   <span className="tabular-nums">
-                    {formatCents(payment.amountCents)}
+                    <Money cents={payment.amountCents} />
                   </span>
                 </li>
               ))}
@@ -258,7 +261,7 @@ export function SalePage({ saleId }: { saleId: string }) {
                         )}
                       </span>
                       <span className="whitespace-nowrap font-medium tabular-nums">
-                        {formatCents(entry.totalCents)}
+                        <Money cents={entry.totalCents} />
                       </span>
                     </div>
                     <p>{t('sales.returns.reason', { reason: entry.reason })}</p>
