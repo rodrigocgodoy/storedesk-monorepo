@@ -678,6 +678,16 @@ export const en = {
     },
   },
   pos: {
+    demo: {
+      disabled: 'Turned off in the demo',
+      notice: 'Demo store: the data resets every day.',
+      enterOwner: 'Sign in as owner',
+      enterCashier: 'Sign in as cashier',
+      managerPin: 'Manager PIN in the demo: {{pin}}',
+      pinHint: 'Demo: the manager PIN is {{pin}}.',
+      title: 'Try it without signing up',
+      quotaReached: 'The demo daily limit was reached.',
+    },
     notFound: {
       title: 'Page not found',
       body: 'This address does not exist in the register.',
@@ -986,6 +996,8 @@ export const en = {
       waitingFor_other: '{{count}} sales are waiting for {{name}} to sign in.',
       refused:
         'The server refused this sale ({{reason}}). Check with the manager.',
+      demoQuota:
+        'The demo store reached its daily limit. This sale was not recorded.',
       retry: 'Try again',
       discard: 'Discard',
       discardConfirm: 'Confirm discard',
@@ -1083,7 +1095,7 @@ export const en = {
       total: 'Total',
       refused:
         'The server refused this sale and it was not recorded. Call the manager before handing over the goods.',
-      codeChanged: 'The final sale number is {{code}}.',
+      codeChanged: 'Sale recorded as {{code}}.',
       newSale: 'New sale',
       stockConflict:
         'This sale left an item with negative stock. The manager will review it.',

@@ -192,12 +192,14 @@ export function SessionSales({
                         <p role="alert" className="text-destructive text-sm">
                           {entry.problem?.code === 'sale_request_id_reused'
                             ? t('payment.error.sale_request_id_reused')
-                            : t('outbox.refused', {
-                                reason:
-                                  entry.problem?.code ??
-                                  entry.problem?.status ??
-                                  '?',
-                              })}
+                            : entry.problem?.code === 'demo_quota_reached'
+                              ? t('outbox.demoQuota')
+                              : t('outbox.refused', {
+                                  reason:
+                                    entry.problem?.code ??
+                                    entry.problem?.status ??
+                                    '?',
+                                })}
                         </p>
                         <div className="flex gap-2">
                           <button

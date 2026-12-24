@@ -8,6 +8,7 @@ import {
 } from '@/lib/outbox'
 import { buildSaleBody } from '@/lib/sale'
 import {
+  getSentSale,
   isSyncing,
   resetSyncBackoff,
   syncIsDue,
@@ -159,15 +160,31 @@ describe('outbox', () => {
     })
   })
 
-  it('keeps the request id and changes only the code when the code is taken', async () => {
+  it('does not renumber a queued sale: the server picks the number', async () => {
     await enqueueSale(entry('1', '2026-12-24T10:01:00Z'))
-    api.createSale
-      .mockRejectedValueOnce(problem(409, { code: 'sale_code_taken' }))
-      .mockResolvedValueOnce({ status: 201, data: { hasStockConflict: false } })
+    api.createSale.mockResolvedValueOnce({
+      status: 201,
+      data: { id: 's1', code: 'C1-000101', hasStockConflict: false },
+    })
     await syncOutbox('st')
-    const [first, second] = api.createSale.mock.calls.map(call => call[0])
-    expect(second.clientRequestId).toBe(first.clientRequestId)
-    expect(second.code).not.toBe(first.code)
+    expect(api.createSale).toHaveBeenCalledTimes(1)
+    expect(getSentSale('1')).toMatchObject({ code: 'C1-000101' })
+  })
+
+  it('treats the demo daily cap as a final refusal, not a retry', async () => {
+    await enqueueSale(entry('1', '2026-12-24T10:01:00Z'))
+    api.createSale.mockRejectedValueOnce(
+      problem(429, { code: 'demo_quota_reached' }),
+    )
+    expect(await syncOutbox('st')).toMatchObject({
+      problems: 1,
+      stopped: false,
+    })
+    const [left] = await listOutbox('st')
+    expect(left).toMatchObject({
+      state: 'problem',
+      problem: { status: 429, code: 'demo_quota_reached' },
+    })
   })
 
   it('does not send problem sales again by itself', async () => {

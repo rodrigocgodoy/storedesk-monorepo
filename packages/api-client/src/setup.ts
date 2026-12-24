@@ -13,3 +13,35 @@ export function setupApiClient() {
 }
 
 export { axiosInstance }
+
+export type DemoRefusalCode =
+  | 'demo_action_disabled'
+  | 'demo_upload_limit'
+  | 'demo_quota_reached'
+
+const DEMO_CODES: readonly string[] = [
+  'demo_action_disabled',
+  'demo_upload_limit',
+  'demo_quota_reached',
+]
+
+/**
+ * Calls `onRefusal` for every answer the demo store closes on purpose (403
+ * `demo_action_disabled`, 429 `demo_upload_limit` / `demo_quota_reached`).
+ * It matches on `code`, never on the text; `detail` is already translated by
+ * the server. The error still reaches the caller.
+ */
+export function watchDemoRefusals(
+  onRefusal: (refusal: { code: DemoRefusalCode; detail?: string }) => void,
+) {
+  axiosInstance.interceptors.response.use(
+    response => response,
+    (error: { response?: { data?: { code?: string; detail?: string } } }) => {
+      const body = error.response?.data
+      if (body?.code && DEMO_CODES.includes(body.code)) {
+        onRefusal({ code: body.code as DemoRefusalCode, detail: body.detail })
+      }
+      return Promise.reject(error)
+    },
+  )
+}

@@ -13,6 +13,7 @@ import './stores/modals/register-modals'
 import { NotFound } from './components/shared/not-found'
 import { OpeningScreen } from './components/shared/opening-screen'
 import { RouteError } from './components/shared/route-error'
+import { showDemoRefusals } from './lib/demo-refusals'
 import { watchReachability } from './lib/reachability'
 import { registerServiceWorker } from './lib/service-worker'
 import { watchUnauthorized } from './lib/session-ended'
@@ -22,6 +23,7 @@ import { routeTree } from './routeTree.gen'
 setupApiClient()
 watchReachability()
 watchUnauthorized()
+showDemoRefusals()
 applyTimeouts()
 // Built app only: `pnpm dev` never serves from a stale cache.
 if (__IS_BUILD__) registerServiceWorker()

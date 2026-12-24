@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Logo } from '@/components/shared/logo'
+import { useDemoConfig } from '@/hooks/use-demo-config'
 import { SIGN_IN_PROMPT_ID } from '@/hooks/use-sign-in-prompt'
 import {
   clearOperator,
@@ -27,6 +28,7 @@ export function LoginForm() {
   const router = useRouter()
   const queryClient = useQueryClient()
   const { redirect } = useSearch({ from: '/_auth' })
+  const demo = useDemoConfig()
 
   const schema = useMemo(
     () =>
@@ -76,6 +78,10 @@ export function LoginForm() {
     router.history.push(redirect || '/')
   }
 
+  const demoAccounts = (['owner', 'cashier'] as const)
+    .map(role => demo?.accounts.find(account => account.role === role))
+    .filter(account => account !== undefined)
+
   return (
     <div className="w-full max-w-sm rounded-xl border bg-card p-8">
       <Logo />
@@ -119,6 +125,37 @@ export function LoginForm() {
             : t('login.submit')}
         </Button>
       </form>
+      {demo && demoAccounts.length > 0 && (
+        <div data-testid="demo-login" className="mt-6 grid gap-2 border-t pt-5">
+          <p className="text-muted-foreground text-sm">{t('demo.notice')}</p>
+          {demoAccounts.map(account => (
+            <Button
+              key={account.role}
+              type="button"
+              variant="secondary"
+              disabled={form.formState.isSubmitting}
+              onClick={() =>
+                void onSubmit({
+                  email: account.email,
+                  password: account.password,
+                })
+              }
+              className="press h-11 rounded-full font-semibold"
+            >
+              {t(
+                account.role === 'owner'
+                  ? 'demo.enterOwner'
+                  : 'demo.enterCashier',
+              )}
+            </Button>
+          ))}
+          {demo.managerPin && (
+            <p className="text-muted-foreground text-sm tabular-nums">
+              {t('demo.managerPin', { pin: demo.managerPin })}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   )
 }

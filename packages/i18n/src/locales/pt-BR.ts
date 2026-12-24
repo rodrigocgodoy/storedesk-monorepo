@@ -692,6 +692,16 @@ export const ptBR = {
     },
   },
   pos: {
+    demo: {
+      disabled: 'Desligado na demonstração',
+      notice: 'Loja de demonstração: os dados voltam ao início todo dia.',
+      enterOwner: 'Entrar como dono',
+      enterCashier: 'Entrar como caixa',
+      managerPin: 'PIN do gerente na demonstração: {{pin}}',
+      pinHint: 'Demonstração: o PIN do gerente é {{pin}}.',
+      title: 'Experimente sem cadastro',
+      quotaReached: 'Limite diário da demonstração atingido.',
+    },
     notFound: {
       title: 'Página não encontrada',
       body: 'Este endereço não existe no caixa.',
@@ -1003,6 +1013,8 @@ export const ptBR = {
         '{{count}} vendas esperam {{name}} entrar para serem enviadas.',
       refused:
         'O servidor recusou esta venda ({{reason}}). Confira com o gerente.',
+      demoQuota:
+        'A loja de demonstração atingiu o limite diário. Esta venda não foi registrada.',
       retry: 'Tentar de novo',
       discard: 'Descartar',
       discardConfirm: 'Confirmar descarte',
@@ -1107,7 +1119,7 @@ export const ptBR = {
       total: 'Total',
       refused:
         'O servidor recusou esta venda e ela não foi registrada. Chame o gerente antes de entregar o produto.',
-      codeChanged: 'O número final da venda é {{code}}.',
+      codeChanged: 'Venda registrada como {{code}}.',
       newSale: 'Nova venda',
       stockConflict:
         'Esta venda deixou algum item com estoque negativo. O gerente vai conferir.',

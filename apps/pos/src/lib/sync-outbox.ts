@@ -10,7 +10,6 @@ import {
   updateOutbox,
 } from './outbox'
 import { replayDiffers } from './replay'
-import { formatSaleCode } from './sale'
 import { readSession } from './session'
 import { reportSessionEnded } from './session-ended'
 
@@ -80,61 +79,56 @@ const isFinalRefusal = (status: number) =>
 async function replay(
   entry: OutboxEntry,
 ): Promise<'sent' | 'conflict' | 'problem' | 'stop'> {
-  let body = entry.body
-  for (let tries = 0; tries < 5; tries++) {
-    try {
-      const response = await createSale(body)
-      const { data } = response
-      if (response.status === 200 && replayDiffers(body, data)) {
-        // Sending it away would lose these items: a person has to look.
-        await updateOutbox(entry.id, {
-          state: 'problem',
-          problem: { status: 200, code: 'sale_already_recorded' },
-        })
-        return 'problem'
-      }
-      const sent = {
-        id: data.id,
-        code: data.code,
-        hasStockConflict: data.hasStockConflict,
-      }
-      // Kept before the entry goes away, so no screen sees "gone, not sent".
-      await saveSentSale(entry.id, sent)
-      await removeFromOutbox(entry.id)
-      sentSales.set(entry.id, sent)
-      for (const listener of sentListeners) listener()
-      return data.hasStockConflict ? 'conflict' : 'sent'
-    } catch (error) {
-      const problem = parseApiError(error)
-      if (problem.network || problem.status >= 500 || problem.status === 429) {
-        return 'stop'
-      }
-      if (problem.status === 401) {
-        reportSessionEnded()
-        return 'stop'
-      }
-      if (problem.status === 403) return 'stop'
-      if (problem.code === 'sale_code_taken') {
-        // Another device used this number: keep the request id, change the code.
-        const prefix = body.code.split('-')[0] ?? 'PDV'
-        body = {
-          ...body,
-          code: formatSaleCode(prefix, Math.floor(Math.random() * 900_000) + 1),
-        }
-        await updateOutbox(entry.id, { body })
-        continue
-      }
-      if (isFinalRefusal(problem.status)) {
-        await updateOutbox(entry.id, {
-          state: 'problem',
-          problem: { status: problem.status, code: problem.code },
-        })
-        return 'problem'
-      }
+  const body = entry.body
+  try {
+    const response = await createSale(body)
+    const { data } = response
+    if (response.status === 200 && replayDiffers(body, data)) {
+      // Sending it away would lose these items: a person has to look.
+      await updateOutbox(entry.id, {
+        state: 'problem',
+        problem: { status: 200, code: 'sale_already_recorded' },
+      })
+      return 'problem'
+    }
+    const sent = {
+      id: data.id,
+      code: data.code,
+      hasStockConflict: data.hasStockConflict,
+    }
+    // Kept before the entry goes away, so no screen sees "gone, not sent".
+    await saveSentSale(entry.id, sent)
+    await removeFromOutbox(entry.id)
+    sentSales.set(entry.id, sent)
+    for (const listener of sentListeners) listener()
+    return data.hasStockConflict ? 'conflict' : 'sent'
+  } catch (error) {
+    const problem = parseApiError(error)
+    if (problem.code === 'demo_quota_reached') {
+      // The demo store hit its daily cap: a final refusal, not a retry.
+      await updateOutbox(entry.id, {
+        state: 'problem',
+        problem: { status: problem.status, code: problem.code },
+      })
+      return 'problem'
+    }
+    if (problem.network || problem.status >= 500 || problem.status === 429) {
       return 'stop'
     }
+    if (problem.status === 401) {
+      reportSessionEnded()
+      return 'stop'
+    }
+    if (problem.status === 403) return 'stop'
+    if (isFinalRefusal(problem.status)) {
+      await updateOutbox(entry.id, {
+        state: 'problem',
+        problem: { status: problem.status, code: problem.code },
+      })
+      return 'problem'
+    }
+    return 'stop'
   }
-  return 'stop'
 }
 
 /** The signed-in person's id; `null` when the server knows of nobody. */

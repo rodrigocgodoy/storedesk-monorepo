@@ -701,6 +701,16 @@ export const es = {
     },
   },
   pos: {
+    demo: {
+      disabled: 'Desactivado en la demostración',
+      notice: 'Tienda de demostración: los datos vuelven al inicio cada día.',
+      enterOwner: 'Entrar como dueño',
+      enterCashier: 'Entrar como cajero',
+      managerPin: 'PIN del gerente en la demostración: {{pin}}',
+      pinHint: 'Demostración: el PIN del gerente es {{pin}}.',
+      title: 'Pruébalo sin registrarte',
+      quotaReached: 'Se alcanzó el límite diario de la demostración.',
+    },
     notFound: {
       title: 'Página no encontrada',
       body: 'Esta dirección no existe en la caja.',
@@ -1009,6 +1019,8 @@ export const es = {
         '{{count}} ventas esperan que {{name}} entre para enviarse.',
       refused:
         'El servidor rechazó esta venta ({{reason}}). Consulta con el gerente.',
+      demoQuota:
+        'La tienda de demostración alcanzó su límite diario. Esta venta no se registró.',
       retry: 'Intentar de nuevo',
       discard: 'Descartar',
       discardConfirm: 'Confirmar descarte',
@@ -1116,7 +1128,7 @@ export const es = {
       total: 'Total',
       refused:
         'El servidor rechazó esta venta y no quedó registrada. Llame al gerente antes de entregar la mercadería.',
-      codeChanged: 'El número final de la venta es {{code}}.',
+      codeChanged: 'Venta registrada como {{code}}.',
       newSale: 'Nueva venta',
       stockConflict:
         'Esta venta dejó un artículo con stock negativo. El gerente lo revisará.',
