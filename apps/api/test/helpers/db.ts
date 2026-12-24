@@ -65,6 +65,7 @@ const TABLES = [
   'financial_categories',
   'financial_entries',
   'card_fee_rules',
+  'approval_pins',
   'ai_drafts',
 ]
 

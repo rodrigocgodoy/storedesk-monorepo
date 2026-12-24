@@ -1,0 +1,155 @@
+import { prisma } from '@repo/database'
+import { DomainError } from '@/utils/domain-error.js'
+import { parseStoreRole, type StoreContext } from '@/utils/store.js'
+import { hashPin, verifyPin } from './pin.js'
+
+/** Failed PIN attempts allowed per window (ADR 0010). */
+const WINDOW_MS = 15 * 60_000
+const LIMIT_PER_USER = 5
+const LIMIT_PER_STORE = 20
+
+/** Failures only, in memory and per process (same caveat as the barcode limiter). */
+class FailureWindow {
+  private readonly hits = new Map<string, number[]>()
+
+  private recent(key: string, now: number): number[] {
+    const list = (this.hits.get(key) ?? []).filter(t => now - t < WINDOW_MS)
+    this.hits.set(key, list)
+    return list
+  }
+
+  /** Seconds until the key may try again, or 0 when it may. */
+  blockedFor(key: string, limit: number, now: number): number {
+    const list = this.recent(key, now)
+    if (list.length < limit) return 0
+    return Math.max(1, Math.ceil((WINDOW_MS - (now - (list[0] ?? now))) / 1000))
+  }
+
+  add(key: string, now: number): void {
+    this.recent(key, now).push(now)
+    if (this.hits.size > 5000) {
+      for (const [k, v] of this.hits) {
+        if (v.every(t => now - t >= WINDOW_MS)) this.hits.delete(k)
+      }
+    }
+  }
+
+  clear(): void {
+    this.hits.clear()
+  }
+}
+
+export type Approval = { approverId: string }
+
+/**
+ * Manager approval by PIN (ADR 0010). The PIN of an owner or manager of THE
+ * SAME store releases actions a cashier cannot do alone: a discount above the
+ * limit, selling without stock online, cancelling a sale.
+ */
+export class ApprovalService {
+  private readonly failures = new FailureWindow()
+
+  /** Tests only: forget failed attempts. */
+  resetLimits(): void {
+    this.failures.clear()
+  }
+
+  async setPin(
+    organizationId: string,
+    userId: string,
+    pin: string,
+  ): Promise<void> {
+    const pinHash = await hashPin(pin)
+    await prisma.approvalPins.upsert({
+      where: { organizationId_userId: { organizationId, userId } },
+      create: { organizationId, userId, pinHash },
+      update: { pinHash },
+    })
+  }
+
+  async hasPin(organizationId: string, userId: string): Promise<boolean> {
+    const row = await prisma.approvalPins.findUnique({
+      where: { organizationId_userId: { organizationId, userId } },
+      select: { id: true },
+    })
+    return row !== null
+  }
+
+  /**
+   * Finds the owner or manager of this store whose PIN is `pin`. Wrong PINs are
+   * counted per requester and per store; over the limit the answer is 429 and
+   * the PIN is not even checked. The PIN is never logged or returned.
+   */
+  async verify(
+    organizationId: string,
+    requesterId: string,
+    pin: string,
+    now = Date.now(),
+  ): Promise<Approval> {
+    const userKey = `u:${organizationId}:${requesterId}`
+    const storeKey = `s:${organizationId}`
+    const wait = Math.max(
+      this.failures.blockedFor(userKey, LIMIT_PER_USER, now),
+      this.failures.blockedFor(storeKey, LIMIT_PER_STORE, now),
+    )
+    if (wait > 0) {
+      throw new DomainError(429, 'approval:tooManyAttempts', {
+        code: 'approval_rate_limited',
+        retryAfterSeconds: wait,
+      })
+    }
+
+    const pins = await prisma.approvalPins.findMany({
+      where: { organizationId },
+      select: { userId: true, pinHash: true },
+    })
+    const members = await prisma.member.findMany({
+      where: { organizationId, userId: { in: pins.map(p => p.userId) } },
+      select: { userId: true, role: true },
+    })
+    const approvers = new Set(
+      members
+        .filter(m => parseStoreRole(m.role) !== 'cashier')
+        .map(m => m.userId),
+    )
+    for (const candidate of pins) {
+      if (!approvers.has(candidate.userId)) continue
+      if (await verifyPin(pin, candidate.pinHash)) {
+        return { approverId: candidate.userId }
+      }
+    }
+    this.failures.add(userKey, now)
+    this.failures.add(storeKey, now)
+    throw new DomainError(403, 'approval:invalidPin', {
+      code: 'approval_invalid_pin',
+    })
+  }
+
+  /**
+   * Who approves this action? An owner or manager approves their own action;
+   * a cashier needs `pin`. Without it: 403 `approval_required` with the reason,
+   * so the POS can open the PIN dialog.
+   */
+  async resolve(
+    ctx: StoreContext,
+    pin: string | undefined,
+    reason: 'discount' | 'stock' | 'cancel',
+  ): Promise<Approval> {
+    if (ctx.role !== 'cashier') return { approverId: ctx.userId }
+    if (!pin) {
+      throw new DomainError(403, 'approval:required', {
+        code: 'approval_required',
+        reason,
+      })
+    }
+    return this.verify(ctx.organizationId, ctx.userId, pin)
+  }
+
+  async approverName(userId: string): Promise<string> {
+    const user = await prisma.users.findUnique({
+      where: { id: userId },
+      select: { name: true },
+    })
+    return user?.name ?? ''
+  }
+}

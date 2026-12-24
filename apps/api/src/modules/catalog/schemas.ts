@@ -139,6 +139,17 @@ export const createProductBodySchema = z.object({
   variants: z.array(createVariantBodySchema).min(1).max(100),
 })
 
+/**
+ * Register-side shortcut for a barcode nobody knows yet: name, price and code
+ * are enough. SKU is derived from the code; cost and stock start at zero.
+ */
+export const quickProductBodySchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  priceCents,
+  barcode: barcodeCode,
+  unit: productUnitSchema.default('UNIT'),
+})
+
 /** `unit` cannot change after creation: it would reinterpret every stored quantity. */
 export const updateProductBodySchema = z.object({
   name: z.string().trim().min(1).max(200).optional(),

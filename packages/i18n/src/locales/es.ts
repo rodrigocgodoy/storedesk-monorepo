@@ -466,6 +466,46 @@ export const es = {
       'Demasiadas consultas de códigos de barras. Espera un momento e inténtalo de nuevo.',
     variantHasBarcode: 'Esta variante ya tiene un código de barras.',
   },
+  approval: {
+    required: 'Un gerente debe aprobar esto. Pide la clave del gerente.',
+    invalidPin: 'Clave incorrecta.',
+    tooManyAttempts:
+      'Demasiadas claves incorrectas. Inténtalo de nuevo en unos minutos.',
+  },
+  cashSession: {
+    notFound: 'Caja no encontrada.',
+    noneOpen: 'No tienes una caja abierta.',
+    alreadyOpen: 'Ya tienes una caja abierta.',
+    registerBusy: 'Esta caja ya tiene una sesión abierta.',
+    registerNotFound: 'Caja registradora no encontrada.',
+    registerInactive: 'Esta caja registradora está desactivada.',
+    registerCodeTaken: 'Ya existe una caja registradora con este código.',
+    closed: 'Esta caja ya está cerrada.',
+    alreadyClosed: 'Esta caja ya está cerrada.',
+    requestIdReused:
+      'Este identificador de solicitud ya se usó en otra operación.',
+    breakdownMismatch:
+      'El conteo por billete y moneda no coincide con el monto contado.',
+  },
+  sale: {
+    notFound: 'Venta no encontrada.',
+    codeTaken: 'Este código de venta ya lo usa otra venta.',
+    futureDate: 'La fecha de la venta no puede ser futura.',
+    discountTooHigh:
+      'Un descuento no puede ser mayor que el monto al que se aplica.',
+    totalTooLarge: 'El total de la venta es demasiado grande.',
+    tenderedTooLow: 'El efectivo recibido es menor que el efectivo a cobrar.',
+    tenderedOnlyCash: 'Solo un pago en efectivo puede tener monto recibido.',
+    paymentMismatch: 'Los pagos no suman el total de la venta.',
+    variantNotFound: 'Uno o más productos no se encontraron en esta tienda.',
+    variantUnavailable:
+      'Uno o más productos están archivados y no se pueden vender.',
+    priceChanged:
+      'El precio de uno o más productos cambió. Recarga el catálogo.',
+    alreadyCancelled: 'Esta venta ya fue cancelada.',
+    hasReturns: 'Una venta con devoluciones no se puede cancelar.',
+    noSessionForRefund: 'Abre una caja para devolver el efectivo.',
+  },
   purchase: {
     notFound: 'Compra no encontrada.',
     futureDate: 'La fecha de recepción no puede ser futura.',

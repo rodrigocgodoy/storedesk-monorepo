@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client-js"
   output   = "../generated/client"
@@ -89,8 +88,8 @@ model Verifications {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  @@map("verifications")
   @@index([identifier])
+  @@map("verifications")
 }
 
 // ──────────────────────────────────────────────
@@ -902,6 +901,8 @@ model Registers {
 /// Partial unique index (hand-written in the migration):
 ///   CREATE UNIQUE INDEX cash_sessions_one_open_per_register
 ///     ON cash_sessions ("registerId") WHERE status = 'OPEN';
+///   CREATE UNIQUE INDEX cash_sessions_one_open_per_operator
+///     ON cash_sessions ("organizationId", "openedById") WHERE status = 'OPEN';
 
 model CashSessions {
   id                 String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -976,43 +977,47 @@ model CashMovements {
 /// Totals: subtotalCents − itemDiscountCents − orderDiscountCents = totalCents.
 
 model Sales {
-  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  organizationId     String          @db.Uuid
-  clientRequestId    String          @db.Uuid
-  code               String
-  origin             SaleOrigin      @default(ONLINE)
-  status             SaleStatus      @default(COMPLETED)
-  cashSessionId      String          @db.Uuid
-  cashSession        CashSessions    @relation(fields: [cashSessionId], references: [id], onDelete: Restrict)
-  cashierId          String          @db.Uuid
-  customerId         String?         @db.Uuid
-  customer           Customers?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  id                   String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId       String          @db.Uuid
+  clientRequestId      String          @db.Uuid
+  code                 String
+  origin               SaleOrigin      @default(ONLINE)
+  status               SaleStatus      @default(COMPLETED)
+  cashSessionId        String          @db.Uuid
+  cashSession          CashSessions    @relation(fields: [cashSessionId], references: [id], onDelete: Restrict)
+  cashierId            String          @db.Uuid
+  customerId           String?         @db.Uuid
+  customer             Customers?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
   /// sum of quantity × unit price, before any discount
-  subtotalCents      Int
+  subtotalCents        Int
   /// sum of the per-item discounts
-  itemDiscountCents  Int             @default(0)
+  itemDiscountCents    Int             @default(0)
   /// discount on the whole sale, spread over the items (ADR 0003)
-  orderDiscountCents Int             @default(0)
-  totalCents         Int
+  orderDiscountCents   Int             @default(0)
+  totalCents           Int
   /// cash handed back to the customer
-  changeCents        Int             @default(0)
+  changeCents          Int             @default(0)
   /// set when an offline sale took stock below zero; managers review these
-  hasStockConflict   Boolean         @default(false)
+  hasStockConflict     Boolean         @default(false)
   /// a manager allowed selling without stock online (ADR 0002)
-  stockOverrideById  String?         @db.Uuid
+  stockOverrideById    String?         @db.Uuid
+  /// owner or manager whose PIN approved a discount above the limit (ADR 0010)
+  discountApprovedById String?         @db.Uuid
   /// random token for the public receipt link (/r/<token>)
-  receiptToken       String          @unique
+  receiptToken         String          @unique
   /// device time of the sale (offline sales keep the real time)
-  occurredAt         DateTime
+  occurredAt           DateTime
   /// when the server stored it
-  createdAt          DateTime        @default(now())
-  cancelledAt        DateTime?
-  cancelledById      String?         @db.Uuid
-  cancelReason       String?
-  items              SaleItems[]
-  payments           SalePayments[]
-  returns            Returns[]
-  cashMovements      CashMovements[]
+  createdAt            DateTime        @default(now())
+  cancelledAt          DateTime?
+  cancelledById        String?         @db.Uuid
+  /// owner or manager whose PIN approved a cancellation requested by a cashier
+  cancelApprovedById   String?         @db.Uuid
+  cancelReason         String?
+  items                SaleItems[]
+  payments             SalePayments[]
+  returns              Returns[]
+  cashMovements        CashMovements[]
 
   @@unique([organizationId, clientRequestId])
   @@unique([organizationId, code])
@@ -1032,6 +1037,8 @@ model SaleItems {
   organizationId          String           @db.Uuid
   saleId                  String           @db.Uuid
   sale                    Sales            @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  /// line order as typed at the register (receipts and details keep it)
+  position                Int              @default(0)
   variantId               String           @db.Uuid
   variant                 ProductVariants  @relation(fields: [variantId], references: [id], onDelete: Restrict)
   /// product + variant name at the time of sale
@@ -1249,4 +1256,20 @@ model AiDrafts {
   @@index([organizationId, status, createdAt])
   @@index([status, expiresAt])
   @@map("ai_drafts")
+}
+
+/// Approval PIN of an owner or manager (ADR 0010). Only a salted scrypt hash is
+/// stored; the PIN itself is never logged or returned.
+
+model ApprovalPins {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId String   @db.Uuid
+  userId         String   @db.Uuid
+  /// "scrypt$<salt hex>$<hash hex>"
+  pinHash        String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([organizationId, userId])
+  @@map("approval_pins")
 }

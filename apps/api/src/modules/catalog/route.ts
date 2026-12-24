@@ -21,6 +21,7 @@ import {
   productImageUploadResponseSchema,
   productParamsSchema,
   productResponseSchema,
+  quickProductBodySchema,
   setImageBodySchema,
   updateCategoryBodySchema,
   updateProductBodySchema,
@@ -235,6 +236,38 @@ export const catalogRoute = tp(async scope => {
         full,
       )
       return reply.status(200).send(toProduct(product, full))
+    },
+  )
+
+  scope.post(
+    '/products/quick',
+    {
+      preValidation: storeGuard(scope, { catalog: ['create'] }),
+      schema: {
+        tags: ['Catalog'],
+        operationId: 'createQuickProduct',
+        summary:
+          'Register an unknown barcode in one request: name, price and code',
+        body: quickProductBodySchema,
+        response: {
+          201: productResponseSchema,
+          400: catalogErrorSchema,
+          ...readErrors,
+          409: catalogErrorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const ctx = await requireStore(scope, request, reply, {
+        catalog: ['create'],
+      })
+      if (!ctx) return reply
+      const product = await catalog.createQuickProduct(
+        ctx.organizationId,
+        ctx.userId,
+        request.body,
+      )
+      return reply.status(201).send(toProduct(product, true))
     },
   )
 

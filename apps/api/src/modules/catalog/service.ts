@@ -316,6 +316,40 @@ export class CatalogService {
     return this.getProduct(organizationId, id)
   }
 
+  /**
+   * One-request registration of a product found at the register. The SKU is the
+   * barcode itself (suffixed `-2`, `-3`... when that SKU is already taken); a
+   * barcode already registered in the store is a 409.
+   */
+  async createQuickProduct(
+    organizationId: string,
+    userId: string,
+    input: {
+      name: string
+      priceCents: number
+      barcode: string
+      unit: 'UNIT' | 'KG'
+    },
+  ): Promise<ProductRow> {
+    const taken = await prisma.productVariants.findMany({
+      where: {
+        organizationId,
+        sku: { startsWith: input.barcode },
+      },
+      select: { sku: true },
+    })
+    const used = new Set(taken.map(t => t.sku))
+    let sku = input.barcode
+    for (let n = 2; used.has(sku); n++) sku = `${input.barcode}-${n}`
+    return this.createProduct(organizationId, userId, {
+      name: input.name,
+      unit: input.unit,
+      variants: [
+        { sku, priceCents: input.priceCents, barcodes: [input.barcode] },
+      ],
+    })
+  }
+
   async updateProduct(
     organizationId: string,
     productId: string,
