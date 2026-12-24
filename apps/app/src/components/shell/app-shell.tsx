@@ -11,6 +11,7 @@ import {
   Receipt,
   Search,
   Shirt,
+  Sparkles,
   Truck,
   UserCog,
   Users,
@@ -41,6 +42,7 @@ type NavTo =
   | '/stock'
   | '/suppliers'
   | '/organization'
+  | '/ai'
 
 function Group({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -135,6 +137,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     ...(isOwner
       ? [{ to: '/organization' as const, icon: UserCog, label: t('nav.team') }]
       : []),
+    ...(canManage
+      ? [{ to: '/ai' as const, icon: Sparkles, label: t('nav.assistant') }]
+      : []),
   ]
 
   return (
@@ -206,6 +211,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {canManage && (
                 <NavLink to="/finance" icon={Wallet} label={t('nav.finance')} />
               )}
+              <NavLink to="/ai" icon={Sparkles} label={t('nav.assistant')} />
               <Coming icon={Users} label={t('nav.customers')} />
               {isOwner && (
                 <NavLink

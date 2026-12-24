@@ -25,6 +25,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { z } from 'zod'
+import { DemoAsk } from '@/components/ai/demo-widget'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { useDemoConfig } from '@/hooks/use-demo-config'
 
@@ -320,6 +321,8 @@ export function LoginForm() {
             )}
           </div>
         )}
+
+        {demo && <DemoAsk />}
 
         <div className="flex items-center gap-3 text-muted-foreground text-xs">
           <span className="h-px flex-1 bg-border" />

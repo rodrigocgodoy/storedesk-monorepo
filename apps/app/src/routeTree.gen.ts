@@ -24,6 +24,7 @@ import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppBillingRouteImport } from './routes/_app/billing'
 import { Route as AppAuditRouteImport } from './routes/_app/audit'
 import { Route as AppApiKeysRouteImport } from './routes/_app/api-keys'
+import { Route as AppAiRouteImport } from './routes/_app/ai'
 import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppPaidRouteImport } from './routes/_app/_paid'
 import { Route as AppSalesIndexRouteImport } from './routes/_app/sales/index'
@@ -109,6 +110,11 @@ const AppApiKeysRoute = AppApiKeysRouteImport.update({
   path: '/api-keys',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAiRoute = AppAiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAccountRoute = AppAccountRouteImport.update({
   id: '/account',
   path: '/account',
@@ -168,6 +174,7 @@ const AppPaidPremiumRoute = AppPaidPremiumRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/account': typeof AppAccountRoute
+  '/ai': typeof AppAiRoute
   '/api-keys': typeof AppApiKeysRoute
   '/audit': typeof AppAuditRoute
   '/billing': typeof AppBillingRoute
@@ -193,6 +200,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/account': typeof AppAccountRoute
+  '/ai': typeof AppAiRoute
   '/api-keys': typeof AppApiKeysRoute
   '/audit': typeof AppAuditRoute
   '/billing': typeof AppBillingRoute
@@ -221,6 +229,7 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteWithChildren
   '/_app/_paid': typeof AppPaidRouteWithChildren
   '/_app/account': typeof AppAccountRoute
+  '/_app/ai': typeof AppAiRoute
   '/_app/api-keys': typeof AppApiKeysRoute
   '/_app/audit': typeof AppAuditRoute
   '/_app/billing': typeof AppBillingRoute
@@ -249,6 +258,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/account'
+    | '/ai'
     | '/api-keys'
     | '/audit'
     | '/billing'
@@ -274,6 +284,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/account'
+    | '/ai'
     | '/api-keys'
     | '/audit'
     | '/billing'
@@ -301,6 +312,7 @@ export interface FileRouteTypes {
     | '/_auth'
     | '/_app/_paid'
     | '/_app/account'
+    | '/_app/ai'
     | '/_app/api-keys'
     | '/_app/audit'
     | '/_app/billing'
@@ -437,6 +449,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppApiKeysRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/ai': {
+      id: '/_app/ai'
+      path: '/ai'
+      fullPath: '/ai'
+      preLoaderRoute: typeof AppAiRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/account': {
       id: '/_app/account'
       path: '/account'
@@ -531,6 +550,7 @@ const AppPaidRouteWithChildren =
 interface AppRouteChildren {
   AppPaidRoute: typeof AppPaidRouteWithChildren
   AppAccountRoute: typeof AppAccountRoute
+  AppAiRoute: typeof AppAiRoute
   AppApiKeysRoute: typeof AppApiKeysRoute
   AppAuditRoute: typeof AppAuditRoute
   AppBillingRoute: typeof AppBillingRoute
@@ -555,6 +575,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppPaidRoute: AppPaidRouteWithChildren,
   AppAccountRoute: AppAccountRoute,
+  AppAiRoute: AppAiRoute,
   AppApiKeysRoute: AppApiKeysRoute,
   AppAuditRoute: AppAuditRoute,
   AppBillingRoute: AppBillingRoute,
