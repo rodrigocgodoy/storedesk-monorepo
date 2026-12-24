@@ -75,6 +75,12 @@ jobs:
       - name: Build (typecheck + bundle)
         run: pnpm build
 
+      # No server variable (name or secret value) may end up in a front-end
+      # bundle. The leak this guards against came from a Vite `define` that
+      # copied the whole `.env`; only VITE_* may be baked into app, admin, pos.
+      - name: Bundle leak check (app, admin, pos)
+        run: node scripts/check-bundle-leak.mjs
+
       # Aplica as migrations no Postgres de teste (DATABASE_URL do .env.example
       # aponta para o serviço acima). Habilita os testes de integração.
       - name: Aplicar migrations (DB de teste)
