@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next'
 import { ColorDot, Tag, TD, TH, Thumb, TR } from '@/components/page'
 import { formatCents, formatQuantity, lineAmount } from '@/lib/money'
 import { stockState } from '@/lib/stock-state'
+import { variantLabel } from '@/lib/variant-label'
 
 export type StockLevel = ListStockLevels200['items'][number]
 
@@ -64,10 +65,7 @@ export function LevelsTable({
         {levels.map(level => {
           const state = stockState([level])
           const color = level.attributes?.color
-          const variant =
-            [color, level.attributes?.size].filter(Boolean).join(' · ') ||
-            level.variantName ||
-            t('form.grid.single')
+          const variant = variantLabel(level) || t('form.grid.single')
           const cost = 'costCents' in level ? level.costCents : undefined
           return (
             <TableRow key={level.variantId} className={TR}>

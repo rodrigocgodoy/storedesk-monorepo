@@ -1161,6 +1161,13 @@ export const es = {
         saved: 'Entrada registrada.',
         noLines: 'Agrega al menos un artículo.',
         noQuantity: 'Escribe la cantidad de cada artículo.',
+        dateRequired: 'Indica la fecha de llegada.',
+        negativeHint:
+          'Solo números positivos. Para quitar stock, usa Ajuste de stock.',
+        discardTitle: '¿Descartar esta entrada?',
+        discardBody:
+          'Ya llenaste artículos o datos. Si cierras ahora, no se guarda nada.',
+        discard: 'Descartar entrada',
         costsTitle: 'Costo actualizado',
         costsSame: 'El costo no cambió.',
         costChange: '{{from}} → {{to}}',

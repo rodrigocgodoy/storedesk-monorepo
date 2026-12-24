@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Thumb } from '@/components/page'
 import { formatQuantity } from '@/lib/money'
 import { useDebounced } from '@/lib/use-debounced'
+import { variantLabel } from '@/lib/variant-label'
 import type { StockLevel } from './levels-table'
 
 /** Finds a variant by product name, SKU or variant name. */
@@ -47,7 +48,9 @@ export function VariantSearch({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{level.productName}</span>
                   <span className="block truncate text-muted-foreground text-xs">
-                    {level.variantName || level.sku}
+                    {[variantLabel(level), level.sku]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </span>
                 </span>
                 <span className="text-muted-foreground text-xs">

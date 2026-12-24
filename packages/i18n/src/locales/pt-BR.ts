@@ -1157,6 +1157,13 @@ export const ptBR = {
         saved: 'Entrada registrada.',
         noLines: 'Adicione pelo menos um item.',
         noQuantity: 'Informe a quantidade de cada item.',
+        dateRequired: 'Informe a data de chegada.',
+        negativeHint:
+          'Só números positivos. Para tirar estoque, use Ajuste de estoque.',
+        discardTitle: 'Descartar esta entrada?',
+        discardBody:
+          'Você já preencheu itens ou dados. Se fechar agora, nada será salvo.',
+        discard: 'Descartar entrada',
         costsTitle: 'Custo atualizado',
         costsSame: 'O custo não mudou.',
         costChange: '{{from}} → {{to}}',

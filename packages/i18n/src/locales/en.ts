@@ -1137,6 +1137,13 @@ export const en = {
         saved: 'Stock received.',
         noLines: 'Add at least one item.',
         noQuantity: 'Enter the quantity of every item.',
+        dateRequired: 'Enter the arrival date.',
+        negativeHint:
+          'Positive numbers only. To remove stock, use Stock adjustment.',
+        discardTitle: 'Discard this entry?',
+        discardBody:
+          'You already filled in items or details. If you close now, nothing is saved.',
+        discard: 'Discard entry',
         costsTitle: 'Cost updated',
         costsSame: 'The cost did not change.',
         costChange: '{{from}} → {{to}}',
