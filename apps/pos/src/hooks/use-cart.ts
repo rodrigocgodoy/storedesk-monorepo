@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { type CartAction, cartReducer } from '@/lib/cart'
 import { loadCart, saveCart } from '@/lib/cart-storage'
+import type { SaleIdStore } from './use-sale-draft'
 
 /**
  * Cart in local state, kept in localStorage under `storageKey` so a reload (or
@@ -24,5 +25,14 @@ export function useCart(storageKey: string) {
     [storageKey],
   )
 
-  return { ...state, dispatch }
+  /** Reads and writes the sale id kept with the cart, always the latest one. */
+  const saleId = useMemo<SaleIdStore>(
+    () => ({
+      read: () => latest.current.draft,
+      write: draft => dispatch({ type: 'draft', draft }),
+    }),
+    [dispatch],
+  )
+
+  return { ...state, dispatch, saleId }
 }

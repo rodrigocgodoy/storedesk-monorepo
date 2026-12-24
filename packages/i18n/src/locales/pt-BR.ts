@@ -851,6 +851,8 @@ export const ptBR = {
       sending: 'Enviando…',
       removePayment: 'Remover pagamento',
       installments: 'Parcelas',
+      alreadySaved:
+        'Esta venda já tinha sido registrada como {{code}} ({{total}}). Confira em Vendas do caixa e deixe no carrinho só o que falta cobrar.',
       priceChanged:
         'Os preços mudaram. Conferimos o carrinho com os valores novos; refaça o pagamento.',
       error: {

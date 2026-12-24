@@ -852,6 +852,8 @@ export const es = {
       sending: 'Enviando…',
       removePayment: 'Quitar pago',
       installments: 'Cuotas',
+      alreadySaved:
+        'Esta venta ya se había registrado como {{code}} ({{total}}). Revísala en las ventas de la caja y deja en el carrito solo lo que falta cobrar.',
       priceChanged:
         'Los precios cambiaron. El carrito muestra los precios nuevos; ingresa el pago otra vez.',
       error: {

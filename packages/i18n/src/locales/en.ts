@@ -835,6 +835,8 @@ export const en = {
       sending: 'Sending…',
       removePayment: 'Remove payment',
       installments: 'Installments',
+      alreadySaved:
+        'This sale was already recorded as {{code}} ({{total}}). Check the register sales and keep in the cart only what is still unpaid.',
       priceChanged:
         'Prices changed. The cart now shows the new prices; enter the payment again.',
       error: {

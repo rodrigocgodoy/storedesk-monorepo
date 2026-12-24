@@ -144,21 +144,10 @@ export function PaymentScreen({
     setPhase({ kind: 'sending' })
     setNotice(null)
     try {
-      // The same sale keeps its request id across retries and approvals.
-      const fingerprint = JSON.stringify({
-        session: session.id,
-        lines: lines.map(line => [
-          line.variantId,
-          line.quantityMilli,
-          line.priceCents,
-          line.discountCents,
-        ]),
-        orderDiscountCents,
-        payments: list,
-      })
       const startedAt = new Date().toISOString()
       for (let tries = 0; tries < 5; tries++) {
-        const current = draft.ensure(fingerprint)
+        // Saved with the cart: retries, approvals and reloads reuse it.
+        const current = draft.ensure()
         if (!navigator.onLine) {
           await saveOffline(current, list, startedAt)
           return
@@ -258,6 +247,19 @@ export function PaymentScreen({
     switch (outcome.kind) {
       case 'ok':
         draft.renew()
+        if (outcome.sale.differs) {
+          // An earlier request got through: do not treat this cart as paid.
+          setPayments([])
+          setEntered(null)
+          setPhase({ kind: 'idle' })
+          setNotice(
+            t('payment.alreadySaved', {
+              code: outcome.sale.code,
+              total: formatCents(outcome.sale.totalCents),
+            }),
+          )
+          return
+        }
         onDone(outcome.sale)
         return
       case 'approval':

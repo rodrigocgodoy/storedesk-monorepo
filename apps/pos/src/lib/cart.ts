@@ -18,7 +18,14 @@ export interface CartLine {
   quick?: boolean
 }
 
+/** Identifies one sale to the server, so sending it twice never charges twice. */
+export interface SaleId {
+  clientRequestId: string
+  code: string
+}
+
 export interface HeldSale {
+  draft?: SaleId
   number: number
   lines: CartLine[]
   orderDiscountCents: number
@@ -30,6 +37,8 @@ export interface CartState {
   orderDiscountCents: number
   held: HeldSale[]
   nextNumber: number
+  /** Set on the first payment attempt; kept until the sale is done or cleared. */
+  draft?: SaleId
 }
 
 export type CartAction =
@@ -42,6 +51,7 @@ export type CartAction =
   /** New catalog prices after `sale_price_changed`. */
   | { type: 'reprice'; prices: Record<string, number> }
   | { type: 'clear' }
+  | { type: 'draft'; draft: SaleId | undefined }
   | { type: 'hold' }
   | { type: 'resume'; number: number }
 
@@ -120,7 +130,10 @@ function setQuantity(
     const resized = { ...line, quantityMilli }
     return [clampDiscount(resized)]
   })
-  return changed ? { ...state, lines } : state
+  if (!changed) return state
+  // An emptied cart is a cleared one: the next sale gets its own id.
+  const draft = lines.length > 0 ? state.draft : undefined
+  return { ...state, lines, draft }
 }
 
 /** Returns the same state object when an action has no effect. */
@@ -180,9 +193,13 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
       return changed ? { ...state, lines } : state
     }
     case 'clear':
-      return state.lines.length === 0 && state.orderDiscountCents === 0
+      return state.lines.length === 0 &&
+        state.orderDiscountCents === 0 &&
+        !state.draft
         ? state
-        : { ...state, lines: [], orderDiscountCents: 0 }
+        : { ...state, lines: [], orderDiscountCents: 0, draft: undefined }
+    case 'draft':
+      return { ...state, draft: action.draft }
     case 'hold': {
       if (state.lines.length === 0) return state
       return {
@@ -194,6 +211,7 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
             number: state.nextNumber,
             lines: state.lines,
             orderDiscountCents: state.orderDiscountCents,
+            draft: state.draft,
           },
         ],
         nextNumber: state.nextNumber + 1,
@@ -207,6 +225,7 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
         ...parked,
         lines: sale.lines,
         orderDiscountCents: sale.orderDiscountCents,
+        draft: sale.draft,
         held: parked.held.filter(item => item.number !== action.number),
       }
     }

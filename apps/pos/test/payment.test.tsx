@@ -1,11 +1,15 @@
-import { screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PaymentScreen } from '@/components/payment/payment-screen'
+import { useCart } from '@/hooks/use-cart'
 import { useSaleDraft } from '@/hooks/use-sale-draft'
 import type { CartLine } from '@/lib/cart'
+import { emptyCart } from '@/lib/cart'
+import { loadCart, saveCart } from '@/lib/cart-storage'
 import { listOutbox } from '@/lib/outbox'
 import type { SavedSale } from '@/lib/submit-sale'
+import { timeoutFor } from '@/lib/timeouts'
 import { render } from './helpers/render'
 
 const api = vi.hoisted(() => ({ createSale: vi.fn() }))
@@ -67,7 +71,8 @@ function Harness({
   discount?: number
   quick?: boolean
 }) {
-  const draft = useSaleDraft('CX1')
+  const { saleId } = useCart('pos:cart:store-1:sess-1')
+  const draft = useSaleDraft('CX1', saleId)
   return (
     <PaymentScreen
       storeId="store-1"
@@ -88,6 +93,12 @@ const mount = async (
   props: { canManage?: boolean; discount?: number; quick?: boolean } = {},
 ) => {
   const spies: Spies = { onDone: vi.fn(), onReprice: vi.fn() }
+  // As in the app, the cart is saved: its sale id is kept there.
+  saveCart('pos:cart:store-1:sess-1', {
+    ...emptyCart,
+    ...loadCart('pos:cart:store-1:sess-1'),
+    lines: [line],
+  })
   await render(<Harness spies={spies} {...props} />)
   return spies
 }
@@ -227,6 +238,54 @@ describe('PaymentScreen: one request id per sale', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(bodyOf(1).clientRequestId).toBe(bodyOf(0).clientRequestId)
     expect(bodyOf(1).code).not.toBe(bodyOf(0).code)
+  })
+})
+
+describe('PaymentScreen: a stalled request and a reload', () => {
+  it('pays again with the same ids, so the server keeps one sale', async () => {
+    // A server that is idempotent by clientRequestId; the first answer is lost.
+    const sales = new Map<string, string>()
+    let stall = true
+    api.createSale.mockImplementation(
+      (body: { clientRequestId: string; code: string }) => {
+        const known = sales.has(body.clientRequestId)
+        sales.set(body.clientRequestId, body.code)
+        if (stall) return new Promise(() => {})
+        return Promise.resolve({ ...saved(), status: known ? 200 : 201 })
+      },
+    )
+    await mount()
+    await click(/Receber/)
+    await waitFor(() => expect(api.createSale).toHaveBeenCalledTimes(1))
+
+    cleanup() // the reload
+    stall = false
+    const { onDone } = await mount()
+    await click(/Receber/)
+
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(bodyOf(1).clientRequestId).toBe(bodyOf(0).clientRequestId)
+    expect(bodyOf(1).code).toBe(bodyOf(0).code)
+    expect(sales.size).toBe(1)
+  })
+
+  it('gives the sale request about ten seconds, and never other writes', () => {
+    expect(timeoutFor('post', '/sales')).toBe(10_000)
+    expect(timeoutFor('post', '/cash-sessions')).toBe(0)
+  })
+
+  it('does not treat a changed cart as paid when an earlier sale answers', async () => {
+    const response = saved({
+      items: [{ variantId: 'other', quantityMilli: 1000 }],
+    })
+    api.createSale.mockResolvedValue({ ...response, status: 200 })
+    const { onDone } = await mount()
+    await click(/Receber/)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'já tinha sido registrada como CX1-000001',
+    )
+    expect(onDone).not.toHaveBeenCalled()
   })
 })
 

@@ -6,6 +6,7 @@ import {
   removeFromOutbox,
   updateOutbox,
 } from './outbox'
+import { replayDiffers } from './replay'
 import { formatSaleCode } from './sale'
 
 export interface SyncResult {
@@ -47,7 +48,16 @@ async function replay(
   let body = entry.body
   for (let tries = 0; tries < 5; tries++) {
     try {
-      const { data } = await createSale(body)
+      const response = await createSale(body)
+      const { data } = response
+      if (response.status === 200 && replayDiffers(body, data)) {
+        // Sending it away would lose these items: a person has to look.
+        await updateOutbox(entry.id, {
+          state: 'problem',
+          problem: { status: 200, code: 'sale_already_recorded' },
+        })
+        return 'problem'
+      }
       await removeFromOutbox(entry.id)
       sentSales.set(entry.id, {
         id: data.id,

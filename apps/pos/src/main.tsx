@@ -13,10 +13,12 @@ import { NotFound } from './components/shared/not-found'
 import { RouteError } from './components/shared/route-error'
 import { watchReachability } from './lib/reachability'
 import { registerServiceWorker } from './lib/service-worker'
+import { applyTimeouts } from './lib/timeouts'
 import { routeTree } from './routeTree.gen'
 
 setupApiClient()
 watchReachability()
+applyTimeouts()
 // Built app only: `pnpm dev` never serves from a stale cache.
 if (__IS_BUILD__) registerServiceWorker()
 

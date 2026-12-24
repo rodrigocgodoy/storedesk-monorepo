@@ -1,5 +1,6 @@
 import { createSale } from '@repo/api-client/hooks'
 import { type ApiProblem, parseApiError } from './api-error'
+import { replayDiffers } from './replay'
 import type { SaleBody } from './sale'
 
 export interface SavedSale {
@@ -12,6 +13,8 @@ export interface SavedSale {
   replayed: boolean
   /** Saved on this device only; it goes to the server when the network is back. */
   queued?: boolean
+  /** The replayed sale holds other items than the cart that was just sent. */
+  differs?: boolean
 }
 
 export type SubmitOutcome =
@@ -81,6 +84,7 @@ export async function submitSale(body: SaleBody): Promise<SubmitOutcome> {
         changeCents: data.changeCents,
         hasStockConflict: data.hasStockConflict,
         replayed: response.status === 200,
+        differs: response.status === 200 && replayDiffers(body, data),
       },
     }
   } catch (error) {
