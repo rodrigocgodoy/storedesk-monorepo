@@ -22,3 +22,16 @@ Found by the AI spec review (section 4.1). The AI usage caps depend on
 - Replace the example `project` resource and the `admin`/`member` roles in
   `@repo/utils/permissions` with `manager`/`cashier` (ADR 0005), and change the
   `Member.role` default from `member` to `cashier`.
+
+## Domain tables have no FK to `organization` (found in M2 QA, D9)
+
+The domain tables carry `organizationId` as a plain column. Better Auth owns the
+`organization` table, and the generated migration does not add foreign keys to it.
+Consequences: nothing cascades on delete and the database does not stop a row from
+pointing at a store that does not exist.
+
+- Store deletion is disabled for now (`disableOrganizationDeletion`), so no row
+  can be orphaned through the API.
+- Revisit before any "close my store" feature: add FKs with `ON DELETE RESTRICT`
+  (or a soft-delete flag on the store) in one migration, after checking that the
+  seed and test helpers create the organization first.

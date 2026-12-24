@@ -29,7 +29,8 @@
     "auth:generate": "pnpm --filter @repo/api auth:generate",
     "openapi": "pnpm --filter @repo/api exec tsx src/scripts/generate-openapi.ts",
     "api-client": "pnpm --filter @repo/api-client build",
-    "test:e2e:smoke": "turbo run build --filter=@repo/api-client && pnpm --filter @repo/app test:e2e"
+    "test:e2e:smoke": "turbo run build --filter=@repo/api-client && pnpm --filter @repo/app test:e2e",
+    "db:seed:demo": "pnpm --filter @repo/database seed:demo"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.3.11",

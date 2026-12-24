@@ -366,7 +366,7 @@ model Member {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   userId         String       @db.Uuid
   users          Users        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role           String       @default("member")
+  role           String       @default("cashier")
   createdAt      DateTime     @default(now())
 
   @@index([organizationId])
@@ -618,6 +618,8 @@ model ProductVariants {
   costCents           Int                   @default(0)
   /// alert when the balance falls to or below this quantity
   minStockMilli       Int                   @default(0)
+  /// optional photo of this size/colour; falls back to the product image
+  imageKey            String?
   isActive            Boolean               @default(true)
   createdAt           DateTime              @default(now())
   updatedAt           DateTime              @updatedAt

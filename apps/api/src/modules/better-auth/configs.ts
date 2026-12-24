@@ -51,6 +51,9 @@ export function createAuthConfig(): BetterAuthOptions {
         ac,
         roles,
         allowUserToCreateOrganization: true,
+        // A store holds sales, stock and finance rows with no FK to the organization,
+        // so deleting it would orphan them (docs/architecture/tech-debt.md).
+        disableOrganizationDeletion: true,
         organizationLimit: 10,
         membershipLimit: 100,
         creatorRole: 'owner',

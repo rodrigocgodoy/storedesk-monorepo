@@ -1,24 +1,14 @@
 import { createAccessControl } from 'better-auth/plugins/access'
-import {
-  adminAc,
-  memberAc,
-  ownerAc,
-} from 'better-auth/plugins/organization/access'
+import { memberAc, ownerAc } from 'better-auth/plugins/organization/access'
 
 /**
- * Access Control (RBAC) do plugin organization do Better Auth.
+ * Access Control (RBAC) of the Better Auth organization plugin (ADR 0005).
  *
- * Estas definições são COMPARTILHADAS entre server (`better-auth/configs.ts`) e
- * client (`auth-client.ts`) — precisam ser idênticas nos dois lados.
+ * Shared between server (`better-auth/configs.ts`) and client (`auth-client.ts`);
+ * both sides must see identical definitions.
  *
- * O `statement` declara recursos → ações. As roles (owner/admin/member) mapeiam
- * para subconjuntos dessas ações. Para checar no app:
- *   - server: `auth.api.hasPermission({ body: { permissions: {...} }, headers })`
- *   - client (dinâmico, bate no server): `authClient.organization.hasPermission(...)`
- *   - client (estático, p/ renderizar UI): `authClient.organization.checkRolePermission({ role, permissions })`
- *
- * Recurso `project` é só um EXEMPLO — troque pelos recursos do seu domínio.
- * Os demais (organization/member/invitation/team/ac) são os defaults do plugin.
+ * Roles of a store: owner > manager > cashier. A new member defaults to cashier.
+ * Domain resources use the same action vocabulary as the plugin defaults.
  */
 export const statement = {
   organization: ['update', 'delete'],
@@ -26,28 +16,42 @@ export const statement = {
   invitation: ['create', 'cancel'],
   team: ['create', 'update', 'delete'],
   ac: ['create', 'read', 'update', 'delete'],
-  // Exemplo de recurso de domínio:
-  project: ['create', 'read', 'update', 'delete', 'share'],
+  catalog: ['create', 'read', 'update', 'delete'],
+  supplier: ['create', 'read', 'update', 'delete'],
+  stock: ['read', 'history', 'adjust'],
+  stockCost: ['read'],
 } as const
 
 export const ac = createAccessControl(statement)
 
-/** Membro: acesso básico. */
-export const member = ac.newRole({
+/** Cashier: reads the catalog (no cost) and stock quantities only. */
+export const cashier = ac.newRole({
   ...memberAc.statements,
-  project: ['read'],
+  catalog: ['read'],
+  stock: ['read'],
 })
 
-/** Admin: gerencia membros/convites/times + projetos (menos compartilhar). */
-export const admin = ac.newRole({
-  ...adminAc.statements,
-  project: ['create', 'read', 'update', 'delete'],
+/**
+ * Manager: runs the store day to day (catalog, suppliers, stock).
+ * No team, invitations, store settings or API keys: those are owner only (ADR 0005).
+ */
+export const manager = ac.newRole({
+  ...memberAc.statements,
+  catalog: ['create', 'read', 'update', 'delete'],
+  supplier: ['create', 'read', 'update', 'delete'],
+  stock: ['read', 'history', 'adjust'],
+  stockCost: ['read'],
 })
 
-/** Owner: tudo. */
+/** Owner: everything. */
 export const owner = ac.newRole({
   ...ownerAc.statements,
-  project: ['create', 'read', 'update', 'delete', 'share'],
+  catalog: ['create', 'read', 'update', 'delete'],
+  supplier: ['create', 'read', 'update', 'delete'],
+  stock: ['read', 'history', 'adjust'],
+  stockCost: ['read'],
 })
 
-export const roles = { owner, admin, member }
+export const roles = { owner, manager, cashier }
+
+export type StoreRole = keyof typeof roles

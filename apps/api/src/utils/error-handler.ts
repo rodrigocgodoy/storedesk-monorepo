@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod'
+import { DomainError } from '@/utils/domain-error.js'
 import { buildProblem, PROBLEM_CONTENT_TYPE } from '@/utils/problem.js'
 
 /**
@@ -50,6 +51,22 @@ export function registerErrorHandler(app: FastifyInstance): void {
             errors,
           }),
         )
+    }
+
+    // ── Falhas de negócio esperadas (DomainError) ──────────────────────────
+    if (error instanceof DomainError) {
+      return reply
+        .status(error.statusCode)
+        .type(PROBLEM_CONTENT_TYPE)
+        .send({
+          ...buildProblem({
+            status: error.statusCode,
+            detail: request.t(error.key as never),
+            instance,
+            requestId,
+          }),
+          ...error.data,
+        })
     }
 
     // ── Erros com status conhecido (404 do roteador, 429 do rate limit,

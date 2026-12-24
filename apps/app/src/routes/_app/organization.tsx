@@ -34,13 +34,13 @@ export const Route = createFileRoute('/_app/organization')({
   component: OrganizationPage,
 })
 
-const ROLES = ['member', 'admin', 'owner'] as const
+const ROLES = ['cashier', 'manager', 'owner'] as const
 
 function OrganizationPage() {
   const { t } = useTranslation('organization')
   const qc = useQueryClient()
   const [email, setEmail] = useState('')
-  const [role, setRole] = useState<(typeof ROLES)[number]>('member')
+  const [role, setRole] = useState<(typeof ROLES)[number]>('cashier')
   const [inviting, setInviting] = useState(false)
 
   const { data: session } = authClient.useSession()
@@ -88,8 +88,8 @@ function OrganizationPage() {
   // client, a partir do `ac`/`roles` compartilhados). O server reforça de novo.
   const myRole = org.members.find(m => m.userId === session?.user.id)?.role as
     | 'owner'
-    | 'admin'
-    | 'member'
+    | 'manager'
+    | 'cashier'
     | undefined
   const can = (
     permissions: Parameters<
@@ -132,8 +132,8 @@ function OrganizationPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="member">{t('roles.member')}</SelectItem>
-                  <SelectItem value="admin">{t('roles.admin')}</SelectItem>
+                  <SelectItem value="cashier">{t('roles.cashier')}</SelectItem>
+                  <SelectItem value="manager">{t('roles.manager')}</SelectItem>
                 </SelectContent>
               </Select>
               <Button type="submit" disabled={inviting || !email.trim()}>
@@ -164,7 +164,7 @@ function OrganizationPage() {
                   <TableCell>{m.user?.email ?? m.user?.name}</TableCell>
                   <TableCell>
                     <Badge variant="secondary">
-                      {t(`roles.${m.role as 'owner' | 'admin' | 'member'}`)}
+                      {t(`roles.${m.role as 'owner' | 'manager' | 'cashier'}`)}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">

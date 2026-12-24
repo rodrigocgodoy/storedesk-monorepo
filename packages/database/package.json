@@ -18,7 +18,8 @@
     "generate": "prisma generate",
     "studio": "prisma studio",
     "seed": "tsx prisma/seed.ts",
-    "build": "prisma generate && tsc && tsc-alias"
+    "build": "prisma generate && tsc && tsc-alias",
+    "seed:demo": "tsx prisma/seed-demo.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.5.0",

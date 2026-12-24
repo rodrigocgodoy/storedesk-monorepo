@@ -164,7 +164,7 @@ export const ptBR = {
     inviting: 'Convidando...',
     inviteEmail: 'E-mail do convidado',
     role: 'Papel',
-    roles: { owner: 'Dono', admin: 'Admin', member: 'Membro' },
+    roles: { owner: 'Dono', manager: 'Gerente', cashier: 'Operador de caixa' },
     you: 'você',
     remove: 'Remover',
     leave: 'Sair da organização',
@@ -429,6 +429,35 @@ export const ptBR = {
       failed: 'Falha ao enviar a imagem.',
       tooLarge: 'Imagem muito grande (máx. 2 MB).',
     },
+  },
+  store: {
+    noActiveStore: 'Nenhuma loja ativa selecionada.',
+    forbidden: 'Seu papel nesta loja não permite esta ação.',
+    notFound: 'Não encontrado.',
+  },
+  catalog: {
+    categoryNotFound: 'Categoria não encontrada.',
+    categoryNameTaken: 'Já existe uma categoria com este nome.',
+    categoryParentInvalid: 'Categoria pai inválida.',
+    productNotFound: 'Produto não encontrado.',
+    variantNotFound: 'Variação não encontrada.',
+    imageKeyInvalid: 'A chave da imagem não pertence a este produto.',
+    productArchived:
+      'Não é possível adicionar variação a um produto arquivado.',
+    barcodeNotFound: 'Código de barras não encontrado.',
+    skuTaken: 'Este SKU já é usado na sua loja.',
+    barcodeTaken: 'Este código de barras já é usado na sua loja.',
+    supplierNotFound: 'Fornecedor não encontrado.',
+    quantityNotWhole:
+      'Produtos vendidos por unidade precisam de quantidade inteira.',
+    duplicateInRequest: 'A requisição repete um SKU ou código de barras.',
+  },
+  stock: {
+    insufficient: 'Estoque insuficiente para um ou mais itens.',
+    quantityNotWhole:
+      'Produtos vendidos por unidade precisam de quantidade inteira.',
+    lossMustBeNegative: 'Uma perda deve retirar estoque (quantidade negativa).',
+    balanceOutOfRange: 'O saldo resultante está fora do limite.',
   },
   email: {
     verification: {

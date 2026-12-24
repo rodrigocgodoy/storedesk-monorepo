@@ -1,0 +1,208 @@
+import type { StockMovementType } from '@repo/database'
+import { Prisma, prisma } from '@repo/database'
+import { DomainError, notFound } from '@/utils/domain-error.js'
+import { escapeLike, pageMeta } from '@/utils/pagination.js'
+import {
+  applyMovement,
+  type DecrementLine,
+  decrementStock,
+  type MovementRecord,
+} from './ledger.js'
+
+export type StockLevelRow = {
+  variantId: string
+  productId: string
+  productName: string
+  sku: string
+  variantName: string
+  unit: 'UNIT' | 'KG'
+  categoryId: string | null
+  quantityMilli: number
+  minStockMilli: number
+  isLow: boolean
+  costCents: number
+}
+
+export type ListLevelsInput = {
+  q?: string
+  categoryId?: string
+  lowStock?: boolean
+  page: number
+  pageSize: number
+}
+
+export type ListMovementsInput = {
+  variantId?: string
+  type?: StockMovementType
+  from?: Date
+  to?: Date
+  page: number
+  pageSize: number
+}
+
+/** Rejects fractional units for products sold by unit (ADR 0003). */
+export function assertQuantityFitsUnit(
+  unit: 'UNIT' | 'KG',
+  quantityMilli: number,
+  key = 'stock:quantityNotWhole',
+): void {
+  if (unit === 'UNIT' && quantityMilli % 1000 !== 0) {
+    throw new DomainError(400, key)
+  }
+}
+
+export class StockService {
+  /** `StoreSettings.allowNegativeStock`; a store without a settings row is strict (false). */
+  async allowsNegativeStock(organizationId: string): Promise<boolean> {
+    const settings = await prisma.storeSettings.findUnique({
+      where: { organizationId },
+      select: { allowNegativeStock: true },
+    })
+    return settings?.allowNegativeStock ?? false
+  }
+
+  async listLevels(
+    organizationId: string,
+    input: ListLevelsInput,
+  ): Promise<{ items: StockLevelRow[]; total: number }> {
+    const filters: Prisma.Sql[] = [
+      Prisma.sql`v."organizationId" = ${organizationId}::uuid`,
+      Prisma.sql`v."isActive" = true`,
+    ]
+    if (input.categoryId) {
+      filters.push(Prisma.sql`p."categoryId" = ${input.categoryId}::uuid`)
+    }
+    if (input.q) {
+      const like = `%${escapeLike(input.q)}%`
+      filters.push(
+        Prisma.sql`(p."name" ILIKE ${like} OR v."sku" ILIKE ${like} OR v."name" ILIKE ${like})`,
+      )
+    }
+    if (input.lowStock) {
+      filters.push(
+        Prisma.sql`COALESCE(l."quantityMilli", 0) <= v."minStockMilli"`,
+      )
+    }
+    const where = Prisma.join(filters, ' AND ')
+    const { skip, take } = pageMeta(input.page, input.pageSize)
+
+    const [items, count] = await Promise.all([
+      prisma.$queryRaw<StockLevelRow[]>`
+        SELECT v."id" AS "variantId", p."id" AS "productId", p."name" AS "productName",
+               v."sku", v."name" AS "variantName", p."unit"::text AS "unit", p."categoryId",
+               COALESCE(l."quantityMilli", 0) AS "quantityMilli", v."minStockMilli",
+               (COALESCE(l."quantityMilli", 0) <= v."minStockMilli") AS "isLow",
+               v."costCents"
+          FROM "product_variants" v
+          JOIN "products" p ON p."id" = v."productId"
+          LEFT JOIN "stock_levels" l ON l."variantId" = v."id"
+         WHERE ${where}
+         ORDER BY p."name", v."sku", v."id"
+         LIMIT ${take} OFFSET ${skip}`,
+      prisma.$queryRaw<{ count: bigint }[]>`
+        SELECT count(*) AS "count"
+          FROM "product_variants" v
+          JOIN "products" p ON p."id" = v."productId"
+          LEFT JOIN "stock_levels" l ON l."variantId" = v."id"
+         WHERE ${where}`,
+    ])
+    return { items, total: Number(count[0]?.count ?? 0) }
+  }
+
+  async listMovements(organizationId: string, input: ListMovementsInput) {
+    const where: Prisma.StockMovementsWhereInput = {
+      organizationId,
+      variantId: input.variantId,
+      type: input.type,
+      occurredAt:
+        input.from || input.to ? { gte: input.from, lte: input.to } : undefined,
+    }
+    const [items, total] = await Promise.all([
+      prisma.stockMovements.findMany({
+        where,
+        orderBy: [
+          { occurredAt: 'desc' },
+          { createdAt: 'desc' },
+          { id: 'desc' },
+        ],
+        ...pageMeta(input.page, input.pageSize),
+      }),
+      prisma.stockMovements.count({ where }),
+    ])
+    return { items, total }
+  }
+
+  /** Manual ADJUSTMENT or LOSS (owner/manager). Never takes stock below zero unless the store allows it. */
+  async createAdjustment(
+    organizationId: string,
+    userId: string,
+    input: {
+      variantId: string
+      type: 'ADJUSTMENT' | 'LOSS'
+      quantityMilli: number
+      reason: string
+    },
+  ): Promise<MovementRecord> {
+    const variant = await prisma.productVariants.findFirst({
+      where: { id: input.variantId, organizationId },
+      select: { costCents: true, product: { select: { unit: true } } },
+    })
+    if (!variant) throw notFound('catalog:variantNotFound')
+
+    if (input.type === 'LOSS' && input.quantityMilli > 0) {
+      throw new DomainError(400, 'stock:lossMustBeNegative')
+    }
+    assertQuantityFitsUnit(variant.product.unit, input.quantityMilli)
+
+    const allowNegative = await this.allowsNegativeStock(organizationId)
+    return prisma.$transaction(async tx => {
+      const movement = await applyMovement(
+        tx,
+        organizationId,
+        input.variantId,
+        input.type,
+        input.quantityMilli,
+        {
+          allowNegative,
+          userId,
+          reason: input.reason,
+          unitCostCents: variant.costCents,
+        },
+      )
+      if (!movement) {
+        throw new DomainError(409, 'stock:insufficient', {
+          code: 'stock_insufficient',
+          variants: [
+            {
+              variantId: input.variantId,
+              quantityMilli: Math.abs(input.quantityMilli),
+            },
+          ],
+        })
+      }
+      return movement
+    })
+  }
+
+  /**
+   * Online sale decrement in its own transaction (ADR 0002). Sales (M3) call
+   * `decrementStock` directly inside their own transaction instead.
+   * `allowNegative` is true for a manager override or offline sync; otherwise
+   * the store setting decides.
+   */
+  async decrement(
+    organizationId: string,
+    lines: readonly DecrementLine[],
+    options: { userId?: string | null; managerOverride?: boolean } = {},
+  ): Promise<MovementRecord[]> {
+    const allowNegative =
+      options.managerOverride === true ||
+      (await this.allowsNegativeStock(organizationId))
+    return prisma.$transaction(tx =>
+      decrementStock(tx, organizationId, lines, {
+        allowNegative,
+        userId: options.userId,
+      }),
+    )
+  }
+}
