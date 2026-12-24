@@ -1,11 +1,13 @@
 import { cn } from '@repo/ui/lib/utils'
 import { useTranslation } from 'react-i18next'
 import { useOnlineStatus } from '@/hooks/use-online-status'
+import { useOutboxCount } from '@/hooks/use-outbox'
 import { Crossfade } from './crossfade'
 
 export function ConnectionChip({ onAccent }: { onAccent?: boolean }) {
   const { t } = useTranslation('pos')
   const online = useOnlineStatus()
+  const queued = useOutboxCount()
 
   return (
     <div
@@ -29,8 +31,16 @@ export function ConnectionChip({ onAccent }: { onAccent?: boolean }) {
       />
       <Crossfade
         showSecond={!online}
-        first={t('connection.online')}
-        second={t('connection.offline')}
+        first={
+          queued > 0
+            ? t('connection.sending', { count: queued })
+            : t('connection.online')
+        }
+        second={
+          queued > 0
+            ? t('connection.offlineQueue', { count: queued })
+            : t('connection.offline')
+        }
       />
     </div>
   )

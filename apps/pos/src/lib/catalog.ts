@@ -144,3 +144,20 @@ export function findByBarcode(products: PosProduct[], code: string) {
 export function firstAvailable(variants: PosVariant[]): PosVariant | undefined {
   return variants.find(variant => variant.stockMilli > 0) ?? variants[0]
 }
+
+/** Takes sold quantities out of the stock shown, so offline sales count. */
+export function takeFromStock(
+  products: PosProduct[],
+  sold: { variantId: string; quantityMilli: number }[],
+): PosProduct[] {
+  const bySku = new Map(sold.map(item => [item.variantId, item.quantityMilli]))
+  return products.map(product => ({
+    ...product,
+    variants: product.variants.map(variant => {
+      const quantity = bySku.get(variant.id)
+      return quantity === undefined
+        ? variant
+        : { ...variant, stockMilli: Math.max(0, variant.stockMilli - quantity) }
+    }),
+  }))
+}

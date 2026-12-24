@@ -13,7 +13,8 @@ import { Logo } from '@/components/shared/logo'
 import { useBarcode } from '@/hooks/use-barcode'
 import { useCart } from '@/hooks/use-cart'
 import type { PosCashSession } from '@/hooks/use-cash-session'
-import { useCatalog } from '@/hooks/use-catalog'
+import { productsSnapshotKey, useCatalog } from '@/hooks/use-catalog'
+import { useOutbox } from '@/hooks/use-outbox'
 import { useRole } from '@/hooks/use-role'
 import { useSaleDraft } from '@/hooks/use-sale-draft'
 import {
@@ -22,7 +23,13 @@ import {
   toCartLine,
   totalCents,
 } from '@/lib/cart'
-import { inCategory, matchesSearch, type PosProduct } from '@/lib/catalog'
+import {
+  inCategory,
+  matchesSearch,
+  type PosProduct,
+  takeFromStock,
+} from '@/lib/catalog'
+import { loadSnapshot, saveSnapshot } from '@/lib/outbox'
 import { resolveEntry } from '@/lib/search'
 import type { SavedSale } from '@/lib/submit-sale'
 import { openVariantPicker } from '@/stores/modals/open-modals'
@@ -52,9 +59,25 @@ export function SaleScreen({
   const draft = useSaleDraft(session.registerCode)
   const { canManage } = useRole()
   const queryClient = useQueryClient()
+  const outbox = useOutbox(storeId)
   const [cashOpen, setCashOpen] = useState(false)
   const [salesOpen, setSalesOpen] = useState(false)
   const search = useRef<HTMLInputElement>(null)
+
+  /** A queued sale is not on the server: lower the local stock by hand. */
+  async function takeSoldFromStock(sold: CartLine[]) {
+    queryClient.setQueryData<PosProduct[]>(
+      ['pos', storeId, 'products'],
+      current => current && takeFromStock(current, sold),
+    )
+    const saved = await loadSnapshot<PosProduct[]>(productsSnapshotKey(storeId))
+    if (saved) {
+      void saveSnapshot(
+        productsSnapshotKey(storeId),
+        takeFromStock(saved, sold),
+      )
+    }
+  }
 
   const add = useCallback(
     (line: CartLine) => {
@@ -138,10 +161,13 @@ export function SaleScreen({
         sale={done}
         onNewSale={() => {
           setDone(null)
-          // Stock changed: the next sale starts from fresh numbers.
-          queryClient.invalidateQueries({
-            queryKey: ['pos', storeId, 'products'],
-          })
+          // Stock changed: the next sale starts from fresh numbers. A queued
+          // sale is not on the server yet, so its local count stays.
+          if (!done.queued) {
+            queryClient.invalidateQueries({
+              queryKey: ['pos', storeId, 'products'],
+            })
+          }
         }}
       />
     )
@@ -149,6 +175,7 @@ export function SaleScreen({
   if (paying) {
     return (
       <PaymentScreen
+        storeId={storeId}
         session={session}
         lines={lines}
         orderDiscountCents={orderDiscountCents}
@@ -163,6 +190,7 @@ export function SaleScreen({
           })
         }}
         onDone={sale => {
+          if (sale.queued) void takeSoldFromStock(lines)
           dispatch({ type: 'clear' })
           setPaying(false)
           setDone(sale)
@@ -213,6 +241,11 @@ export function SaleScreen({
             className="press h-10 rounded-full bg-secondary px-4 font-medium text-sm"
           >
             {t('sales.button')}
+            {outbox.problems.length > 0 && (
+              <span className="ml-2 rounded-full bg-warning px-2 py-0.5 text-warning-foreground text-xs">
+                {outbox.problems.length}
+              </span>
+            )}
           </button>
           <ConnectionChip />
         </div>
@@ -225,12 +258,14 @@ export function SaleScreen({
           sessionId={session.id}
           open={salesOpen}
           onOpenChange={setSalesOpen}
+          storeId={storeId}
         />
         <CashDialog
           storeId={storeId}
           session={session}
           open={cashOpen}
           onOpenChange={setCashOpen}
+          closeBlocked={outbox.count > 0}
         />
       </header>
 

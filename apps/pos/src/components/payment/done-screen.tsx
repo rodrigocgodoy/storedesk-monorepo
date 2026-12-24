@@ -60,14 +60,24 @@ export function DoneScreen({
             {t('done.stockConflict')}
           </p>
         )}
-        <button
-          type="button"
-          onClick={() => setReceipt(true)}
-          className="press flex h-12 items-center gap-2 rounded-full bg-primary-foreground/10 px-6 font-semibold hover:bg-primary-foreground/20"
-        >
-          <ReceiptIcon aria-hidden className="size-4" />
-          {t('receipt.view')}
-        </button>
+        {sale.queued && (
+          <p
+            role="status"
+            className="max-w-sm rounded-lg bg-primary-foreground/10 px-4 py-2 text-sm"
+          >
+            {t('done.queued')}
+          </p>
+        )}
+        {!sale.queued && (
+          <button
+            type="button"
+            onClick={() => setReceipt(true)}
+            className="press flex h-12 items-center gap-2 rounded-full bg-primary-foreground/10 px-6 font-semibold hover:bg-primary-foreground/20"
+          >
+            <ReceiptIcon aria-hidden className="size-4" />
+            {t('receipt.view')}
+          </button>
+        )}
         <button
           ref={next}
           type="button"

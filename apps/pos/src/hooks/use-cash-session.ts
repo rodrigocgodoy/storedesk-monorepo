@@ -6,6 +6,7 @@ import {
 } from '@repo/api-client/hooks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { parseApiError } from '@/lib/api-error'
+import { loadSnapshot, saveSnapshot } from '@/lib/outbox'
 
 export interface PosCashSession {
   id: string
@@ -22,10 +23,11 @@ const key = (storeId: string) => ['pos', storeId, 'cash-session'] as const
  * Only what a cashier may see. Expected cash and the difference are dropped
  * here on purpose: the close is blind and nothing downstream can leak them.
  */
-async function fetchCurrent(): Promise<PosCashSession | null> {
+async function fetchCurrent(storeId: string): Promise<PosCashSession | null> {
+  const cacheKey = `cash-session:${storeId}`
   try {
     const { data } = await getCurrentCashSession()
-    return {
+    const session: PosCashSession = {
       id: data.id,
       registerCode: data.registerCode,
       registerName: data.registerName,
@@ -33,8 +35,19 @@ async function fetchCurrent(): Promise<PosCashSession | null> {
       openingFloatCents: data.openingFloatCents,
       openedBy: 'openedBy' in data ? data.openedBy.name : null,
     }
+    void saveSnapshot(cacheKey, session)
+    return session
   } catch (error) {
-    if (parseApiError(error).code === 'cash_session_none_open') return null
+    const problem = parseApiError(error)
+    if (problem.code === 'cash_session_none_open') {
+      void saveSnapshot(cacheKey, null)
+      return null
+    }
+    // No network: keep selling on the session this device last saw open.
+    if (problem.network) {
+      const saved = await loadSnapshot<PosCashSession | null>(cacheKey)
+      if (saved) return saved
+    }
     throw error
   }
 }
@@ -42,7 +55,7 @@ async function fetchCurrent(): Promise<PosCashSession | null> {
 export function useCashSession(storeId: string) {
   return useQuery({
     queryKey: key(storeId),
-    queryFn: fetchCurrent,
+    queryFn: () => fetchCurrent(storeId),
     staleTime: 30_000,
     retry: false,
   })

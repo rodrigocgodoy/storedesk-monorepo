@@ -578,6 +578,10 @@ export const en = {
     connection: {
       online: 'Online',
       offline: 'Offline',
+      offlineQueue_one: 'Offline · {{count}} sale queued',
+      offlineQueue_other: 'Offline · {{count}} sales queued',
+      sending_one: 'Sending {{count}} sale…',
+      sending_other: 'Sending {{count}} sales…',
     },
     categories: {
       label: 'Categories',
@@ -732,6 +736,21 @@ export const en = {
         generic: 'Could not register the product.',
       },
     },
+    outbox: {
+      title: 'Queued sales (offline)',
+      waiting: 'Waiting to be sent to the server.',
+      refused:
+        'The server refused this sale ({{reason}}). Check with the manager.',
+      retry: 'Try again',
+      discard: 'Discard',
+      synced_one: '{{count}} sale sent.',
+      synced_other: '{{count}} sales sent.',
+      conflicts_one: '{{count}} sale took stock below zero. Check the stock.',
+      conflicts_other:
+        '{{count}} sales took stock below zero. Check the stock.',
+      problems_one: '{{count}} sale was refused. See Register sales.',
+      problems_other: '{{count}} sales were refused. See Register sales.',
+    },
     held: {
       title: 'Sales on hold',
       label: 'On hold',
@@ -801,6 +820,8 @@ export const en = {
       callManager: 'Call the manager',
     },
     done: {
+      queued:
+        'Offline: sale saved on this device. It will be sent by itself when the internet is back.',
       title: 'Sale complete',
       code: 'Sale {{code}}',
       total: 'Total',

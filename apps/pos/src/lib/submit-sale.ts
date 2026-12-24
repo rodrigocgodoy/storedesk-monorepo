@@ -10,6 +10,8 @@ export interface SavedSale {
   hasStockConflict: boolean
   /** True when the server answered with a replay of an earlier request. */
   replayed: boolean
+  /** Saved on this device only; it goes to the server when the network is back. */
+  queued?: boolean
 }
 
 export type SubmitOutcome =

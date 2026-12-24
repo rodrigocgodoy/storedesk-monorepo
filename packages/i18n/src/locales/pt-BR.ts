@@ -589,6 +589,10 @@ export const ptBR = {
     connection: {
       online: 'Conectado',
       offline: 'Sem conexão',
+      offlineQueue_one: 'Sem conexão · {{count}} venda na fila',
+      offlineQueue_other: 'Sem conexão · {{count}} vendas na fila',
+      sending_one: 'Enviando {{count}} venda…',
+      sending_other: 'Enviando {{count}} vendas…',
     },
     categories: {
       label: 'Categorias',
@@ -744,6 +748,23 @@ export const ptBR = {
         generic: 'Não foi possível cadastrar o produto.',
       },
     },
+    outbox: {
+      title: 'Vendas na fila (sem internet)',
+      waiting: 'Aguardando envio ao servidor.',
+      refused:
+        'O servidor recusou esta venda ({{reason}}). Confira com o gerente.',
+      retry: 'Tentar de novo',
+      discard: 'Descartar',
+      synced_one: '{{count}} venda enviada.',
+      synced_other: '{{count}} vendas enviadas.',
+      conflicts_one:
+        '{{count}} venda deixou o estoque negativo. Confira o estoque.',
+      conflicts_other:
+        '{{count}} vendas deixaram o estoque negativo. Confira o estoque.',
+      problems_one: '{{count}} venda foi recusada. Veja em Vendas do caixa.',
+      problems_other:
+        '{{count}} vendas foram recusadas. Veja em Vendas do caixa.',
+    },
     held: {
       title: 'Vendas em espera',
       label: 'Em espera',
@@ -817,6 +838,8 @@ export const ptBR = {
       callManager: 'Chamar o gerente',
     },
     done: {
+      queued:
+        'Sem conexão: venda guardada neste aparelho. Ela será enviada sozinha quando a internet voltar.',
       title: 'Venda concluída',
       code: 'Venda {{code}}',
       total: 'Total',

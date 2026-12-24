@@ -24,7 +24,9 @@ const problem = (status: number, data: Record<string, unknown>) =>
   Object.assign(new Error('x'), { response: { status, data } })
 
 async function startCancel() {
-  render(<SessionSales sessionId="s1" open onOpenChange={() => {}} />)
+  render(
+    <SessionSales sessionId="s1" storeId="st" open onOpenChange={() => {}} />,
+  )
   const row = await screen.findByTestId('sale-CX1-000001')
   await userEvent.click(
     within(row).getByRole('button', { name: 'Cancelar venda' }),

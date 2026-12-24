@@ -592,6 +592,10 @@ export const es = {
     connection: {
       online: 'Conectado',
       offline: 'Sin conexión',
+      offlineQueue_one: 'Sin conexión · {{count}} venta en cola',
+      offlineQueue_other: 'Sin conexión · {{count}} ventas en cola',
+      sending_one: 'Enviando {{count}} venta…',
+      sending_other: 'Enviando {{count}} ventas…',
     },
     categories: {
       label: 'Categorías',
@@ -744,6 +748,23 @@ export const es = {
         generic: 'No se pudo registrar el producto.',
       },
     },
+    outbox: {
+      title: 'Ventas en cola (sin internet)',
+      waiting: 'Esperando el envío al servidor.',
+      refused:
+        'El servidor rechazó esta venta ({{reason}}). Consulta con el gerente.',
+      retry: 'Intentar de nuevo',
+      discard: 'Descartar',
+      synced_one: '{{count}} venta enviada.',
+      synced_other: '{{count}} ventas enviadas.',
+      conflicts_one: '{{count}} venta dejó el stock negativo. Revisa el stock.',
+      conflicts_other:
+        '{{count}} ventas dejaron el stock negativo. Revisa el stock.',
+      problems_one:
+        '{{count}} venta fue rechazada. Mírala en Ventas de la caja.',
+      problems_other:
+        '{{count}} ventas fueron rechazadas. Mírala en Ventas de la caja.',
+    },
     held: {
       title: 'Ventas en espera',
       label: 'En espera',
@@ -820,6 +841,8 @@ export const es = {
       callManager: 'Llamar al gerente',
     },
     done: {
+      queued:
+        'Sin conexión: venta guardada en este equipo. Se enviará sola cuando vuelva internet.',
       title: 'Venta completada',
       code: 'Venta {{code}}',
       total: 'Total',

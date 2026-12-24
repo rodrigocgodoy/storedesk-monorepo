@@ -11,11 +11,14 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ReceiptDialog } from '@/components/payment/receipt-dialog'
 import { ApprovalDialog } from '@/components/shared/approval-dialog'
+import { useOutboxEntries } from '@/hooks/use-outbox'
 import { useRole } from '@/hooks/use-role'
 import { parseApiError } from '@/lib/api-error'
+import { removeFromOutbox, updateOutbox } from '@/lib/outbox'
 
 interface SessionSalesProps {
   sessionId: string
+  storeId: string
   open: boolean
   onOpenChange: (open: boolean) => void
 }
@@ -45,6 +48,7 @@ const METHOD = {
 /** Sales of the open cash session: receipt and cancellation. */
 export function SessionSales({
   sessionId,
+  storeId,
   open,
   onOpenChange,
 }: SessionSalesProps) {
@@ -63,6 +67,7 @@ export function SessionSales({
     wait: number
   } | null>(null)
 
+  const queue = useOutboxEntries(storeId)
   const sales = useQuery({
     queryKey: ['pos', 'session-sales', sessionId],
     enabled: open,
@@ -148,6 +153,64 @@ export function SessionSales({
           )}
 
           <div className="min-h-0 overflow-auto">
+            {queue.entries.length > 0 && (
+              <section className="mb-3 grid gap-2" data-testid="outbox">
+                <h3 className="font-semibold text-sm">{t('outbox.title')}</h3>
+                {queue.entries.map(entry => (
+                  <div
+                    key={entry.id}
+                    className="grid gap-2 rounded-lg border border-warning/40 p-3"
+                    data-testid={`queued-${entry.body.code}`}
+                  >
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="font-semibold tabular-nums">
+                        {entry.body.code}
+                      </span>
+                      <span className="font-bold tabular-nums">
+                        {formatCents(entry.totalCents)}
+                      </span>
+                    </div>
+                    {entry.state === 'pending' ? (
+                      <p className="text-muted-foreground text-sm">
+                        {t('outbox.waiting')}
+                      </p>
+                    ) : (
+                      <>
+                        <p role="alert" className="text-destructive text-sm">
+                          {t('outbox.refused', {
+                            reason:
+                              entry.problem?.code ??
+                              entry.problem?.status ??
+                              '?',
+                          })}
+                        </p>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void updateOutbox(entry.id, {
+                                state: 'pending',
+                                problem: undefined,
+                              })
+                            }
+                            className="press h-9 flex-1 rounded-full bg-secondary font-medium text-sm"
+                          >
+                            {t('outbox.retry')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void removeFromOutbox(entry.id)}
+                            className="press h-9 flex-1 rounded-full bg-secondary font-medium text-destructive text-sm"
+                          >
+                            {t('outbox.discard')}
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </section>
+            )}
             {sales.isPending && (
               <p className="text-muted-foreground">{t('sales.loading')}</p>
             )}

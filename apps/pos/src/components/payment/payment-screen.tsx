@@ -19,6 +19,7 @@ import {
   saleTotals,
 } from '@/lib/cart'
 import { popDigit, pushDigits } from '@/lib/cents'
+import { enqueueSale } from '@/lib/outbox'
 import {
   buildSaleBody,
   makePayment,
@@ -79,6 +80,7 @@ function errorText(t: TFunction<'pos'>, code: string | null): string {
 type LocalPayment = PaymentEntry & { uid: number }
 
 interface PaymentScreenProps {
+  storeId: string
   session: PosCashSession
   lines: CartLine[]
   orderDiscountCents: number
@@ -93,6 +95,7 @@ interface PaymentScreenProps {
 }
 
 export function PaymentScreen({
+  storeId,
   session,
   lines,
   orderDiscountCents,
@@ -113,8 +116,6 @@ export function PaymentScreen({
   const [installments, setInstallments] = useState(1)
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
   const [notice, setNotice] = useState<string | null>(null)
-  /** No answer from the server: the sale may exist, so only retry the same body. */
-  const [unsure, setUnsure] = useState(false)
   const busy = useRef(false)
 
   const summary = paymentTotals(totals.totalCents, payments)
@@ -149,8 +150,13 @@ export function PaymentScreen({
         orderDiscountCents,
         payments: list,
       })
+      const startedAt = new Date().toISOString()
       for (let tries = 0; tries < 5; tries++) {
         const current = draft.ensure(fingerprint)
+        if (!navigator.onLine) {
+          await saveOffline(current, list, startedAt)
+          return
+        }
         const outcome = await submitSale(
           buildSaleBody({
             clientRequestId: current.clientRequestId,
@@ -166,7 +172,13 @@ export function PaymentScreen({
           draft.bumpCode()
           continue
         }
-        handle(outcome, list, extra)
+        if (outcome.kind === 'network') {
+          // The server may or may not have it: the queue replays the same
+          // request id, so a sale that did arrive is never doubled.
+          await saveOffline(current, list, startedAt)
+          return
+        }
+        handle(outcome, extra)
         return
       }
       setPhase({ kind: 'idle' })
@@ -176,12 +188,48 @@ export function PaymentScreen({
     }
   }
 
+  /** No connection: the sale is kept on this device and sent later. */
+  async function saveOffline(
+    current: { clientRequestId: string; code: string },
+    list: PaymentEntry[],
+    occurredAt: string,
+  ) {
+    const body = buildSaleBody({
+      clientRequestId: current.clientRequestId,
+      code: current.code,
+      cashSessionId: session.id,
+      lines,
+      orderDiscountCents,
+      payments: list,
+      origin: 'OFFLINE_SYNC',
+      occurredAt,
+    })
+    const changeCents = paymentTotals(totals.totalCents, list).changeCents
+    await enqueueSale({
+      id: current.clientRequestId,
+      storeId,
+      body,
+      totalCents: totals.totalCents,
+      changeCents,
+      createdAt: occurredAt,
+      state: 'pending',
+    })
+    draft.renew()
+    onDone({
+      id: current.clientRequestId,
+      code: current.code,
+      totalCents: totals.totalCents,
+      changeCents,
+      hasStockConflict: false,
+      replayed: false,
+      queued: true,
+    })
+  }
+
   function handle(
     outcome: Awaited<ReturnType<typeof submitSale>>,
-    list: PaymentEntry[],
     extra: { approvalPin?: string; stockOverride?: boolean },
   ) {
-    setUnsure(false)
     switch (outcome.kind) {
       case 'ok':
         draft.renew()
@@ -229,12 +277,6 @@ export function PaymentScreen({
         setPhase({ kind: 'idle' })
         onSessionClosed()
         return
-      case 'network':
-        setUnsure(true)
-        setPhase({ kind: 'idle' })
-        setNotice(t('payment.noAnswer'))
-        void list
-        return
       default:
         setPhase({ kind: 'idle' })
         setNotice(
@@ -247,10 +289,6 @@ export function PaymentScreen({
 
   function confirm() {
     if (phase.kind !== 'idle') return
-    if (unsure) {
-      void attempt(payments)
-      return
-    }
     const entry = makePayment(method, shown, summary.remainingCents, {
       installments,
     })
@@ -310,16 +348,14 @@ export function PaymentScreen({
   }, [onBack])
 
   const sending = phase.kind === 'sending'
-  const locked = sending || unsure
-  const label = unsure
-    ? t('payment.retry')
-    : completes
-      ? t('payment.confirm', {
-          amount: formatCents(
-            Math.min(shown, summary.remainingCents) || summary.remainingCents,
-          ),
-        })
-      : t('payment.addPart', { amount: formatCents(shown) })
+  const locked = sending
+  const label = completes
+    ? t('payment.confirm', {
+        amount: formatCents(
+          Math.min(shown, summary.remainingCents) || summary.remainingCents,
+        ),
+      })
+    : t('payment.addPart', { amount: formatCents(shown) })
 
   return (
     <main className="h-dvh overflow-hidden">
@@ -546,9 +582,7 @@ export function PaymentScreen({
           </div>
           <button
             type="button"
-            disabled={
-              sending || !canSend || (!unsure && totals.totalCents <= 0)
-            }
+            disabled={sending || !canSend || totals.totalCents <= 0}
             onClick={confirm}
             className="press h-15.5 shrink-0 rounded-full bg-primary font-bold text-md text-primary-foreground disabled:opacity-35"
           >

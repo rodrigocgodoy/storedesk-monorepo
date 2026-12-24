@@ -1,9 +1,11 @@
+import 'fake-indexeddb/auto'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PaymentScreen } from '@/components/payment/payment-screen'
 import { useSaleDraft } from '@/hooks/use-sale-draft'
 import type { CartLine } from '@/lib/cart'
+import { listOutbox } from '@/lib/outbox'
 import type { SavedSale } from '@/lib/submit-sale'
 import { render } from './helpers/render'
 
@@ -67,6 +69,7 @@ function Harness({
   const draft = useSaleDraft('CX1')
   return (
     <PaymentScreen
+      storeId="store-1"
       session={session}
       lines={[line]}
       orderDiscountCents={discount}
@@ -181,22 +184,37 @@ describe('PaymentScreen: totals and change', () => {
 })
 
 describe('PaymentScreen: one request id per sale', () => {
-  it('keeps clientRequestId and code when the network drops and the cashier retries', async () => {
-    api.createSale
-      .mockRejectedValueOnce(new Error('Network Error'))
-      .mockResolvedValueOnce({ ...saved(), status: 200 })
+  it('queues the sale with the same request id and code when the network drops', async () => {
+    api.createSale.mockRejectedValueOnce(new Error('Network Error'))
     const { onDone } = await mount()
     await click(/Receber/)
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Sem resposta do servidor',
-    )
-
-    await click('Tentar de novo')
 
     await waitFor(() => expect(onDone).toHaveBeenCalled())
-    expect(api.createSale).toHaveBeenCalledTimes(2)
-    expect(bodyOf(1)).toEqual(bodyOf(0))
-    expect(onDone.mock.calls[0][0].replayed).toBe(true)
+    const first = bodyOf(0)
+    const done = onDone.mock.calls[0][0]
+    expect(done.queued).toBe(true)
+    expect(done.code).toBe(first.code)
+    const [queued] = await listOutbox('store-1')
+    expect(queued.id).toBe(first.clientRequestId)
+    expect(queued.body).toMatchObject({
+      clientRequestId: first.clientRequestId,
+      code: first.code,
+      origin: 'OFFLINE_SYNC',
+      cashSessionId: 'sess-1',
+      items: first.items,
+      payments: first.payments,
+    })
+    expect(queued.body.occurredAt).toEqual(expect.any(String))
+  })
+
+  it('does not even try the server when the browser is offline', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    const { onDone } = await mount()
+    await click(/Receber/)
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    expect(api.createSale).not.toHaveBeenCalled()
+    expect(onDone.mock.calls[0][0].queued).toBe(true)
+    online.mockRestore()
   })
 
   it('takes the next sale code on sale_code_taken and keeps the request id', async () => {
