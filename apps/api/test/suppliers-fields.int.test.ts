@@ -1,6 +1,6 @@
 import { prisma } from '@repo/database'
 import type { FastifyInstance } from 'fastify'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest'
 import { buildTestApp } from './helpers/build-app.js'
 import { describeDb, resetDb } from './helpers/db.js'
 import {

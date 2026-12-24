@@ -8,6 +8,7 @@ import { EntitlementsService } from '@/modules/entitlements/service.js'
 import { MeService } from '@/modules/me/service.js'
 import { NotificationService } from '@/modules/notifications/service.js'
 import { PaymentService } from '@/modules/payment/service.js'
+import { PurchaseService } from '@/modules/purchases/service.js'
 import { StockService } from '@/modules/stock/service.js'
 import { StorageService } from '@/modules/storage/service.js'
 import { SubscriptionService } from '@/modules/subscription/service.js'
@@ -30,6 +31,7 @@ declare module 'fastify' {
       barcodes: BarcodeService
       suppliers: SupplierService
       stock: StockService
+      purchases: PurchaseService
     }
   }
 }
@@ -55,5 +57,6 @@ export function createServices(): FastifyInstance['services'] {
     barcodes: new BarcodeService(),
     suppliers: new SupplierService(),
     stock: new StockService(),
+    purchases: new PurchaseService(),
   }
 }

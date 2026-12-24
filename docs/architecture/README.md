@@ -14,6 +14,7 @@ needs to break one, change the record first.
 | [0006](./0006-cash-session.md) | Cash session: float, sangria, suprimento, blind count | Accepted |
 | [0007](./0007-ai-data-access.md) | AI reads through a read-only role and writes only drafts | Accepted |
 | [0008](./0008-barcode-lookup.md) | Barcode suggestion from public bases (ODbL) and in-house EAN-13 | Accepted |
+| [0009](./0009-purchase-receiving-and-cost.md) | Receiving purchases and weighted average cost | Accepted |
 
 Other documents:
 

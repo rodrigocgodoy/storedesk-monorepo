@@ -7,6 +7,7 @@ import { entitlementsRoute } from '@/modules/entitlements/route.js'
 import { meRoute } from '@/modules/me/route.js'
 import { notificationsRoute } from '@/modules/notifications/route.js'
 import { paymentRoute } from '@/modules/payment/route.js'
+import { purchasesRoute } from '@/modules/purchases/route.js'
 import { stockRoute } from '@/modules/stock/route.js'
 import { storageRoute } from '@/modules/storage/route.js'
 import { subscriptionRoute } from '@/modules/subscription/route.js'
@@ -27,4 +28,5 @@ export const routesPlugin = tp(async app => {
   await app.register(barcodesRoute)
   await app.register(suppliersRoute)
   await app.register(stockRoute)
+  await app.register(purchasesRoute)
 })

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { expect, it } from 'vitest'
 import { describeDb, resetDb } from './helpers/db.js'
 
 // Proves the guard against a live connection. The suite always runs on a

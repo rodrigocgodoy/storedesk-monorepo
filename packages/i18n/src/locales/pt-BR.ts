@@ -465,6 +465,13 @@ export const ptBR = {
       'Muitas consultas de código de barras. Aguarde um instante e tente de novo.',
     variantHasBarcode: 'Esta variação já tem um código de barras.',
   },
+  purchase: {
+    notFound: 'Compra não encontrada.',
+    futureDate: 'A data de recebimento não pode ser futura.',
+    supplierArchived:
+      'Este fornecedor está arquivado. Restaure-o ou escolha outro.',
+    totalTooLarge: 'O total da compra é grande demais.',
+  },
   stock: {
     insufficient: 'Estoque insuficiente para um ou mais itens.',
     quantityNotWhole:
