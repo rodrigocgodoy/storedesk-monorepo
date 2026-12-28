@@ -85,8 +85,8 @@ describe('DemoAsk', () => {
 
   it.each([
     [404, {}, 'demoNotCached'],
-    [429, { metric: 'aiDemoQuestion' }, 'demoVisitorLimit'],
-    [429, { metric: 'aiDemoSpendMicroUsd' }, 'demoBudgetReached'],
+    [429, { resource: 'aiDemoQuestion' }, 'demoVisitorLimit'],
+    [429, { resource: 'aiDemoSpendMicroUsd' }, 'demoBudgetReached'],
     [403, { code: 'demo_action_disabled' }, 'demoActionDisabled'],
   ])('says %i in its own words', async (status, data, key) => {
     ready()

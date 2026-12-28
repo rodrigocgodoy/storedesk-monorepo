@@ -25,6 +25,7 @@ import { registerErrorHandler } from '@/utils/error-handler.js'
 import { tp } from '@/utils/fastify.js'
 import { registerHealthRoutes } from '@/utils/health.js'
 import { type AppTFunction, getT, resolveLanguage } from '@/utils/i18n.js'
+import { registerOriginGuard } from '@/utils/origin-guard.js'
 import { rateLimitOptions, rateLimitRedis } from '@/utils/rate-limit.js'
 import { createSessionCheck } from '@/utils/session-check.js'
 import { registerTracing } from '@/utils/tracing.js'
@@ -220,6 +221,10 @@ export const backendPlugin = tp(async app => {
     maxAge: 86400,
   })
   app.log.info(`[cors] origens autorizadas: ${allowedOrigins.join(', ')}`)
+
+  // CORS only makes the browser hide the answer; the call still runs. Refuse
+  // data-changing calls from an origin outside the same list, with 403.
+  registerOriginGuard(app, allowedOrigins)
 
   // Http errors helpers
   await app.register(FastifySensible)

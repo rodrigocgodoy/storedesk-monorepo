@@ -13,7 +13,7 @@ describe('aiErrorKey', () => {
     [problem(429, { code: 'demoVisitorLimit' }), 'demoVisitorLimit'],
     [problem(429, { code: 'demoBudgetReached' }), 'demoBudgetReached'],
     [problem(429, { resource: 'aiDemoSpendMicroUsd' }), 'demoBudgetReached'],
-    [problem(429, { metric: 'aiDemoQuestion' }), 'demoVisitorLimit'],
+    [problem(429, { resource: 'aiDemoQuestion' }), 'demoVisitorLimit'],
     [problem(429), 'quotaExceeded'],
     [problem(422), 'refused'],
     [problem(422, { code: 'notRecognized' }), 'notRecognized'],

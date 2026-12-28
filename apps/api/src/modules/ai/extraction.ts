@@ -229,7 +229,7 @@ export const buildDraftPayload = async (
     .slice(0, 10)
   const source = extraction.items.slice(0, MAX_LINES)
   if (extraction.items.length > MAX_LINES)
-    warnings.push(`Only the first ${MAX_LINES} lines were kept.`)
+    warnings.push(`Só as primeiras ${MAX_LINES} linhas foram mantidas.`)
 
   const lines: DraftLine[] = []
   for (const [index, item] of source.entries()) {
@@ -289,7 +289,7 @@ export const buildDraftPayload = async (
       : Math.abs(itemsTotalCents - invoiceTotalCents) <=
         Math.max(1, lines.length)
   if (totalMatches === false)
-    warnings.push('The sum of the items does not match the invoice total.')
+    warnings.push('A soma dos itens não bate com o total da nota.')
 
   const supplierName = cleaned(extraction.supplierName, 120)
   let supplierMatch: DraftPayload['supplierMatch'] = null

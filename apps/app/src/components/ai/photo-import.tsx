@@ -361,7 +361,10 @@ function ReviewForm({
 
   const warnings = payload.warnings.filter(
     // The server sentence for this is shown as the highlighted total below.
-    warning => !/does not match the invoice total/i.test(warning),
+    warning =>
+      !/does not match the invoice total|soma dos itens não bate/i.test(
+        warning,
+      ),
   )
 
   return (

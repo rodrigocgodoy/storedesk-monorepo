@@ -223,6 +223,13 @@ describeDb('AI server (integração, cliente falso)', () => {
     // 3 used of 3: the failed call did not consume one
     const blocked = await as(app, a.manager).post('/ai/chat', { question: 'q' })
     expect(blocked.statusCode).toBe(429)
+    // Standard limit error: code, resource, limit (no `metric`).
+    expect(blocked.json()).toMatchObject({
+      code: 'ai_quota_reached',
+      resource: 'aiChat',
+      limit: 3,
+    })
+    expect(blocked.json()).not.toHaveProperty('metric')
     expect(await prisma.aiCalls.count({ where: { outcome: 'failed' } })).toBe(1)
   })
 
@@ -245,6 +252,10 @@ describeDb('AI server (integração, cliente falso)', () => {
     const fake = useFake(fakeJson(answer))
     const res = await as(app, cheap.manager).post('/ai/chat', { question: 'q' })
     expect(res.statusCode).toBe(429)
+    expect(res.json()).toMatchObject({
+      code: 'ai_budget_reached',
+      resource: 'aiSpendMicroUsd',
+    })
     expect(fake.calls).toHaveLength(0)
   })
 

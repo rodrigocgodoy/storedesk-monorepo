@@ -47,7 +47,7 @@ const BY_NAME: Record<string, AiErrorKey> = {
   priceRequired: 'priceRequired',
 }
 
-/** The metric a 429 names, when the API says it. */
+/** The resource a 429 names, when the API says it. */
 const BY_METRIC: Record<string, AiErrorKey> = {
   aiChat: 'quotaExceeded',
   aiExtraction: 'quotaExceeded',
@@ -60,19 +60,19 @@ const BY_METRIC: Record<string, AiErrorKey> = {
 
 /**
  * Picks the message for an AI failure. It reads, in order: the error `code`
- * (with or without the `ai:` prefix), the `resource` or `metric` the quota
+ * (with or without the `ai:` prefix), the `resource` the quota
  * names, then the HTTP status alone. The server detail is never shown as the
  * only text: the screen speaks the language it is in.
  */
 export function aiErrorKey(error: unknown): AiErrorKey {
   const { status, code } = apiProblem(error)
-  const body = (
-    error as { response?: { data?: { resource?: unknown; metric?: unknown } } }
-  )?.response?.data
+  const body = (error as { response?: { data?: { resource?: unknown } } })
+    ?.response?.data
   const name = code?.replace(/^ai:/, '')
   if (name && BY_NAME[name]) return BY_NAME[name]
-  for (const field of [body?.resource, body?.metric]) {
-    if (typeof field === 'string' && BY_METRIC[field]) return BY_METRIC[field]
+  const resource = body?.resource
+  if (typeof resource === 'string' && BY_METRIC[resource]) {
+    return BY_METRIC[resource]
   }
   switch (status) {
     case 403:

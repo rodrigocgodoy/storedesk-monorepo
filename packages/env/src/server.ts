@@ -132,17 +132,17 @@ export const serverEnvSchema = z.object({
   S3_REGION: z.string().default('auto'),
   S3_PUBLIC_URL: z.string().default(''),
 
-  // IA (Storedesk) — opcional. Sem `ANTHROPIC_API_KEY` a IA fica desligada com
-  // mensagem clara e o resto do sistema segue normal. Modelo por função vem
-  // daqui (padrão: Haiku 5.5). Veja docs/architecture/ai.md.
+  // AI (Storedesk) — optional. Without `ANTHROPIC_API_KEY` the AI stays off with
+  // a clear message and the rest of the system works as usual. The model per
+  // feature comes from here (default: Haiku 5.5). See docs/architecture/ai.md.
   ANTHROPIC_API_KEY: z.string().default(''),
   AI_MODEL_CHAT: z.string().default('claude-haiku-5-5'),
   AI_MODEL_EXTRACTION: z.string().default('claude-haiku-5-5'),
   AI_MODEL_SUMMARY: z.string().default('claude-haiku-5-5'),
   AI_MODEL_RESTOCK: z.string().default('claude-haiku-5-5'),
-  // Teto de gasto por loja por mês (US$). O plano pode ser mais baixo.
+  // Monthly spend cap per store (US$). The plan can set a lower one.
   AI_STORE_MONTHLY_BUDGET_USD: z.coerce.number().positive().default(2),
-  // Demo pública: loja de demonstração, teto diário (US$) e perguntas grátis.
+  // Public demo: demo store, daily cap (US$) and free questions per visitor.
   AI_DEMO_ORG_ID: z.string().default(''),
   AI_DEMO_DAILY_BUDGET_USD: z.coerce.number().positive().default(0.25),
   AI_DEMO_FREE_QUESTIONS: z.coerce.number().int().min(0).default(5),

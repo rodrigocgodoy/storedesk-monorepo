@@ -139,8 +139,8 @@ describe('PhotoImport upload', () => {
     [422, {}, 'refused'],
     [413, {}, 'tooLarge'],
     [415, {}, 'notAnImage'],
-    [429, { metric: 'aiExtraction' }, 'quotaExceeded'],
-    [429, { metric: 'aiSpendMicroUsd' }, 'budgetExceeded'],
+    [429, { resource: 'aiExtraction' }, 'quotaExceeded'],
+    [429, { resource: 'aiSpendMicroUsd' }, 'budgetExceeded'],
     [403, { code: 'demo_action_disabled' }, 'demoActionDisabled'],
     [503, {}, 'off'],
   ])('translates %i %j', async (status, data, key) => {

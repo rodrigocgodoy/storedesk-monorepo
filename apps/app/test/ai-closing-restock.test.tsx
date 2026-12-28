@@ -114,7 +114,9 @@ describe('ClosingSummary', () => {
     mocks.canManage = true
     mocks.status = { data: { data: { enabled: true } }, isPending: false }
     const user = userEvent.setup()
-    mocks.createSummary.mockRejectedValue(problem(429, { metric: 'aiSummary' }))
+    mocks.createSummary.mockRejectedValue(
+      problem(429, { resource: 'aiSummary' }),
+    )
     await render(<ClosingSummary sessionId="s1" />)
     await user.click(screen.getByRole('button', { name: 'Gerar resumo' }))
     expect(await screen.findByRole('alert')).toHaveAttribute(
@@ -239,7 +241,9 @@ describe('Restock', () => {
   })
 
   it('translates a quota failure', async () => {
-    mocks.createRestock.mockRejectedValue(problem(429, { metric: 'aiRestock' }))
+    mocks.createRestock.mockRejectedValue(
+      problem(429, { resource: 'aiRestock' }),
+    )
     const user = userEvent.setup()
     await render(<Restock />)
     await user.click(screen.getByRole('button', { name: 'Sugerir reposição' }))
