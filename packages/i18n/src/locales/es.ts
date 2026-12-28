@@ -1074,6 +1074,9 @@ export const es = {
       needsInternet: 'Sin internet. Conéctate para continuar.',
       aboveDrawer: 'El valor es mayor que el dinero que hay en la caja.',
       amountTooHigh: 'El valor máximo es {{max}}.',
+      floatPreview:
+        'Se guardará {{amount}}. Escribe los centavos: 10000 se vuelve R$ 100,00.',
+      floatEmpty: 'Ingresa un valor para continuar.',
       actionFailed: 'No se pudo completar. Inténtalo de nuevo.',
       mode: { SUPPLY: 'Aporte', WITHDRAWAL: 'Retiro', CLOSE: 'Cerrar caja' },
       amount: 'Monto',

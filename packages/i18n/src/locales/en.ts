@@ -1048,6 +1048,9 @@ export const en = {
       needsInternet: 'No internet. Connect to continue.',
       aboveDrawer: 'The amount is more than the cash in the drawer.',
       amountTooHigh: 'The maximum amount is {{max}}.',
+      floatPreview:
+        'Will be saved as {{amount}}. Type the cents: 10000 becomes R$ 100.00.',
+      floatEmpty: 'Enter an amount to continue.',
       actionFailed: 'Could not finish. Try again.',
       mode: {
         SUPPLY: 'Supply',

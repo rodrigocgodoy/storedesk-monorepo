@@ -26,6 +26,7 @@ export function OpenSession({ storeId }: { storeId: string }) {
   const leaving = useSignOut(storeId)
   const justClosed = useCloseNotice()
   const fieldId = useId()
+  const previewId = useId()
   const registerFieldId = useId()
   // Once the default register was busy, the picker stays for this screen.
   const [picker, setPicker] = useState(false)
@@ -102,7 +103,17 @@ export function OpenSession({ storeId }: { storeId: string }) {
             value={float}
             onValueChange={setFloat}
             id={fieldId}
+            aria-describedby={previewId}
           />
+          <p
+            id={previewId}
+            aria-live="polite"
+            className="font-normal text-muted-foreground text-sm"
+          >
+            {float === null
+              ? t('cash.floatEmpty')
+              : t('cash.floatPreview', { amount: formatCents(float) })}
+          </p>
           {tooHigh && (
             <p role="alert" className="text-destructive">
               {t('cash.amountTooHigh', { max: formatCents(MAX_CASH_CENTS) })}

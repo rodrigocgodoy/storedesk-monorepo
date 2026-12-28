@@ -168,7 +168,7 @@ function SalesPage() {
               <X aria-hidden className="size-3.5" />
             </button>
           )}
-          <div className="relative w-44">
+          <div className="relative w-36">
             <Search
               aria-hidden
               className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -183,7 +183,7 @@ function SalesPage() {
             />
           </div>
           {!reviewing && (
-            <span className="w-40">
+            <span className="w-36">
               <NativeSelect
                 aria-label={t('sales.columns.status')}
                 value={search.status ?? ''}
@@ -200,7 +200,7 @@ function SalesPage() {
               </NativeSelect>
             </span>
           )}
-          <span className="w-44">
+          <span className="w-36">
             <NativeSelect
               aria-label={t('sales.register')}
               value={search.register ?? ''}
@@ -214,7 +214,7 @@ function SalesPage() {
               ))}
             </NativeSelect>
           </span>
-          <span className="w-44">
+          <span className="w-36">
             <NativeSelect
               aria-label={t('sales.method')}
               value={search.method ?? ''}
@@ -238,13 +238,13 @@ function SalesPage() {
           {(['from', 'to'] as const).map(bound => (
             <span
               key={bound}
-              className="flex items-center gap-1.5 text-muted-foreground text-xs"
+              className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-muted-foreground text-xs"
             >
               <span aria-hidden>{t(`stock.${bound}`)}</span>
               <Input
                 type="date"
                 aria-label={t(`stock.${bound}`)}
-                className="w-36 bg-card"
+                className="w-[8.75rem] bg-card"
                 value={search[bound] ?? ''}
                 onChange={e => update({ [bound]: e.target.value || undefined })}
               />
