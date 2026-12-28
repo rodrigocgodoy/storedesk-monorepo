@@ -62,6 +62,17 @@ x-api-env: &api-env
   DEMO_MODE: ${DEMO_MODE:-false}
   DEMO_RESET_CRON: ${DEMO_RESET_CRON:-0 7 * * *}
   DEMO_USERS_PASSWORD: ${DEMO_USERS_PASSWORD:-demo-trama-123}
+  # AI (optional). An empty key keeps the AI off. Numbers and models use the
+  # schema defaults: an empty value would fail validation for those.
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  AI_MODEL_CHAT: ${AI_MODEL_CHAT:-claude-haiku-5-5}
+  AI_MODEL_EXTRACTION: ${AI_MODEL_EXTRACTION:-claude-haiku-5-5}
+  AI_MODEL_SUMMARY: ${AI_MODEL_SUMMARY:-claude-haiku-5-5}
+  AI_MODEL_RESTOCK: ${AI_MODEL_RESTOCK:-claude-haiku-5-5}
+  AI_STORE_MONTHLY_BUDGET_USD: ${AI_STORE_MONTHLY_BUDGET_USD:-2}
+  AI_DEMO_ORG_ID: ${AI_DEMO_ORG_ID:-}
+  AI_DEMO_DAILY_BUDGET_USD: ${AI_DEMO_DAILY_BUDGET_USD:-0.25}
+  AI_DEMO_FREE_QUESTIONS: ${AI_DEMO_FREE_QUESTIONS:-5}
 
 services:
   postgres:

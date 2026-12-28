@@ -151,6 +151,8 @@ slug (`trama-moda`) on every request, because the daily reset gives the store a
 new id. `AI_DEMO_ORG_ID` is only an optional override for a demo store on a
 normal (non-demo) database.
 
+The API reads the key from `ANTHROPIC_API_KEY`: set it in the deploy panel (compose variables), not in the repository. Without it the AI stays off.
+
 Env needed, all in the API container:
 
 | Variable | Value | Note |
