@@ -1,6 +1,7 @@
 import { createJobRunner, type JobRunner } from '@repo/jobs'
 import { afterEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
+import { noPayloadSchema } from '@/jobs/schemas.js'
 import {
   describeQueue,
   testRedisUrl,
@@ -249,6 +250,27 @@ describeQueue('fila real (BullMQ + Redis)', () => {
     // conserta payload malformado, só gasta backoff.
     expect(dead?.attemptsMade).toBe(1)
     expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('a scheduled job without payload runs (BullMQ hands it back as {})', async () => {
+    let runs = 0
+    const runner = track(
+      createJobRunner({
+        redisUrl: testRedisUrl,
+        queueName: uniqueQueueName('scheduled'),
+        handlers: {
+          sweep: async (_data: undefined) => {
+            runs += 1
+          },
+        },
+        schemas: { sweep: noPayloadSchema },
+        // Every second, so the test does not wait for a real cron.
+        schedules: [{ job: 'sweep', pattern: '* * * * * *' }],
+      }),
+    )
+    await runner.start()
+    await waitFor(() => runs > 0, { label: 'the scheduled job' })
+    expect(await runner.listDeadLetters()).toEqual([])
   })
 
   it('stop() espera o job em andamento terminar', async () => {

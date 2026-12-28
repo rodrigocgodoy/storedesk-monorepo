@@ -1,12 +1,38 @@
 import { createJobRunner } from '@repo/jobs'
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
+import { noPayloadSchema } from '@/jobs/schemas.js'
 
 /**
  * Sem REDIS_URL, o runner roda os handlers inline (modo dev). É o que garante
  * que o boilerplate funciona sem infra de fila. Testes puros — sem Redis/DB.
  * A fila de verdade é coberta em `queue.int.test.ts`.
  */
+describe('noPayloadSchema (scheduled jobs)', () => {
+  it('accepts what a scheduled job reads back from Redis and yields undefined', () => {
+    for (const input of [undefined, null, {}]) {
+      const parsed = noPayloadSchema.safeParse(input)
+      expect(parsed.success).toBe(true)
+      expect(parsed.data).toBeUndefined()
+    }
+  })
+
+  it('still refuses real data', () => {
+    expect(noPayloadSchema.safeParse({ id: 1 }).success).toBe(false)
+    expect(noPayloadSchema.safeParse('x').success).toBe(false)
+  })
+
+  it('runs a no-payload job inline when the payload arrives as {}', async () => {
+    const sweep = vi.fn(async (_data: undefined) => {})
+    const runner = createJobRunner({
+      handlers: { sweep },
+      schemas: { sweep: noPayloadSchema },
+    })
+    await runner.enqueue('sweep', {} as never)
+    expect(sweep).toHaveBeenCalledWith(undefined)
+  })
+})
+
 describe('createJobRunner (modo inline, sem Redis)', () => {
   it('marca enabled=false e roda o handler inline no enqueue', async () => {
     const email = vi.fn(async (_data: { to: string }) => {})

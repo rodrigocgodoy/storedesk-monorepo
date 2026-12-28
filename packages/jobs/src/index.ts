@@ -320,7 +320,10 @@ export function createJobRunner<H extends JobHandlers>(
 
       worker.on('failed', async (job, err) => {
         const log = logger.child?.({ jobId: job?.id, job: job?.name }) ?? logger
-        log.error(`[jobs] falhou (tentativa ${job?.attemptsMade ?? '?'})`, err)
+        log.error(
+          `[jobs] falhou (tentativa ${job?.attemptsMade ?? '?'}): ${err.message}`,
+          err,
+        )
         if (!job) return
 
         // O evento `failed` dispara a cada tentativa. Só vai para a DLQ quando
