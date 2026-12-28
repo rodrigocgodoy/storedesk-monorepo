@@ -46,6 +46,7 @@ Copy `.env.deploy.example` to `.env` and fill it in. Generate every secret with
 | `COOKIE_SECRET`, `BETTER_AUTH_SECRET` | session secrets |
 | `S3_ACCESS_KEY`, `S3_SECRET_KEY` | storage credentials |
 | `DEMO_MODE` | public demo switch, see below |
+| `TRUST_PROXY` | `true` in the compose files (the API is behind the proxy): the client address comes from `X-Forwarded-For`. Default in the code is `false`; keep it off if the API is exposed directly |
 | `IMAGE_REGISTRY`, `IMAGE_TAG` | panel variant only: where to pull images from |
 
 Front-end addresses (`VITE_API_URL`, `VITE_APP_URL`, `VITE_POS_URL`) are **baked into the

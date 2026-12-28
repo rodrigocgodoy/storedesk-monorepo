@@ -80,6 +80,11 @@ export const serverEnvSchema = z.object({
   // "enter as owner / cashier" buttons (GET /demo/config). Never turn it on
   // for a real store: the reset wipes every table.
   DEMO_MODE: bool('false'),
+  // `true` only when the API runs behind a reverse proxy that writes
+  // `X-Forwarded-For` (Traefik/Caddy). Then the client address for the rate
+  // limit and the demo caps is read from that header. Default `false`: the
+  // header is ignored, so a client cannot forge its address on a direct API.
+  TRUST_PROXY: bool('false'),
   // Cron (server time, UTC) of the demo reset. Default: every day at 07:00 UTC.
   DEMO_RESET_CRON: z.string().default('0 7 * * *'),
   // Google OAuth — opcionais (deixe vazio para usar só email/senha)

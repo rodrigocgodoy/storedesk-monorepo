@@ -8,7 +8,6 @@ import {
   countDemoUpload,
   DEMO_UPLOAD_MAX_BYTES,
   DEMO_UPLOADS_PER_DAY,
-  demoClientAddress,
   effectiveUploadMaxBytes,
   resetDemoUploadCounters,
 } from '@/modules/demo/uploads.js'
@@ -124,15 +123,5 @@ describe('demo uploads', () => {
     for (let i = 0; i < DEMO_UPLOADS_PER_DAY + 5; i++) {
       expect(() => countDemoUpload('3.3.3.3')).not.toThrow()
     }
-  })
-
-  it('reads the address the proxy wrote last', () => {
-    expect(
-      demoClientAddress({
-        ip: '10.0.0.1',
-        headers: { 'x-forwarded-for': '9.9.9.9, 8.8.8.8' },
-      }),
-    ).toBe('8.8.8.8')
-    expect(demoClientAddress({ ip: '10.0.0.1', headers: {} })).toBe('10.0.0.1')
   })
 })
