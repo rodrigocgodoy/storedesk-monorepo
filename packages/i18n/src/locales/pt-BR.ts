@@ -1064,6 +1064,9 @@ export const ptBR = {
       needsInternet: 'Sem internet. Conecte para continuar.',
       aboveDrawer: 'O valor é maior que o dinheiro que há no caixa.',
       amountTooHigh: 'O valor máximo é {{max}}.',
+      floatPreview:
+        'Será gravado: {{amount}}. Digite os centavos: 10000 vira R$ 100,00.',
+      floatEmpty: 'Informe o valor para continuar.',
       actionFailed: 'Não foi possível concluir. Tente de novo.',
       mode: {
         SUPPLY: 'Suprimento',

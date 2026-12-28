@@ -73,6 +73,23 @@ describe('opening the cash session', () => {
     )
   })
 
+  it('shows the amount that will be saved while typing', async () => {
+    await render(<OpenSession storeId="st" />)
+    const field = screen.getByLabelText('Troco inicial')
+    await userEvent.clear(field)
+    await userEvent.type(field, '100')
+    expect((field as HTMLInputElement).value).toBe('1,00')
+    expect(screen.getByText(/Será gravado: R\$\s1,00/)).toBeTruthy()
+    await userEvent.type(field, '00')
+    expect(screen.getByText(/Será gravado: R\$\s100,00/)).toBeTruthy()
+  })
+
+  it('asks for an amount when the field is empty', async () => {
+    await render(<OpenSession storeId="st" />)
+    await userEvent.clear(screen.getByLabelText('Troco inicial'))
+    expect(screen.getByText('Informe o valor para continuar.')).toBeTruthy()
+  })
+
   it('explains a register that is busy', async () => {
     api.openCashSession.mockRejectedValue({
       response: { status: 409, data: { code: 'cash_register_busy' } },

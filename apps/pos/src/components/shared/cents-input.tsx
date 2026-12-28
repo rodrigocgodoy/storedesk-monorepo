@@ -32,29 +32,37 @@ export function CentsInput({
   const [text, setText] = useState(value === null ? '' : format(value))
 
   return (
-    <input
-      {...rest}
-      inputMode="decimal"
-      autoComplete="off"
-      value={text}
-      onChange={event => {
-        const digits = event.target.value.replace(/\D/g, '')
-        if (digits.length > MAX_DIGITS) return
-        const cents = digits ? Number(digits) : null
-        setText(cents === null ? '' : format(cents))
-        onValueChange(cents)
-      }}
-      onPaste={event => {
-        const pasted = parseMoney(event.clipboardData.getData('text'))
-        if (pasted === null) return
-        event.preventDefault()
-        setText(format(pasted))
-        onValueChange(pasted)
-      }}
-      className={cn(
-        'h-12 w-full rounded-md border bg-card px-4 text-lg tabular-nums outline-none focus:border-primary',
-        className,
-      )}
-    />
+    <div className="relative">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-lg text-muted-foreground"
+      >
+        R$
+      </span>
+      <input
+        {...rest}
+        inputMode="decimal"
+        autoComplete="off"
+        value={text}
+        onChange={event => {
+          const digits = event.target.value.replace(/\D/g, '')
+          if (digits.length > MAX_DIGITS) return
+          const cents = digits ? Number(digits) : null
+          setText(cents === null ? '' : format(cents))
+          onValueChange(cents)
+        }}
+        onPaste={event => {
+          const pasted = parseMoney(event.clipboardData.getData('text'))
+          if (pasted === null) return
+          event.preventDefault()
+          setText(format(pasted))
+          onValueChange(pasted)
+        }}
+        className={cn(
+          'h-12 w-full rounded-md border bg-card pr-4 pl-12 text-lg tabular-nums outline-none focus:border-primary',
+          className,
+        )}
+      />
+    </div>
   )
 }
