@@ -29,6 +29,10 @@ import {
 } from './helpers/store.js'
 
 const original = env.DEMO_MODE
+const originalTrustProxy = env.TRUST_PROXY
+const setTrustProxy = (on: boolean) => {
+  ;(env as { TRUST_PROXY: boolean }).TRUST_PROXY = on
+}
 const setDemo = (on: boolean) => {
   ;(env as { DEMO_MODE: boolean }).DEMO_MODE = on
 }
@@ -53,6 +57,7 @@ describeDb('demo uploads: images only, 2 MB, daily cap per address', () => {
   })
   afterEach(async () => {
     setDemo(original)
+    setTrustProxy(originalTrustProxy)
     await app.close()
   })
 
@@ -90,6 +95,8 @@ describeDb('demo uploads: images only, 2 MB, daily cap per address', () => {
 
   it('on: the daily cap per address answers 429 demo_upload_limit; off: no cap', async () => {
     setDemo(true)
+    // The API is behind the proxy in the deploy: the address comes from X-Forwarded-For.
+    setTrustProxy(true)
     for (let i = 0; i < DEMO_UPLOADS_PER_DAY; i++) {
       expect((await upload()).statusCode).toBe(200)
     }
