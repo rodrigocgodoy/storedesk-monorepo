@@ -92,7 +92,9 @@ services:
       retries: 20
 
   minio:
-    image: ${MINIO_IMAGE:-ghcr.io/coollabsio/minio:latest}
+    # Pinned to the release running on the demo (the same build `latest` pointed
+    # to on 2026-12-28), so a redeploy never pulls a newer MinIO by surprise.
+    image: ${MINIO_IMAGE:-ghcr.io/coollabsio/minio:RELEASE.2025-10-15T17-29-55Z}
     <<: [*restart, *logging]
     mem_limit: ${MINIO_MEM:-256m}
     cpus: 0.35
@@ -111,7 +113,7 @@ services:
       retries: 20
 
   minio-init:
-    image: ${MC_IMAGE:-ghcr.io/coollabsio/minio:latest}
+    image: ${MC_IMAGE:-ghcr.io/coollabsio/minio:RELEASE.2025-10-15T17-29-55Z}
     restart: 'no'
     mem_limit: 128m
     cpus: 0.1
