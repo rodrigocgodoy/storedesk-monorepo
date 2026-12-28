@@ -134,8 +134,8 @@ describe('AskStore', () => {
 
   const failures: [number, Record<string, unknown>, string][] = [
     [429, { code: 'ai:quotaExceeded' }, 'quotaExceeded'],
-    [429, { metric: 'aiSpendMicroUsd' }, 'budgetExceeded'],
-    [429, { metric: 'aiChat' }, 'quotaExceeded'],
+    [429, { resource: 'aiSpendMicroUsd' }, 'budgetExceeded'],
+    [429, { resource: 'aiChat' }, 'quotaExceeded'],
     [422, {}, 'refused'],
     [502, {}, 'invalidAnswer'],
     [503, {}, 'off'],

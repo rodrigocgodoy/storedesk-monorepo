@@ -240,8 +240,11 @@ export class AiService {
       )
       if (!res.allowed) {
         await refund(held)
+        // Same shape as the demo quota error: code, resource, limit.
         throw new DomainError(r.failure.status, r.failure.key, {
-          metric: r.metric,
+          code: r.kind === 'spend' ? 'ai_budget_reached' : 'ai_quota_reached',
+          resource: r.metric,
+          ...(typeof res.limit === 'number' ? { limit: res.limit } : {}),
         })
       }
       held.push({ r, period: res.period })

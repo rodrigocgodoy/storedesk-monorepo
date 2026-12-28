@@ -24,7 +24,7 @@ Rules:
 - If a field is unreadable or absent, return null. Never guess. Use confidence "low" when you are not sure.
 - Never invent a sale price: only fill salePriceText if a price is printed on a label.
 - documentType "unrecognized" when the image is not a product, label or invoice.
-- Put problems (blurry, cropped, several documents) in warnings.
+- Put problems (blurry, cropped, several documents) in warnings, written in Brazilian Portuguese: the store owner reads them.
 ${UNTRUSTED}`
 
 export const SUMMARY_SYSTEM = `You write a short end-of-day summary for a store owner from FACTS already computed by the server.
