@@ -13,6 +13,11 @@
       "import": "./dist/seed-demo.js",
       "default": "./dist/seed-demo.js"
     },
+    "./seed-plans": {
+      "types": "./dist/seed-plans.d.ts",
+      "import": "./dist/seed-plans.js",
+      "default": "./dist/seed-plans.js"
+    },
     "./seed-images": {
       "types": "./dist/seed-images.d.ts",
       "import": "./dist/seed-images.js",

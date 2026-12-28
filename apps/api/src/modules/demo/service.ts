@@ -1,5 +1,6 @@
 import { prisma } from '@repo/database'
 import { seedDemoCatalog } from '@repo/database/seed-demo'
+import { seedPlans } from '@repo/database/seed-plans'
 import { isStorageEnabled } from '@/modules/storage/client.js'
 import { StorageService } from '@/modules/storage/service.js'
 import { seedDemoActivity } from '@/scripts/seed-demo-activity.js'
@@ -35,7 +36,7 @@ export class DemoModeOff extends Error {}
 
 /**
  * Wipes every table (except Prisma's migration history) and seeds the demo
- * store again: catalog, the three demo logins and about five weeks of sales.
+ * store again: plans (with the AI quotas), catalog, the three demo logins and about five weeks of sales.
  *
  * DESTRUCTIVE. It refuses to run unless `DEMO_MODE=true`, because it deletes
  * every user, store and sale in the database. Sessions are dropped too, so
@@ -61,6 +62,8 @@ export async function resetDemoData(
     )
   }
 
+  // The truncate above also emptied `plans`: the AI quotas live there.
+  await seedPlans()
   await seedDemoCatalog()
   await ensureDemoUsers({ allowProduction: true })
   const activity = await seedDemoActivity({ allowProduction: true })
