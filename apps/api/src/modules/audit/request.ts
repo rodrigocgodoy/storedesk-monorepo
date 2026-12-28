@@ -1,13 +1,18 @@
 import type { FastifyRequest } from 'fastify'
+import { clientIp } from '@/utils/client-ip.js'
 
-/** Extrai IP e User-Agent de um request Fastify para a trilha de auditoria. */
+/**
+ * IP and User-Agent of a Fastify request for the audit trail. The address comes
+ * from `clientIp`, the same one the rate limit uses: behind a proxy it is the
+ * last `X-Forwarded-For` entry (the one the proxy wrote), never the first one,
+ * which the client can make up.
+ */
 export function requestMeta(request: FastifyRequest): {
   ip: string | null
   userAgent: string | null
 } {
-  const xff = request.headers['x-forwarded-for']
   return {
-    ip: (Array.isArray(xff) ? xff[0] : xff) ?? request.ip ?? null,
+    ip: clientIp(request) || null,
     userAgent: (request.headers['user-agent'] as string | undefined) ?? null,
   }
 }
