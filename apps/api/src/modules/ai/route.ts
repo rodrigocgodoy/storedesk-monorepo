@@ -1,3 +1,4 @@
+import { clientIp } from '@/utils/client-ip.js'
 import { tp } from '@/utils/fastify.js'
 import { problem } from '@/utils/send-problem.js'
 import { requireStore, roleCan, storeGuard } from '@/utils/store.js'
@@ -309,7 +310,7 @@ export const aiRoute = tp(async scope => {
       },
     },
     async (request, reply) => {
-      const visitor = `${request.ip}|${request.headers['user-agent'] ?? ''}`
+      const visitor = `${clientIp(request)}|${request.headers['user-agent'] ?? ''}`
       return reply
         .status(200)
         .send(await ai.demoAsk(request.body, visitor, request.lang))

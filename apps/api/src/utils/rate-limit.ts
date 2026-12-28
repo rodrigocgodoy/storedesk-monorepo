@@ -1,4 +1,5 @@
 import { Redis } from 'ioredis'
+import { clientIp } from '@/utils/client-ip.js'
 import { env } from '@/utils/environment.js'
 
 /**
@@ -54,7 +55,10 @@ const STRICT_AUTH_PATHS =
 
 type RateLimitRequest = {
   url: string
-  headers: { cookie?: string }
+  headers: {
+    cookie?: string
+    'x-forwarded-for'?: string | string[] | undefined
+  }
   ip: string
 }
 
@@ -77,19 +81,22 @@ export function rateLimitOptions(limits: {
   max: number
   sessionMax: number
   isLiveSession: (cookieHeader: string) => Promise<boolean>
+  /** Read the address from `X-Forwarded-For`; defaults to `env.TRUST_PROXY`. */
+  trustProxy?: boolean
 }) {
   return {
     keyGenerator: async (request: RateLimitRequest) => {
       const path = request.url.split('?')[0] ?? ''
       const cookie = request.headers.cookie
+      const address = clientIp(request, limits.trustProxy)
       if (
         cookie &&
         !STRICT_AUTH_PATHS.test(path) &&
         (await limits.isLiveSession(cookie))
       ) {
-        return `session:${request.ip}`
+        return `session:${address}`
       }
-      return request.ip
+      return address
     },
     max: (_request: unknown, key: string) =>
       key.startsWith('session:') ? limits.sessionMax : limits.max,

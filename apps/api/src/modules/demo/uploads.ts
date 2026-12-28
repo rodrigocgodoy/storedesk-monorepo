@@ -12,22 +12,6 @@ export function effectiveUploadMaxBytes(configured: number): number {
   return isDemoMode() ? Math.min(configured, DEMO_UPLOAD_MAX_BYTES) : configured
 }
 
-/**
- * Address of the visitor. The API sits behind a reverse proxy (Caddy), which
- * puts the address it saw last in `X-Forwarded-For`; without the header (local
- * runs, tests) it is the socket address. The last entry is used because the
- * proxy writes it, the first ones can be made up by the client.
- */
-export function demoClientAddress(request: {
-  ip: string
-  headers: Record<string, string | string[] | undefined>
-}): string {
-  const header = request.headers['x-forwarded-for']
-  const value = Array.isArray(header) ? header.join(',') : header
-  const last = value?.split(',').at(-1)?.trim()
-  return last || request.ip
-}
-
 /** Uploads asked per address, per UTC day. In memory: the demo runs one API. */
 const counters = new Map<string, number>()
 let counterDay = ''

@@ -46,6 +46,8 @@ x-api-env: &api-env
   RESEND_API_KEY: ${RESEND_API_KEY:-}
   EMAIL_FROM: ${EMAIL_FROM:-Storedesk <onboarding@resend.dev>}
   # Public demo mode: one switch, see docs/deploy-vps.md.
+  # The API sits behind the proxy: read the client address from X-Forwarded-For.
+  TRUST_PROXY: ${TRUST_PROXY:-true}
   DEMO_MODE: ${DEMO_MODE:-false}
   DEMO_RESET_CRON: ${DEMO_RESET_CRON:-0 7 * * *}
   DEMO_USERS_PASSWORD: ${DEMO_USERS_PASSWORD:-demo-trama-123}

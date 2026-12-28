@@ -1,7 +1,8 @@
 import { AUDIT_ACTIONS } from '@/modules/audit/actions.js'
 import { requestMeta } from '@/modules/audit/request.js'
-import { countDemoUpload, demoClientAddress } from '@/modules/demo/uploads.js'
+import { countDemoUpload } from '@/modules/demo/uploads.js'
 import { isStorageEnabled } from '@/modules/storage/client.js'
+import { clientIp } from '@/utils/client-ip.js'
 import { DomainError } from '@/utils/domain-error.js'
 import { tp } from '@/utils/fastify.js'
 import { requireStore, roleCan, storeGuard } from '@/utils/store.js'
@@ -543,7 +544,7 @@ export const catalogRoute = tp(async scope => {
         throw new DomainError(503, 'storage:notConfigured')
       }
       await catalog.assertProduct(ctx.organizationId, request.params.productId)
-      countDemoUpload(demoClientAddress(request))
+      countDemoUpload(clientIp(request))
       return reply
         .status(200)
         .send(
