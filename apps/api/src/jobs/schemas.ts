@@ -79,8 +79,12 @@ export type SubscriptionWebhookJob = z.infer<
 export type BillingWebhookJob = z.infer<typeof billingWebhookJobSchema>
 
 /**
- * Jobs agendados não recebem payload — o gatilho é o cron. `z.undefined()`
- * torna isso explícito: passar dado para um sweep é erro, não algo ignorado
- * em silêncio.
+ * Scheduled jobs carry no payload: the cron is the trigger. BullMQ stores a
+ * job without data as `{}` (`JSON.stringify(data ?? {})`), so the worker reads
+ * `{}` back from Redis, never `undefined`. The schema accepts `undefined`,
+ * `null` and an empty object, and always hands `undefined` to the handler.
+ * Any real data is still an error, not something ignored in silence.
  */
-export const noPayloadSchema = z.undefined()
+export const noPayloadSchema = z
+  .union([z.undefined(), z.null(), z.object({}).strict()])
+  .transform((): undefined => undefined)
